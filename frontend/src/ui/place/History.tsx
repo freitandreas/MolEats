@@ -24,7 +24,7 @@ export const PLACE_FIELD_KEYS = [
 ] as const;
 
 export const fieldLabel = (field: string) =>
-  (PLACE_FIELD_KEYS as readonly string[]).includes(field) ? t(`field.${field}` as MessageKey) : field;
+  field === 'menu' ? t('place.menu') : (PLACE_FIELD_KEYS as readonly string[]).includes(field) ? t(`field.${field}` as MessageKey) : field;
 
 function valueText(field: string, value: unknown, country: string): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -84,6 +84,8 @@ export function HistoryList({ entries, country }: { entries: HistoryEntry[]; cou
                     <span class="muted">{t('history.moved')}</span>
                   ) : e.field === 'deleted' ? (
                     <span class="muted">{t('history.deleted')}</span>
+                  ) : e.field === 'menu' ? (
+                    <span>{tn('history.menu', Number((e.newValue as { dishes?: number } | null)?.dishes) || 0)}</span>
                   ) : (
                     <span>
                       <del>{valueText(e.field, e.oldValue, country)}</del> → <ins>{valueText(e.field, e.newValue, country)}</ins>

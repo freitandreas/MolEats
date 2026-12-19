@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applySync, applyWrite, emptyReplica, mergeRows, stripPending } from './data/replica';
 import { cityKey, priceSymbol } from './domain/geo';
+import { appendAnswer, parseMenuAnswer, parsePrice, toServerDish } from './domain/menuImport';
+import { dishHits, dishRef, dishScores, formatPrice, menuSections, recommended } from './domain/dishes';
 import { applyOsmTags, emptyDraft, findExisting, photonToDraft, type PhotonFeature } from './domain/osm';
 import { initials, photoUrl } from './domain/photos';
 import { parseHash } from './ui/routes';
@@ -275,5 +277,106 @@ describe('writes', () => {
     expect(parseHash('#/add')).toEqual({ name: 'add' });
     expect(parseHash('#/place/tasca-1a2b3c/edit')).toEqual({ name: 'edit', id: 'tasca-1a2b3c' });
     expect(parseHash('#/place/tasca-1a2b3c/delete')).toEqual({ name: 'map' });
+  });
+  it('parses the menu import and dish pages', () => {
+    expect(parseHash('#/place/tasca-1a2b3c/menu')).toEqual({ name: 'menu', id: 'tasca-1a2b3c' });
+    expect(parseHash('#/place/tasca-1a2b3c/dish/mapo-tofu-2')).toEqual({ name: 'dish', id: 'tasca-1a2b3c', key: 'mapo-tofu-2' });
+    expect(parseHash('#/place/tasca-1a2b3c/dish/Mapo%20Tofu')).toEqual({ name: 'place', id: 'tasca-1a2b3c' });
+    expect(parseHash('#/place/tasca-1a2b3c/dish/%E0%A4%A')).toEqual({ name: 'place', id: 'tasca-1a2b3c' });
+    expect(parseHash('#/place/tasca-1a2b3c/dish/')).toEqual({ name: 'map' });
+  });
+});
+
+describe('menu import', () => {
+  const block = (dishes: object[], extra: object = {}) =>
+    JSON.stringify({ format: 'moleats.menu.v1', status: 'ok', restaurant: { name: 'Tofu und Chili', currency: 'EUR', menuDate: '2026-11', priceLevel: 2 }, sources: [{ note: 'photos' }], dishes, ...extra }, null, 2);
+  const d = (nameOrig: string, price: unknown, course = 'main', extra: object = {}) => ({ nameOrig, price, course, diet: { vegan: 'yes', vegetarian: 'yes' }, ...extra });
+
+  it('finds the JSON inside chat text and code fences', () => {
+    const r = parseMenuAnswer(`Sure! Here is the menu:\n\n\`\`\`json\n${block([d('Mapo Tofu', 13.9), d('Bier', 4.2, 'drink')])}\n\`\`\`\nLet me know {if} you need more.`, 'EUR');
+    expect(r.problem).toBeUndefined();
+    expect(r.dishes.map((x) => x.nameOrig)).toEqual(['Mapo Tofu', 'Bier']);
+    expect(r.meta).toMatchObject({ currency: 'EUR', menuDate: '2026-11', priceLevel: 2, name: 'Tofu und Chili' });
+    expect(r.dishes[0].diet).toMatchObject({ vegan: 'yes', gluten_free: 'unknown' });
+    expect(r.incomplete).toBe(false);
+  });
+  it('explains what is wrong', () => {
+    expect(parseMenuAnswer('I cannot help with that.', 'EUR').problem).toBe('no_data');
+    expect(parseMenuAnswer('{"format":"moleats.recipe.v1","title":"x"}', 'EUR')).toMatchObject({ problem: 'wrong_type', otherType: 'recipe' });
+    expect(parseMenuAnswer('{"format":"moleats.menu.v1","status":"cannot_browse","dishes":[]}', 'EUR').problem).toBe('cannot_browse');
+    expect(parseMenuAnswer('{"format":"moleats.menu.v1","status":"menu_not_found","dishes":[]}', 'EUR').problem).toBe('menu_not_found');
+    expect(parseMenuAnswer('{"format":"moleats.menu.v1","dishes":[{"price":3}]}', 'EUR').problem).toBe('no_dishes');
+  });
+  it('repairs slips and converts prices', () => {
+    const text = '{"format":"moleats.menu.v1","restaurant":{"currency":"EUR"},"dishes":[{"nameOrig":"Wiener Schnitzel","price":"14,50 €","course":"Hauptspeise",},{"nameOrig":"Kaiserschmarrn","price":"9,-","course":"dessert"},]}';
+    const r = parseMenuAnswer(text, 'EUR');
+    expect(r.dishes.map((x) => [x.price, x.course])).toEqual([[14.5, 'main'], [9, 'dessert']]);
+    expect(r.notices).toEqual(expect.arrayContaining([{ code: 'json_repaired' }, { code: 'prices_converted', n: 2 }]));
+    expect([parsePrice('€ 9.90').value, parsePrice('1.200 ¥').value, parsePrice('1.234,50').value, parsePrice('ask').value]).toEqual([9.9, 1200, 1234.5, null]);
+    expect(parsePrice('12–15 €')).toMatchObject({ value: 12, range: true });
+  });
+  it('keeps the complete dishes of a cut-off answer and joins the rest', () => {
+    const full = block([d('A', 1), d('B', 2), d('C', 3)]);
+    const cut = full.slice(0, full.indexOf('"C"') + 10);
+    const first = parseMenuAnswer('Here you go: ' + cut, 'EUR');
+    expect(first.problem).toBeUndefined();
+    expect(first.incomplete).toBe(true);
+    expect(first.dishes.map((x) => x.nameOrig)).toEqual(['A', 'B']);
+    expect(first.notices[0]).toEqual({ code: 'truncated', n: 2, last: 'B' });
+    expect(first.meta.currency).toBe('EUR');
+    const rest = parseMenuAnswer(block([d('B', 2), d('C', 3), d('D', 4)]), 'EUR');
+    const joined = appendAnswer(first, rest);
+    expect(joined.dishes.map((x) => x.nameOrig)).toEqual(['A', 'B', 'C', 'D']);
+    expect(joined.incomplete).toBe(false);
+    expect(joined.notices.some((n) => n.code === 'truncated')).toBe(false);
+  });
+  it('flags gaps per dish and falls back sensibly', () => {
+    const r = parseMenuAnswer(block([{ name: { en: 'Pad thai' }, price: null, course: 'chef special', diet: { glutenFree: true, 'dairy-free': 'on request' } }]), 'THB');
+    const x = r.dishes[0];
+    expect(x.nameOrig).toBe('Pad thai');
+    expect(x.issues).toEqual(['name_from_translation', 'price_missing', 'course_unknown']);
+    expect(x.course).toBe('main');
+    expect(x.diet).toMatchObject({ gluten_free: 'yes', lactose_free: 'on_request', vegan: 'unknown' });
+    const missing = parseMenuAnswer('{"format":"moleats.menu.v1","dishes":[{"nameOrig":"X","price":5}]}', 'GBP');
+    expect(missing.meta.currency).toBe('GBP');
+    expect(missing.notices).toContainEqual({ code: 'currency_missing', currency: 'GBP' });
+  });
+  it('normalises Wikipedia titles and builds the server payload', () => {
+    const r = parseMenuAnswer(block([d('Mapo Tofu', 13.9, 'main', { conceptKey: 'https://en.wikipedia.org/wiki/Mapo_tofu', ingredients: [{ de: 'Tofu', en: 'Tofu', wiki: 'tofu' }, 'Chili'] })]), 'EUR');
+    expect(r.dishes[0].conceptKey).toBe('Mapo tofu');
+    expect(r.dishes[0].ingredients).toEqual([{ de: 'Tofu', en: 'Tofu', wiki: 'Tofu' }, { en: 'Chili' }]);
+    expect(toServerDish(r.dishes[0]).diet).toEqual({ vegan: 'yes', vegetarian: 'yes' });
+  });
+});
+
+describe('dishes', () => {
+  const dish = (id: string, key: string, section: string): Dish => ({ id: `dabc-${id}`, placeId: 'p1', menuId: 'm1', key, section: { de: section, en: section } });
+  it('groups by section in menu order and finds recommendations', () => {
+    const list = [dish('2', 'b', 'Mains'), dish('a', 'c', 'Drinks'), dish('0', 'a', 'Starters'), dish('1', 'd', 'Mains')];
+    expect(menuSections(list, 'en').map((s) => `${s.title}:${s.dishes.map((x) => x.key).join('')}`)).toEqual(['Starters:a', 'Mains:db', 'Drinks:c']);
+    const scores = dishScores([
+      { id: 'r1', targetType: 'dish', targetId: 'p1.b', userId: 'u1', overall: 5 },
+      { id: 'r2', targetType: 'dish', targetId: 'p1.b', userId: 'u2', overall: 4 },
+      { id: 'r3', targetType: 'dish', targetId: 'p1.c', userId: 'u1', overall: 3 },
+      { id: 'r4', targetType: 'place', targetId: 'p1', userId: 'u1', overall: 5 },
+    ]);
+    expect(scores.get('p1.b')).toEqual({ avg: 4.5, count: 2 });
+    expect(recommended(list, scores).map(dishRef)).toEqual(['p1.b']);
+  });
+  it('says which dishes a search found', () => {
+    const list: Dish[] = [
+      { id: 'd1-0', placeId: 'p1', menuId: 'm1', key: 'mapo-tofu', nameOrig: 'Mapo Tofu', name: { de: 'Mapo-Tofu', en: 'Mapo tofu' } },
+      { id: 'd1-1', placeId: 'p1', menuId: 'm1', key: 'gong-bao', nameOrig: 'Gōng Bǎo Jī Dīng', conceptKey: 'Kung Pao chicken' },
+    ];
+    expect(dishHits('Tofu & Chili', list, 'mapo').map((d) => d.key)).toEqual(['mapo-tofu']);
+    expect(dishHits('Tofu & Chili', list, 'gong bao').map((d) => d.key)).toEqual(['gong-bao']);
+    expect(dishHits('Tofu & Chili', list, 'kung pao').map((d) => d.key)).toEqual(['gong-bao']);
+    expect(dishHits('Tofu & Chili', list, 'tofu')).toEqual([]); // the name itself matches
+    expect(dishHits('Tofu & Chili', list, '  ')).toEqual([]);
+  });
+  it('formats prices in the menu currency', () => {
+    expect(formatPrice(14.5, 'EUR', 'de').replace(/\s/g, ' ')).toBe('€ 14,50');
+    expect(formatPrice(980, 'JPY', 'en')).toBe('JP¥980');
+    expect(formatPrice(undefined, 'EUR', 'en')).toBe('');
   });
 });

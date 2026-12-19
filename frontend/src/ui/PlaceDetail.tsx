@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { me } from '../data/session';
+import { me, requireSignIn } from '../data/session';
 import { dataReady, historyByTarget, photosByTarget, placeInfoById, ratingsByTarget, selectedId, userById } from '../data/store';
 import { DEFAULT_COUNTRY, countryName, isEuro } from '../domain/geo';
 import { DIET_LABELS, TAGS, districtLabel } from '../domain/labels';
@@ -12,9 +12,10 @@ import { Icon } from './icons';
 import { ActionBar } from './place/ActionBar';
 import { CommentsSection } from './place/Comments';
 import { HistoryList } from './place/History';
+import { MenuSection } from './place/Menu';
 import { PhotoGrid } from './place/Photos';
 import { RatingsSection } from './place/Ratings';
-import { uploading } from './place/state';
+import { uploading, webPictureFor } from './place/state';
 import { cuisineText, priceText } from './PlaceCard';
 import { back, go, isDesktop } from './router';
 
@@ -115,7 +116,7 @@ export function PlaceDetail({ id }: { id: string }) {
         <p class="address">{address}</p>
       </section>
 
-      <PhotoSection photos={photos} uploadKey={key} />
+      <PhotoSection photos={photos} uploadKey={key} placeId={p.id} website={website} />
 
       <section class="detail-section">
         <h2>{t('place.ratings')}</h2>
@@ -133,10 +134,7 @@ export function PlaceDetail({ id }: { id: string }) {
         </ul>
       </section>
 
-      <section class="detail-section">
-        <h2>{t('place.menu')}</h2>
-        {info.menu ? null : <p class="muted">{t('place.menuNone')}</p>}
-      </section>
+      <MenuSection info={info} />
 
       <section class="detail-section" id="comments">
         <h2>{t('place.comments')}</h2>
@@ -166,13 +164,26 @@ function TopBar() {
   );
 }
 
-function PhotoSection({ photos, uploadKey }: { photos: Photo[]; uploadKey: string }) {
+function PhotoSection(props: { photos: Photo[]; uploadKey: string; placeId: string; website: string | null }) {
+  const { photos, uploadKey } = props;
   const busy = uploading.value?.targetKey === uploadKey;
+  const fromWeb = photos.some((ph) => ph.source);
   return (
     <section class="detail-section">
       <h2>{t('place.photos')}</h2>
       {photos.length || busy ? null : <p class="muted">{t('photos.none')}</p>}
       <PhotoGrid photos={photos} uploadKey={uploadKey} />
+      {props.website && !fromWeb && !busy && (
+        <button
+          type="button"
+          class="link-btn web-picture-btn"
+          onClick={() => {
+            if (requireSignIn('signin.reason.photo')) webPictureFor.value = { placeId: props.placeId, website: props.website! };
+          }}
+        >
+          {t('photos.webButton')}
+        </button>
+      )}
     </section>
   );
 }

@@ -59,7 +59,7 @@ export function buildPlaceInfos(input: { places: Place[]; menus: Menu[]; dishes:
       ...(place.cuisines ?? []).flatMap((c) => [c, CUISINES[c]?.en ?? '', CUISINES[c]?.de ?? '']),
       ...(place.tags ?? []).flatMap((tag) => [TAGS[tag]?.en ?? '', TAGS[tag]?.de ?? '']),
       ...(typeof place.note === 'string' ? [place.note] : Object.values(place.note ?? {})),
-      ...dishes.flatMap((d) => [d.nameOrig ?? '', ...(typeof d.name === 'string' ? [d.name] : Object.values(d.name ?? {}))]),
+      ...dishes.flatMap((d) => [d.nameOrig ?? '', d.conceptKey ?? '', ...(typeof d.name === 'string' ? [d.name] : Object.values(d.name ?? {}))]),
     ];
     const city = cityKey(country, place.city);
     return { place, district, country, city, rating, diets, menu, dishes, haystack: normalize(words.join(' \u0001 ')) };

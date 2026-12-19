@@ -1,0 +1,606 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { me, requireSignIn } from '../../data/session';
+import { dataReady, placeInfoById } from '../../data/store';
+import { checkTitles, type WikiPage } from '../../data/wiki';
+import { newClientId, write } from '../../data/write';
+import { COURSE_ORDER, pickName } from '../../domain/dishes';
+import { currencyCode } from '../../domain/geo';
+import { DIET_LABELS } from '../../domain/labels';
+import {
+  appendAnswer,
+  parseMenuAnswer,
+  parsePrice,
+  toServerDish,
+  type DishIssue,
+  type ImportDish,
+  type ImportNotice,
+  type ImportResult,
+} from '../../domain/menuImport';
+import type { PlaceInfo } from '../../domain/places';
+import { errorText } from '../../errors';
+import { label, lang, t, tn } from '../../i18n';
+import type { MessageKey } from '../../i18n/en';
+import { DIETS, type Course, type Diet, type DietFlag } from '../../types';
+import { Icon } from '../icons';
+import { showNotice } from '../notice';
+import { DIET_MARK } from '../place/Menu';
+import { back, hrefPlace } from '../router';
+import { continuePrompt, fixPrompt, menuPrompt, type MenuMethod } from './menuPrompt';
+import { PageTop } from './PlaceEditor';
+
+/**
+ * Menu import: copy a prompt into an AI assistant, paste the answer, check it, save.
+ * The work in progress stays on the device (members switch to the assistant app and back, and
+ * phones may reload the page meanwhile).
+ */
+interface Draft {
+  v: 1;
+  method: MenuMethod;
+  stage: 'prompt' | 'review';
+  answer: string;
+  result: ImportResult | null;
+  /** One id per import: a repeated save after a lost answer is not stored twice. */
+  clientId: string;
+}
+
+const draftKey = (placeId: string) => `moleats.menuDraft.${placeId}`;
+function loadDraft(placeId: string): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey(placeId)) ?? 'null') as Draft | null;
+    return d && d.v === 1 && (d.method === 'photo' || d.method === 'web') ? d : null;
+  } catch {
+    return null;
+  }
+}
+function storeDraft(placeId: string, d: Draft | null) {
+  try {
+    if (d) localStorage.setItem(draftKey(placeId), JSON.stringify(d));
+    else localStorage.removeItem(draftKey(placeId));
+  } catch {
+    /* storage full or blocked: the draft lives only in memory */
+  }
+}
+
+export function MenuImportPage({ id }: { id: string }) {
+  const m = me.value;
+  useEffect(() => {
+    if (!m) requireSignIn('signin.reason.menu');
+  }, [!m]);
+  const info = placeInfoById.value.get(id);
+  if (!m || !info) {
+    return (
+      <div class="detail page">
+        <PageTop title={t('menu.importTitle')} fallback={hrefPlace(id)} />
+        <p class="muted">{!m ? t('editor.signInFirst') : dataReady.value ? t('place.notFound') : t('common.loading')}</p>
+      </div>
+    );
+  }
+  return <MenuImport key={id} info={info} />;
+}
+
+function MenuImport({ info }: { info: PlaceInfo }) {
+  const p = info.place;
+  const [draft, setDraftState] = useState<Draft | null>(() => loadDraft(p.id));
+  const setDraft = (d: Draft | null) => {
+    setDraftState(d);
+    storeDraft(p.id, d);
+  };
+  const updating = !!info.menu;
+
+  return (
+    <div class="detail page editor menu-import">
+      <PageTop title={updating ? t('menu.updateTitle') : t('menu.importTitle')} fallback={hrefPlace(p.id)} />
+      <p class="menu-import-place">{p.name}</p>
+      {!draft ? (
+        <ChooseMethod
+          updating={updating}
+          onPick={(method) => setDraft({ v: 1, method, stage: 'prompt', answer: '', result: null, clientId: newClientId() })}
+        />
+      ) : draft.stage === 'prompt' || !draft.result ? (
+        <PromptStep info={info} draft={draft} setDraft={setDraft} />
+      ) : (
+        <ReviewStep info={info} draft={draft} result={draft.result} setDraft={setDraft} />
+      )}
+    </div>
+  );
+}
+
+/* ---------- step 1 ---------- */
+
+function ChooseMethod({ onPick, updating }: { onPick: (m: MenuMethod) => void; updating: boolean }) {
+  return (
+    <>
+      <p>{t('menu.intro')}</p>
+      <div class="method-choices">
+        <button type="button" class="method-choice" onClick={() => onPick('photo')}>
+          <Icon name="camera" size={24} />
+          <strong>{t('menu.fromPhotos')}</strong>
+          <span class="muted small">{t('menu.fromPhotosHint')}</span>
+        </button>
+        <button type="button" class="method-choice" onClick={() => onPick('web')}>
+          <Icon name="globe" size={24} />
+          <strong>{t('menu.online')}</strong>
+          <span class="muted small">{t('menu.onlineHint')}</span>
+        </button>
+      </div>
+      <p class="muted small">{t('menu.privacy')}</p>
+      {updating && <p class="muted small">{t('menu.replaceHint')}</p>}
+    </>
+  );
+}
+
+/* ---------- step 2 ---------- */
+
+function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; setDraft: (d: Draft | null) => void }) {
+  const prompt = useMemo(() => menuPrompt(draft.method, info.place, info.country), [draft.method, info.place, info.country]);
+  const [problem, setProblem] = useState<ImportResult | null>(null);
+  const currency = currencyCode(info.country);
+
+  function read() {
+    const r = parseMenuAnswer(draft.answer, currency);
+    if (r.problem) return setProblem(r);
+    setProblem(null);
+    setDraft({ ...draft, stage: 'review', result: r, answer: '' });
+  }
+
+  return (
+    <>
+      <ol class="import-steps">
+        <li>
+          <strong>{t('menu.step.copy')}</strong>
+          <div class="form-actions start">
+            <CopyButton text={prompt} label={t('menu.copyPrompt')} primary />
+          </div>
+          <details class="prompt-preview">
+            <summary>{t('menu.showPrompt')}</summary>
+            <textarea readOnly rows={10} value={prompt} onFocus={(e) => e.currentTarget.select()} />
+          </details>
+        </li>
+        <li>
+          <strong>{draft.method === 'photo' ? t('menu.step.askPhoto') : t('menu.step.askWeb')}</strong>
+          <p class="muted small">{draft.method === 'photo' ? t('menu.step.askPhotoHint') : t('menu.step.askWebHint')}</p>
+        </li>
+        <li>
+          <strong>{t('menu.step.paste')}</strong>
+          <AnswerBox value={draft.answer} onChange={(answer) => setDraft({ ...draft, answer })} onRead={read} />
+          {problem && (
+            <ProblemBox
+              result={problem}
+              method={draft.method}
+              onUsePhotos={() => {
+                setProblem(null);
+                setDraft({ ...draft, method: 'photo', answer: '' });
+              }}
+            />
+          )}
+        </li>
+      </ol>
+      <button type="button" class="link-btn" onClick={() => setDraft(null)}>
+        {t('menu.otherMethod')}
+      </button>
+    </>
+  );
+}
+
+function AnswerBox(props: { value: string; onChange: (v: string) => void; onRead: () => void; placeholder?: string; readLabel?: string }) {
+  const canPaste = typeof navigator.clipboard?.readText === 'function';
+  async function paste() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text.trim()) props.onChange(text);
+    } catch {
+      showNotice(t('menu.pasteFailed'), 'error');
+    }
+  }
+  return (
+    <div class="answer-box">
+      <textarea
+        rows={6}
+        value={props.value}
+        placeholder={props.placeholder ?? t('menu.answerPlaceholder')}
+        spellcheck={false}
+        autoComplete="off"
+        onInput={(e) => props.onChange(e.currentTarget.value)}
+        aria-label={t('menu.step.paste')}
+      />
+      <div class="form-actions start">
+        {canPaste && (
+          <button type="button" class="btn" onClick={() => void paste()}>
+            <Icon name="paste" /> {t('menu.paste')}
+          </button>
+        )}
+        <button type="button" class="btn btn-primary" disabled={!props.value.trim()} onClick={props.onRead}>
+          {props.readLabel ?? t('menu.read')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProblemBox({ result, method, onUsePhotos }: { result: ImportResult; method: MenuMethod; onUsePhotos: () => void }) {
+  const p = result.problem!;
+  const text =
+    p === 'wrong_type' ? t('menu.problem.wrong_type', { type: result.otherType === 'recipe' ? t('menu.aRecipe') : (result.otherType ?? '?') }) : t(`menu.problem.${p}` as MessageKey);
+  return (
+    <div class="form-error problem-box" role="alert">
+      <p>{text}</p>
+      {(p === 'no_data' || p === 'no_dishes') && <CopyButton text={fixPrompt()} label={t('menu.copyFix')} />}
+      {method === 'web' && (p === 'cannot_browse' || p === 'menu_not_found') && (
+        <button type="button" class="btn" onClick={onUsePhotos}>
+          <Icon name="camera" /> {t('menu.usePhotos')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Copies to the clipboard; falls back to the old selection method where the Clipboard API is missing. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      /* not supported */
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
+function CopyButton({ text, label: text_, primary }: { text: string; label: string; primary?: boolean }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 2500);
+    return () => clearTimeout(timer);
+  }, [done]);
+  return (
+    <button
+      type="button"
+      class={`btn${primary ? ' btn-primary' : ''}`}
+      onClick={() =>
+        void copyText(text).then((ok) => (ok ? setDone(true) : showNotice(t('menu.copyFailed'), 'error')))
+      }
+    >
+      <Icon name={done ? 'check' : 'copy'} /> {done ? t('menu.copied') : text_}
+    </button>
+  );
+}
+
+/* ---------- step 3 ---------- */
+
+const FLAG_CYCLE: DietFlag[] = ['yes', 'on_request', 'no', 'unknown'];
+const FLAG_SIGN: Record<DietFlag, string> = { yes: '✓', on_request: '(✓)', no: '✗', unknown: '?' };
+const looseName = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+
+function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult; setDraft: (d: Draft | null) => void }) {
+  const { info, draft, result: r, setDraft } = props;
+  const p = info.place;
+  const [onlyIssues, setOnlyIssues] = useState(false);
+  const [wiki, setWiki] = useState<Map<string, WikiPage | null> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [more, setMore] = useState('');
+  const [moreProblem, setMoreProblem] = useState<ImportResult | null>(null);
+
+  const titles = useMemo(
+    () => [...new Set(r.dishes.flatMap((d) => [d.conceptKey ?? '', ...d.ingredients.map((i) => i.wiki ?? '')]).filter(Boolean))],
+    [r.dishes],
+  );
+  const titlesKey = titles.join('|');
+  useEffect(() => {
+    let live = true;
+    void checkTitles(titles, 96).then((m) => live && setWiki(m));
+    return () => {
+      live = false;
+    };
+  }, [titlesKey]);
+
+  const setResult = (next: ImportResult) => setDraft({ ...draft, result: next });
+  const setDish = (i: number, patch: Partial<ImportDish>, fixed: DishIssue[] = []) =>
+    setResult({
+      ...r,
+      dishes: r.dishes.map((d, j) => (j === i ? { ...d, ...patch, issues: d.issues.filter((x) => !fixed.includes(x)) } : d)),
+    });
+  const removeDish = (i: number) => setResult({ ...r, dishes: r.dishes.filter((_, j) => j !== i) });
+  const setMeta = (patch: Partial<ImportResult['meta']>) => setResult({ ...r, meta: { ...r.meta, ...patch } });
+
+  const lastName = (() => {
+    const n = r.notices.find((x) => x.code === 'truncated' || x.code === 'partial');
+    return n && 'last' in n ? n.last : (r.dishes[r.dishes.length - 1]?.nameOrig ?? '');
+  })();
+  const withIssues = r.dishes.filter((d) => d.issues.length).length;
+  const notices = r.notices.filter((n) => n.code !== 'truncated' && n.code !== 'partial');
+  const checked = wiki ? titles.filter((x) => wiki.has(x)) : [];
+  const found = wiki ? checked.filter((x) => wiki.get(x)).length : 0;
+  const nameMismatch = !!r.meta.name && !looseName(r.meta.name).includes(looseName(p.name)) && !looseName(p.name).includes(looseName(r.meta.name));
+
+  function readMore() {
+    const next = parseMenuAnswer(more, r.meta.currency);
+    if (next.problem) return setMoreProblem(next);
+    setMoreProblem(null);
+    setMore('');
+    setMoreOpen(false);
+    const joined = appendAnswer(r, next);
+    showNotice(tn('menu.added', joined.dishes.length - r.dishes.length));
+    setResult(joined);
+  }
+
+  async function save() {
+    const currency = r.meta.currency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) return setError(t('menu.badCurrency'));
+    const menuDate = (r.meta.menuDate ?? '').trim();
+    if (menuDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(menuDate)) return setError(t('menu.badDate'));
+    if (!r.dishes.length) return;
+    setError('');
+    setBusy(true);
+    try {
+      await write(
+        'menu.import',
+        {
+          placeId: p.id,
+          clientId: draft.clientId,
+          menu: { method: draft.method, currency, menuDate: menuDate || undefined, sources: r.meta.sources, priceLevel: r.meta.priceLevel },
+          dishes: r.dishes.map((d) => toServerDish(withCheckedWiki(d, wiki))),
+        },
+        90_000,
+      );
+      storeDraft(p.id, null);
+      showNotice(tn('menu.saved', r.dishes.length));
+      back(hrefPlace(p.id));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const groups = useMemo(() => {
+    const out: { title: string; items: { d: ImportDish; i: number }[] }[] = [];
+    r.dishes.forEach((d, i) => {
+      if (onlyIssues && !d.issues.length) return;
+      const title = pickName(d.section, lang.value);
+      const last = out[out.length - 1];
+      if (last && last.title === title) last.items.push({ d, i });
+      else out.push({ title, items: [{ d, i }] });
+    });
+    return out;
+  }, [r.dishes, onlyIssues, lang.value]);
+
+  return (
+    <>
+      <p class="review-summary">
+        <strong>{tn('menu.found', r.dishes.length)}</strong> {t('menu.reviewHint')}
+      </p>
+      {nameMismatch && (
+        <p class="form-error" role="alert">
+          {t('menu.nameMismatch', { name: r.meta.name ?? '' })}
+        </p>
+      )}
+      {notices.length > 0 && (
+        <ul class="import-notices">
+          {notices.map((n, i) => (
+            <li key={i}>{noticeText(n)}</li>
+          ))}
+        </ul>
+      )}
+
+      {(r.incomplete || moreOpen) && (
+        <div class="more-box">
+          {r.incomplete && <p>{t('menu.incomplete', { n: r.dishes.length, last: lastName })}</p>}
+          {r.incomplete && <CopyButton text={continuePrompt(lastName)} label={t('menu.copyContinue')} primary />}
+          <AnswerBox value={more} onChange={setMore} onRead={readMore} placeholder={t('menu.pasteRest')} readLabel={t('menu.addDishes')} />
+          {moreProblem && <ProblemBox result={moreProblem} method={draft.method} onUsePhotos={() => setMoreProblem(null)} />}
+        </div>
+      )}
+      {!r.incomplete && !moreOpen && (
+        <button type="button" class="link-btn" onClick={() => setMoreOpen(true)}>
+          {t('menu.pasteMore')}
+        </button>
+      )}
+
+      <div class="field-row">
+        <label class="field small-field">
+          <span>{t('menu.currency')}</span>
+          <input
+            defaultValue={r.meta.currency}
+            maxLength={3}
+            autoCapitalize="characters"
+            onChange={(e) => setMeta({ currency: e.currentTarget.value.trim().toUpperCase() })}
+          />
+        </label>
+        <label class="field">
+          <span>{t('menu.menuDate')}</span>
+          <input
+            defaultValue={r.meta.menuDate ?? ''}
+            placeholder={t('menu.menuDateHint')}
+            inputMode="numeric"
+            onChange={(e) => setMeta({ menuDate: e.currentTarget.value.trim() || undefined })}
+          />
+        </label>
+      </div>
+
+      <p class="muted small wiki-status">
+        {!titles.length
+          ? ''
+          : !wiki
+            ? t('menu.wikiChecking')
+            : checked.length < titles.length
+              ? t('menu.wikiOffline')
+              : t('menu.wikiResult', { found, total: titles.length })}
+      </p>
+
+      {withIssues > 0 && (
+        <label class="check-line">
+          <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.currentTarget.checked)} />
+          <span>{tn('menu.onlyIssues', withIssues)}</span>
+        </label>
+      )}
+
+      {groups.map((g, gi) => (
+        <section class="review-group" key={`${gi}|${g.title}`}>
+          {g.title && <h3 class="sub-head">{g.title}</h3>}
+          <ul class="dish-edits">
+            {g.items.map(({ d, i }) => (
+              <DishEditor
+                key={`${i}|${d.nameOrig}|${d.price}`}
+                dish={d}
+                thumb={d.conceptKey ? wiki?.get(d.conceptKey)?.thumb : undefined}
+                onChange={(patch, fixed) => setDish(i, patch, fixed)}
+                onRemove={() => removeDish(i)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {error && (
+        <p class="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div class="form-actions sticky-actions">
+        <button
+          type="button"
+          class="btn"
+          disabled={busy}
+          onClick={() => {
+            if (confirm(t('menu.startOverConfirm'))) setDraft(null);
+          }}
+        >
+          {t('menu.startOver')}
+        </button>
+        <span class="grow" />
+        <button type="button" class="btn btn-primary" disabled={busy || !r.dishes.length} onClick={() => void save()}>
+          {busy && <span class="spinner" aria-hidden="true" />} {tn('menu.saveN', r.dishes.length)}
+        </button>
+      </div>
+      <p class="muted small">{info.menu ? t('menu.replaceHint') : t('menu.saveHint')}</p>
+    </>
+  );
+}
+
+function DishEditor(props: {
+  dish: ImportDish;
+  thumb?: string;
+  onChange: (patch: Partial<ImportDish>, fixed?: DishIssue[]) => void;
+  onRemove: () => void;
+}) {
+  const d = props.dish;
+  const translated = pickName(d.name, lang.value);
+  return (
+    <li class={`dish-edit${d.issues.length ? ' has-issue' : ''}`}>
+      {props.thumb ? (
+        <img class="dish-edit-thumb" src={props.thumb} alt="" width={44} height={44} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      ) : (
+        <span class="dish-edit-thumb is-empty" aria-hidden="true">
+          <Icon name="dish" />
+        </span>
+      )}
+      <div class="dish-edit-body">
+        <input
+          class="dish-edit-name"
+          defaultValue={d.nameOrig}
+          maxLength={120}
+          aria-label={t('menu.dishName')}
+          onChange={(e) => {
+            const v = e.currentTarget.value.trim();
+            if (v) props.onChange({ nameOrig: v }, ['name_from_translation']);
+          }}
+        />
+        {translated && looseName(translated) !== looseName(d.nameOrig) && <span class="dish-edit-sub">{translated}</span>}
+        <div class="dish-edit-row">
+          <input
+            class={`dish-edit-price${d.price === null ? ' is-missing' : ''}`}
+            defaultValue={d.price === null ? '' : String(d.price)}
+            inputMode="decimal"
+            placeholder={t('menu.noPrice')}
+            aria-label={t('menu.price')}
+            onChange={(e) => {
+              const v = e.currentTarget.value.trim();
+              const price = v ? parsePrice(v).value : null;
+              props.onChange({ price }, price === null ? ['price_range'] : ['price_missing', 'price_range']);
+            }}
+          />
+          <select
+            value={d.course}
+            aria-label={t('menu.course')}
+            onChange={(e) => props.onChange({ course: e.currentTarget.value as Course }, ['course_unknown'])}
+          >
+            {COURSE_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {t(`menu.course.${c}` as MessageKey)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div class="diet-toggles">
+          {DIETS.map((k: Diet) => {
+            const flag = d.diet[k] ?? 'unknown';
+            const name = `${label(DIET_LABELS, k)}: ${t(`menu.flag.${flag}` as MessageKey)}`;
+            return (
+              <button
+                type="button"
+                key={k}
+                class={`diet-toggle f-${flag}`}
+                title={name}
+                aria-label={name}
+                onClick={() => props.onChange({ diet: { ...d.diet, [k]: FLAG_CYCLE[(FLAG_CYCLE.indexOf(flag) + 1) % FLAG_CYCLE.length] } })}
+              >
+                {DIET_MARK[k]} {FLAG_SIGN[flag]}
+              </button>
+            );
+          })}
+        </div>
+        {d.issues.length > 0 && <p class="dish-edit-issues">{d.issues.map((x) => t(`menu.issue.${x}` as MessageKey)).join(' · ')}</p>}
+      </div>
+      <button type="button" class="icon-btn" onClick={props.onRemove} aria-label={t('menu.removeDish', { name: d.nameOrig })}>
+        <Icon name="close" size={18} />
+      </button>
+    </li>
+  );
+}
+
+/** Wikipedia titles as checked: canonical spelling, or left out when there is no such article. Unchecked titles stay. */
+function withCheckedWiki(d: ImportDish, wiki: Map<string, WikiPage | null> | null): ImportDish {
+  if (!wiki) return d;
+  const fix = (title: string | undefined) => {
+    if (!title || !wiki.has(title)) return title;
+    return wiki.get(title)?.title;
+  };
+  return {
+    ...d,
+    conceptKey: fix(d.conceptKey),
+    ingredients: d.ingredients.map((x) => {
+      const wikiTitle = fix(x.wiki);
+      const { wiki: _drop, ...rest } = x;
+      return wikiTitle ? { ...rest, wiki: wikiTitle } : rest;
+    }),
+  };
+}
+
+function noticeText(n: ImportNotice): string {
+  switch (n.code) {
+    case 'truncated':
+    case 'partial':
+      return t('menu.incomplete', { n: n.n, last: n.last });
+    case 'currency_missing':
+      return t('menu.notice.currency_missing', { currency: n.currency });
+    case 'json_repaired':
+      return t('menu.notice.json_repaired');
+    default:
+      return tn(`menu.notice.${n.code}`, n.n);
+  }
+}

@@ -20,6 +20,8 @@ function hideSecretFromUrl() {
 hideSecretFromUrl();
 
 export const hrefPlace = (id: string) => `#/place/${encodeURIComponent(id)}`;
+export const hrefMenuImport = (id: string) => `${hrefPlace(id)}/menu`;
+export const hrefDish = (placeId: string, key: string) => `${hrefPlace(placeId)}/dish/${encodeURIComponent(key)}`;
 
 let navigatedInApp = false;
 

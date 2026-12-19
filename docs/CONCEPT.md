@@ -157,10 +157,10 @@ Restaurants, dishes and recipes use the same parts.
 
 | Part | Restaurant | Dish (from a menu) | Recipe |
 |---|---|---|---|
-| Ratings: overall 5★ plus optional details | Food, Value, Service, Ambience, friendliness per diet | Taste, Value | Taste, Ease |
+| Ratings: overall 5★ plus optional details | Food, Value, Service, Ambience, friendliness per diet | overall only, right on the dish page | Taste, Ease |
 | Comments and replies | ✓ | ✓ | ✓ |
 | Photos | ✓ | ✓, shared via the dish concept | ✓, shared via the dish concept |
-| Save for later | ✓ | ✓ | ✓ |
+| Save for later | ✓ | later | ✓ |
 | Diet info | scores from menu and guests | flags per dish | flags from ingredients |
 | Ingredients (tap for picture) | via its dishes | ✓ | ✓ |
 | Prices | price level from menu | price per dish | – |
@@ -188,6 +188,9 @@ Restaurants, dishes and recipes use the same parts.
 
 - Members can upload from the camera or gallery to restaurants, dishes, recipes, comments and their profile.
 - Dish photos are shared across restaurants and recipes through the dish concept (section 6).
+- **Picture from the website:** when a restaurant is added with a website, the app offers the site's own preview picture (`og:image`, the one shown when the link is shared). It is ticked by default and saved as a normal photo with its source (`Photos.source`), shown as "Source: <site>" in the viewer. Places with a website but no such photo get a "Get the picture from the website" button.
+  - Fetched by the backend (`place.previewImage`, members only, 30 per hour): only public http(s) addresses on standard ports, no IP addresses or local names, at most 5 redirects, at most 4 MB, and only real JPEG/PNG/GIF/WebP files (checked by their first bytes). The device then shrinks it like any other photo.
+  - Why not Google or OpenStreetMap pictures: Google's terms forbid storing Places photos and need a paid key; OpenStreetMap had pictures for none of the starting restaurants. Of 15 starting restaurants with a website, 4 offered a preview picture (many sites are built in the browser and have none).
 - **Storage:** files go into a Drive folder the script created. The script only has the `drive.file` permission, so it can reach nothing else in the admin's Drive. Each file is readable by anyone with its id; the folder itself is not shared. The app shows pictures through `lh3.googleusercontent.com/d/<id>=s<size>`, which scales them on Google's side.
 - Profile pictures are cropped square and scaled to 512 px on the device. Replacing or removing one moves the old file to the Drive trash.
 
@@ -234,6 +237,7 @@ Restaurants, dishes and recipes use the same parts.
 3. The member checks the form, adds price level, tags and a note, and can move the pin.
 4. If nothing is found, the member enters the details by hand and taps the map. The address at the pin is filled in (or offered, if fields are already filled).
 5. If the same OSM entry, or a place with the same name within 150 m, is already saved, the app says "Already in MolEats" and links to it. The server checks the same rule.
+6. With a website, the form offers the website's preview picture (section 4, Photos).
 
 ### Places outside Vienna
 
@@ -269,44 +273,49 @@ How they are used:
 
 ## 6. Menu import (LLM)
 
-1. On a restaurant page, or while adding one, the member taps **Import menu** and picks **I have photos** or **Look it up online**.
-2. The member copies the prompt, which is in the UI language. It already contains the restaurant's name, address and website when known.
-   - **Photos:** the member attaches photos of the menu in their LLM.
-   - **Online:** the LLM is asked to find the current menu itself and to cite sources and their dates. If it cannot browse, it must answer with an error code instead of inventing a menu.
-3. The member pastes the answer. The app checks it (section 8) and opens a review screen. It shows restaurant info, sections, and dishes with price, description, ingredients, diet flags and a picture preview. Every field can be edited and problems are highlighted.
-4. Saving creates a new menu version. The old one is kept.
-   - Price level and diet scores are recalculated.
-   - Ratings, comments and photos of dishes carry over to the new version when dish names match.
+MolEats calls no AI itself. Members use an assistant they already have (ChatGPT, Claude, Gemini…): the app writes the request, the member pastes the answer back. This costs nothing, needs no API key, and nothing about the member goes into the request.
 
-**Per dish, the LLM provides:**
+1. On a restaurant page, a member taps **Import menu** (or **Update menu**) and picks **From photos of the menu** or **Look it up online**.
+2. The member copies the request. It is in English (assistants follow it most reliably) and contains only the restaurant's name, address and website.
+   - **Photos:** the member attaches photos of the menu in the assistant.
+   - **Online:** the assistant is asked to find the current menu itself (own website, then delivery and booking platforms) and to cite its sources with dates. If it cannot browse or finds nothing, it must answer with a status instead of inventing a menu.
+3. The member pastes the answer and taps **Read answer** (section 8). The review screen lists the dishes by menu section with a Wikipedia picture where found. Name, price and course can be edited, diet marks changed with a tap, and dishes removed. Gaps are highlighted (no price, price range, course guessed); a filter shows only those dishes.
+   - **Long menus:** if the answer was cut off or marked partial, the complete dishes are kept and the app offers a follow-up request ("continue after the dish …"). Its answer is added without duplicates. Answers for further photos can be added the same way.
+   - **Work in progress** stays on the device until saved or discarded, because phones often reload the page while the member is in the assistant app.
+4. Saving (`menu.import`) stores a new menu version:
+   - The new dishes become the restaurant's menu; the previous dishes are hidden (kept in the sheet, no longer synced).
+   - **Dish identity:** each dish gets a key made from its original name (`mapo-tofu`, `mapo-tofu-2` for a second one). Ratings, comments and photos address `<placeId>.<key>`, so they carry over to the next version as long as the dish keeps its name.
+   - **Price level:** in euro countries, from the median main-course price (needs 3 priced mains, otherwise all food): € under 10 · €€ 10–20 · €€€ 20–30 · €€€€ over 30. Elsewhere, the assistant's estimate for the city. The price shows "from menu" and the menu date.
+   - Diet statistics and scores are recalculated from the new dishes; the history shows "Menu: imported with n dishes".
+   - Limits: 300 dishes per menu, 20 imports per member per day.
 
-- original name, plus German and English names and descriptions
-- price
-- course: starter, main, side, dessert or drink
-- ingredients, with German and English names and Wikipedia article titles
+**Per dish, the assistant provides:**
+
+- original name, German and English name, and a description if the menu has one
+- price as a number, the menu section, and the course: starter, main, side, dessert or drink
 - diet flags for vegan, vegetarian, gluten-free, lactose-free and halal: yes, no, on request or unknown
-  - The prompt asks the LLM to be cautious: "unknown" unless clear, keeping hidden ingredients in mind (fish sauce, egg noodles, butter, lard).
-- dish concept: the generic dish with its Wikipedia titles, e.g. "Mapo tofu"
+  - The request asks it to be cautious: "unknown" unless clear, with hidden ingredients in mind (fish sauce, oyster sauce, butter, lard, egg in pasta, honey, wheat in soy sauce…). Halal only when the restaurant states it.
+- up to 8 main ingredients with German and English names and their English Wikipedia titles
+- the dish concept: the English Wikipedia title of the kind of dish, e.g. "Mapo tofu"
 
-Menus researched online without photos are labelled "researched by AI from <source>, <date>".
+**On the restaurant page** the menu shows its sections (collapsed for long menus), dishes with price, diet marks (VG vegan, V vegetarian, GF gluten-free, LF lactose-free, H halal; dashed = on request) and member ratings, a diet selector, **Recommended by members** (4★ or more), the menu date, how it was made ("read from photos by AI" / "researched online by AI", with sources) and who imported it, and a note that AI-read diet flags are hints, not allergy information.
 
-### Dish and ingredient pictures
+**Dish search:** the search box also finds dishes (original and translated names, dish concept); the restaurant card then names the matching dishes.
 
-- Tapping a dish or ingredient opens a panel with a picture, a short description in German or English, and a Wikipedia link.
-- For dishes the panel also shows:
-  - members' photos of this dish from any restaurant or recipe
-  - "Also served at …"
-  - recipes for the dish
+### Dish page and pictures
+
+- Tapping a dish opens its page over the restaurant (`#/place/<id>/dish/<key>`, a link that can be shared): picture, names, price, description, diet flags, the member's own rating (tap a star), photos, main ingredients, a short Wikipedia introduction (German when the German article exists), "Also served at …" (same dish concept elsewhere) and comments.
 - **Picture order:**
-  1. a member's photo of this exact dish
-  2. a member's photo of the same dish concept elsewhere (another restaurant or a recipe)
+  1. a member's photo of this dish
+  2. a member's photo of the same dish concept at another restaurant
   3. the Wikipedia picture
   4. a placeholder
-- **Why Wikipedia titles instead of image links from the LLM:**
-  - LLMs often invent image URLs that don't exist, and arbitrary web images are copyrighted.
-  - A Wikipedia title can be checked during review (found or not found).
+- **Why Wikipedia titles instead of image links from the assistant:**
+  - Assistants often invent image URLs that don't exist, and arbitrary web images are copyrighted.
+  - A Wikipedia title can be checked during review: the app looks all titles up at once, stores redirects under the article's real title and leaves out titles without an article (or with only a disambiguation page).
   - It also gives a freely licensed picture and descriptions in both languages.
-- Dish concepts and ingredients are stored in the Glossary tab, keyed by the English Wikipedia title. This links the same dish across restaurants and recipes.
+- Wikipedia is asked directly from the browser (no detour through the backend; anonymous, no cookies, no referrer; cached for a day). Only links to Wikipedia and pictures from `upload.wikimedia.org` are used. The text is credited "Wikipedia, CC BY-SA" with a link to the article.
+- The dish concept and ingredient titles are stored on the dish itself; a separate Glossary tab turned out to be unnecessary for menus.
 
 ## 7. Recipes
 
@@ -368,20 +377,21 @@ The source URL is stored with the recipe.
 ## 8. LLM import: format and error feedback
 
 - **Answer format:** one JSON code block with a format id (`moleats.menu.v1` or `moleats.recipe.v1`). Keys are always English. Text fields contain both German and English.
-- **Prompts:** in German and English, each with a copy button. They contain the format and a short example.
+- **Prompts:** in English (the answer carries both languages), with a copy button. They contain the format, a full example dish and the rules.
 - **Tolerant reading:** the app finds the JSON even inside chat text or code fences. It fixes common slips (trailing commas, typographic quotes, "14,50 €" → 14.50) and reports what it fixed.
 - **Feedback** is in plain language and says where the problem is:
 
 | Problem | Example message | Import |
 |---|---|---|
 | No data block | "The answer contains no MolEats data. Did you copy the whole answer?" | blocked |
-| Answer cut off | "The answer stops in the middle (dish 23). Ask the LLM to send the rest." | blocked |
+| Answer cut off or partial | "The answer stopped after 23 dishes (last: 'Mapo Tofu'). Copy the follow-up request…" | allowed: complete dishes kept, rest can be added |
 | Wrong type | "This is a recipe, not a menu. Switch to recipe import?" | offers switch |
-| LLM couldn't browse | "Your LLM couldn't look the menu up online. Use photos or an LLM with web search." | blocked |
+| LLM couldn't browse / found no menu | "Your assistant cannot look things up online. Use photos of the menu instead…" | blocked, offers switching to photos |
 | Missing or odd fields | "Dish 12 'Mapo Tofu': price missing" | allowed, highlighted in review |
 | Fixed automatically | "3 prices converted from '14,50 €'" | allowed, shown as info |
 
-- **Copy correction prompt:** a ready-made message for the LLM that lists the problems so it can send a corrected version.
+- **Copy correction prompt:** when no data could be read, a ready-made message asks the assistant to send the menu again in the right format.
+- The assistant's restaurant name is compared with the place; a different name gets a warning ("Is that really this restaurant?").
 
 ## 9. Notifications and email budget
 
@@ -435,19 +445,19 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
 | AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
 | Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
-| Menus | placeId, method (photo/web/manual), sources, menuDate, currency |
-| Dishes | placeId, menuId, section, course, nameOrig, name {de,en}, description {de,en}, price, ingredients, diet, conceptKey |
+| Menus | placeId, method (photo/web/manual), sources ([{url, date, note}]), menuDate (YYYY, YYYY-MM or YYYY-MM-DD), currency (ISO 4217) |
+| Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title) |
 | Recipes | title {de,en}, lang, description, conceptKey, cuisine, tags, servings, prepMin, cookMin, diet, parentId, parentVersion, version, sourceUrl |
 | RecipeVersions | recipeId, version, data (ingredients, steps, servings, times), changeNote |
 | Glossary | key (English Wikipedia title or slug), type (dish/ingredient), name {de,en}, wiki {de,en}, foodId |
 | CustomFoods | name {de,en}, nutrients per 100 g, portion weights |
-| Photos | targetType, targetId, conceptKey, driveFileId, caption |
+| Photos | targetType, targetId, conceptKey, driveFileId, caption, source (web page of a website picture) |
 | Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
 | Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
 | History | targetType, targetId, field (or `location`, `deleted`), oldValue, newValue |
 
-`targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`.
+`targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`. Dishes are addressed as `<placeId>.<key>`, so ratings, comments and photos survive menu updates.
 
 ## 14. Backend API
 
@@ -458,7 +468,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
   - **Reading:** `sync(since)`, `getPlace`, `getRecipe`, `getConcept`
   - **Accounts:** `auth.request`, `auth.join`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`, `profile.avatar`, `review.info`, `review.decide` (review-link token instead of a session), `admin.users`, `admin.setStatus`
   - **Writing (Phase 3):** `place.create/update/delete`, `rating.set/delete`, `comment.create/update/delete`, `photo.add/delete`, `save.set`. Each returns `{rev, epoch, tables}` with the rows it changed; `place.create`, `comment.create` and `photo.add` also return the new `id`.
-  - **Writing (later):** `menu.import`, `dish.update`, `recipe.create/update/createVariation`, `notifications.markRead`
+  - **Phase 4:** `menu.import` (returns the new menu `id`), `place.previewImage` (fetches a website's preview picture: `{found, image (base64), mime, source}` or `{found: false, reason}`). Ratings, comments and photos also accept `targetType: 'dish'`; `photo.add` accepts `source`.
+  - **Writing (later):** `dish.update`, `recipe.create/update/createVariation`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
   - Use LockService.

@@ -6,6 +6,7 @@ import { photoUrl } from '../../domain/photos';
 import { errorText } from '../../errors';
 import { formatDate, t } from '../../i18n';
 import type { Photo } from '../../types';
+import { safeUrl } from '../common';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { uploading } from './state';
@@ -47,6 +48,7 @@ function Viewer({ photos, index, onIndex, onClose }: { photos: Photo[]; index: n
   const author = p.createdBy ? userById.value.get(p.createdBy) : undefined;
   const m = me.value;
   const canDelete = !!m && (m.role === 'admin' || m.id === p.createdBy);
+  const source = safeUrl(p.source);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -79,6 +81,14 @@ function Viewer({ photos, index, onIndex, onClose }: { photos: Photo[]; index: n
       <div class="viewer-bar">
         <span>
           {author?.name ?? ''} · {formatDate(p.createdAt)} · {index + 1}/{photos.length}
+          {source && (
+            <>
+              {' · '}
+              <a href={source} target="_blank" rel="noopener noreferrer">
+                {t('photos.source', { host: new URL(source).hostname.replace(/^www\./, '') })}
+              </a>
+            </>
+          )}
         </span>
         <span class="viewer-actions">
           {canDelete && (

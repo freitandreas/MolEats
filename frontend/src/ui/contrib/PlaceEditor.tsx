@@ -25,6 +25,8 @@ import { showNotice } from '../notice';
 import { back, hrefPlace, replaceRoute } from '../router';
 import { COUNTRY_CODES } from './countries';
 import { osmTags, reverseGeocode, searchPlaces } from './osmSearch';
+import { uploadPhotos } from './uploadPhotos';
+import { WebsitePictureChoice, useWebsitePicture } from './websitePicture';
 
 const MAX_CUISINES = 6;
 /** OSM kinds of place that already say the cuisine. */
@@ -58,7 +60,7 @@ export function PlaceEditorPage({ id }: { id?: string }) {
   return <PlaceForm key={place.id} original={place} />;
 }
 
-function PageTop({ title, fallback }: { title: string; fallback: string }) {
+export function PageTop({ title, fallback }: { title: string; fallback: string }) {
   return (
     <div class="page-top">
       <button type="button" class="icon-btn" onClick={() => back(fallback)} aria-label={t('place.back')}>
@@ -212,6 +214,8 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
   const clientId = useMemo(newClientId, []); // same id on retry: the server won't add the place twice
   const geoReq = useRef<AbortController | null>(null);
   const editing = !!original;
+  const webPic = useWebsitePicture(d.website, !editing);
+  const [useWebPic, setUseWebPic] = useState(true);
   const set = (patch: Partial<PlaceDraft>) => setD((cur) => ({ ...cur, ...patch }));
 
   const existing = useMemo(() => findExisting(places.value, d, original?.id), [d.name, d.osmId, d.lat, d.lng, places.value]);
@@ -280,6 +284,9 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         const place: Record<string, unknown> = { ...v };
         for (const k of Object.keys(place)) if (place[k] === '' || place[k] === null || (Array.isArray(place[k]) && !(place[k] as unknown[]).length)) delete place[k];
         const res = await write<WriteResult>('place.create', { clientId, place, lang: lang.value });
+        if (webPic.status === 'found' && webPic.pic && useWebPic) {
+          void uploadPhotos([webPic.pic.blob], { targetType: 'place', targetId: res.id! }, { source: webPic.pic.source });
+        }
         showNotice(t('editor.added'));
         replaceRoute(hrefPlace(res.id!));
       }
@@ -321,6 +328,8 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         <span class="field-label">{t('field.name')} *</span>
         <input value={d.name} maxLength={100} required onInput={(e) => set({ name: e.currentTarget.value })} />
       </label>
+
+      <WebsitePictureChoice state={webPic} use={useWebPic} onUse={setUseWebPic} />
 
       <fieldset class="field">
         <legend class="field-label">{t('field.location')} *</legend>

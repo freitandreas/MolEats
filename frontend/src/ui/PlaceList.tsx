@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { requireSignIn } from '../data/session';
 import { dataReady, here, search, sortMode } from '../data/store';
+import { dishHits } from '../domain/dishes';
 import type { SortMode } from '../domain/filters';
 import { t, tn } from '../i18n';
 import { visibleInfos, locateMe } from './explore';
@@ -10,6 +11,7 @@ import { go, hrefPlace } from './router';
 
 export function PlaceList() {
   const infos = visibleInfos.value;
+  const query = search.value.trim();
   const [locError, setLocError] = useState('');
 
   const onSort = (value: string) => {
@@ -56,6 +58,7 @@ export function PlaceList() {
             <li key={info.place.id}>
               <PlaceCard
                 info={info}
+                dishes={query ? dishHits(info.place.name, info.dishes, query) : undefined}
                 onOpen={() => {
                   go(hrefPlace(info.place.id));
                 }}

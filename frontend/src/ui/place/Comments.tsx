@@ -55,7 +55,7 @@ function threadsOf(list: Comment[]): Thread[] {
   return threads.sort((a, b) => latest(b).localeCompare(latest(a)));
 }
 
-export function CommentsSection({ targetType, targetId }: { targetType: 'place'; targetId: string }) {
+export function CommentsSection({ targetType, targetId, focusable = true }: { targetType: 'place' | 'dish'; targetId: string; focusable?: boolean }) {
   const key = `${targetType}:${targetId}`;
   const list = commentsByTarget.value.get(key) ?? [];
   const threads = useMemo(() => threadsOf(list), [list]);
@@ -63,7 +63,7 @@ export function CommentsSection({ targetType, targetId }: { targetType: 'place';
 
   return (
     <div class="comments">
-      <Composer targetType={targetType} targetId={targetId} autoFocusSignal />
+      <Composer targetType={targetType} targetId={targetId} autoFocusSignal={focusable} />
       {threads.length === 0 ? (
         <p class="muted">{t('place.commentsNone')}</p>
       ) : (
@@ -191,7 +191,7 @@ function EditBox({ c, onDone }: { c: Comment; onDone: () => void }) {
   );
 }
 
-function Composer(props: { targetType: 'place'; targetId: string; parentId?: string; onDone?: () => void; autoFocusSignal?: boolean }) {
+function Composer(props: { targetType: 'place' | 'dish'; targetId: string; parentId?: string; onDone?: () => void; autoFocusSignal?: boolean }) {
   const targetKey = `${props.targetType}:${props.targetId}`;
   const storageKey = draftKey(targetKey, props.parentId);
   const [text, setText] = useState(() => readDraft(storageKey));

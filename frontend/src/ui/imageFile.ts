@@ -10,7 +10,7 @@ export interface Jpeg {
   previewUrl: string;
 }
 
-export async function jpegFromFile(file: File, opts: { maxSide: number; square?: boolean; quality?: number }): Promise<Jpeg> {
+export async function jpegFromFile(file: Blob, opts: { maxSide: number; square?: boolean; quality?: number }): Promise<Jpeg> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

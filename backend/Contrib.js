@@ -15,7 +15,7 @@ function actionRatingSet_(args, ctx) {
 
   var res = transact_(function (rev) {
     var snap = snapshotNow_();
-    liveTarget_(snap, type, args.targetId, ['place']);
+    liveTarget_(snap, type, args.targetId, ['place', 'dish']);
     var mine = snapRows_(snap, 'Ratings').filter(function (r) {
       return !r.deleted && r.userId === user.id && r.targetType === type && r.targetId === args.targetId;
     })[0];
@@ -77,7 +77,7 @@ function actionCommentCreate_(args, ctx) {
     var again = snapFind_(snap, 'Comments', id);
     if (again && again.createdBy === user.id) return NO_WRITE_;
     if (again) throw apiError_('invalid_input', 'Duplicate request id.');
-    liveTarget_(snap, args.targetType, args.targetId, ['place']);
+    liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish']);
     var parentId = '';
     if (args.parentId) {
       var parent = liveRow_(snap, 'Comments', args.parentId, 'Comment');
@@ -136,10 +136,12 @@ function actionCommentDelete_(args, ctx) {
 
 /* ---------- photos of places and comments ---------- */
 
-/** {targetType: 'place'|'comment', targetId, image (base64 JPEG), clientId} */
+/** {targetType: 'place'|'dish'|'comment', targetId, image (base64 JPEG), clientId, source?: page the picture came from} */
 function actionPhotoAdd_(args, ctx) {
   var user = requireUser_(ctx);
   var id = 'p' + cleanClientId_(args.clientId);
+  var source = args.source ? cleanWebUrl_(args.source) : '';
+  if (args.source && (!source || source.length > 300)) throw apiError_('invalid_input', 'Bad picture source.');
   var pre = snapshotNow_();
   var known = snapFind_(pre, 'Photos', id);
   if (known && known.createdBy === user.id) return writeResult_({ rev: getState_().rev, written: { Photos: [known] } });
@@ -161,6 +163,7 @@ function actionPhotoAdd_(args, ctx) {
         id: id, rev: rev, targetType: args.targetType, targetId: args.targetId, driveFileId: fileId,
         width: photo.width, height: photo.height, createdAt: now, createdBy: user.id, updatedAt: now, updatedBy: user.id, deleted: false
       };
+      if (source) row.source = source;
       appendRows_('Photos', [row]);
       return { Photos: [row] };
     });
@@ -172,7 +175,7 @@ function actionPhotoAdd_(args, ctx) {
 }
 
 function checkPhotoTarget_(snap, user, args) {
-  var target = liveTarget_(snap, args.targetType, args.targetId, ['place', 'comment']);
+  var target = liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish', 'comment']);
   if (args.targetType === 'comment') {
     if (target.createdBy !== user.id) throw apiError_('forbidden', 'Photos can only be added to your own comments.');
     var count = snapRows_(snap, 'Photos').filter(function (p) { return !p.deleted && p.targetType === 'comment' && p.targetId === target.id; }).length;

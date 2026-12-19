@@ -1,4 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
+import { dishScores } from '../domain/dishes';
 import { buildPlaceInfos } from '../domain/places';
 import { emptyFilters, type Filters, type SortMode } from '../domain/filters';
 import type { Comment, Diet, Dish, HistoryEntry, Menu, Photo, Place, Rating, Row, User } from '../types';
@@ -48,6 +49,8 @@ export const placeInfos = computed(() =>
   buildPlaceInfos({ places: places.value, menus: menus.value, dishes: dishes.value, ratings: ratings.value }),
 );
 export const placeInfoById = computed(() => new Map(placeInfos.value.map((i) => [i.place.id, i])));
+/** Member ratings per dish, by "<placeId>.<key>". */
+export const dishScoreByRef = computed(() => dishScores(ratings.value));
 
 /* ---------- UI state (persisted) ---------- */
 

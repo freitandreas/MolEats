@@ -2,8 +2,8 @@ import { lens } from '../data/store';
 import { priceSymbol } from '../domain/geo';
 import { CUISINES, DIET_LABELS, TAGS, districtLabel } from '../domain/labels';
 import type { PlaceInfo } from '../domain/places';
-import { formatNumber, label, t } from '../i18n';
-import type { Diet } from '../types';
+import { formatNumber, label, lt, t } from '../i18n';
+import type { Diet, Dish } from '../types';
 import { savedSet } from '../data/session';
 import { scoreClass } from './common';
 import { Icon } from './icons';
@@ -40,7 +40,7 @@ export function ScoreBadge({ info }: { info: PlaceInfo }) {
   );
 }
 
-export function PlaceCard({ info, onOpen }: { info: PlaceInfo; onOpen?: () => void }) {
+export function PlaceCard({ info, onOpen, dishes }: { info: PlaceInfo; onOpen?: () => void; dishes?: Dish[] }) {
   const p = info.place;
   const vegan = info.diets.vegan.combined;
   const saved = savedSet.value.has(`place:${p.id}`);
@@ -69,6 +69,11 @@ export function PlaceCard({ info, onOpen }: { info: PlaceInfo; onOpen?: () => vo
           </span>
         ) : null}
       </div>
+      {dishes?.length ? (
+        <p class="card-dishes">
+          <Icon name="dish" size={14} /> {dishes.map((d) => lt(d.name) || d.nameOrig).join(' · ')}
+        </p>
+      ) : null}
       {p.tags?.length ? (
         <div class="card-tags">
           {p.tags.map((tag) => (

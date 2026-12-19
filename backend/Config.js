@@ -67,7 +67,7 @@ var SCHEMA = {
   },
   Dishes: {
     sync: true,
-    cols: ['id', 'rev', 'placeId', 'menuId', 'section', 'course', 'nameOrig', 'name', 'description', 'price',
+    cols: ['id', 'rev', 'placeId', 'menuId', 'key', 'section', 'course', 'nameOrig', 'name', 'description', 'price',
       'ingredients', 'diet', 'conceptKey'].concat(COMMON_COLS),
     json: ['section', 'name', 'description', 'ingredients', 'diet']
   },
@@ -94,7 +94,7 @@ var SCHEMA = {
   },
   Photos: {
     sync: true,
-    cols: ['id', 'rev', 'targetType', 'targetId', 'conceptKey', 'driveFileId', 'width', 'height', 'caption'].concat(COMMON_COLS),
+    cols: ['id', 'rev', 'targetType', 'targetId', 'conceptKey', 'driveFileId', 'width', 'height', 'caption', 'source'].concat(COMMON_COLS),
     json: ['caption']
   },
   Ratings: {

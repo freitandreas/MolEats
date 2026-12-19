@@ -8,31 +8,11 @@ import { label, t } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Diet, type Rating } from '../../types';
 import { Sheet } from '../common';
+import { StarInput } from '../StarInput';
 import { showNotice } from '../notice';
 import { ratingTarget } from '../place/state';
 
 const DETAILS = ['food', 'value', 'service', 'ambience'] as const;
-
-/** 1–5 as five toggle buttons (a radio group). Tapping the chosen star again clears an optional score. */
-export function StarInput(props: { value: number | null; onChange: (v: number | null) => void; label: string; optional?: boolean }) {
-  return (
-    <div class="star-input" role="radiogroup" aria-label={props.label}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={props.value === n}
-          aria-label={t('rating.stars', { n })}
-          class={props.value !== null && n <= props.value ? 'on' : ''}
-          onClick={() => props.onChange(props.optional && props.value === n ? null : n)}
-        >
-          ★
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Rendered by App while ratingTarget is set. */
 export function RatingSheet() {

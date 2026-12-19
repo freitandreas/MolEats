@@ -72,7 +72,7 @@ export function MapView() {
   useEffect(() => {
     if (!ready || !sel) return;
     const info = placeInfoById.value.get(sel);
-    if (info?.place.lat != null && info.place.lng != null && (r.name === 'place' || r.name === 'map')) {
+    if (info?.place.lat != null && info.place.lng != null && (r.name === 'place' || r.name === 'dish' || r.name === 'map')) {
       ctrl.current?.focus(info.place.lat, info.place.lng, 17);
     }
   }, [ready, sel, r.name]);

@@ -1700,3 +1700,530 @@ a {
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--border);
 }
+
+/* website picture */
+.web-picture-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.web-picture-choice img {
+  width: 112px;
+  height: 84px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--field);
+}
+.web-picture-choice > span {
+  display: grid;
+  gap: 4px;
+}
+.web-picture-sheet img {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--field);
+}
+.web-picture-btn {
+  margin-top: 8px;
+}
+.viewer-bar a {
+  color: inherit;
+}
+
+/* ---------- menus and dishes (phase 4) ---------- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head h2 {
+  margin-bottom: 6px;
+}
+.menu-meta {
+  margin: 0 0 8px;
+}
+.menu-old {
+  color: var(--s2);
+}
+.menu-sources {
+  margin-bottom: 8px;
+}
+.menu-sources summary,
+.menu-group summary,
+.prompt-preview summary {
+  cursor: pointer;
+}
+.menu-sources ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.menu-diet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+.menu-best {
+  margin: 6px 0 8px;
+  padding: 4px 12px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--s5) 8%, var(--surface));
+}
+.menu-group {
+  border-top: 1px solid var(--border);
+}
+.menu-group > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 0;
+  font-weight: 700;
+}
+.dish-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.dish-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.dish-row:hover .dish-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dish-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dish-name {
+  font-weight: 600;
+}
+.dish-orig {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+.dish-desc {
+  color: var(--muted);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dish-side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 2px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dish-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dish-score {
+  color: var(--star);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dish-score small {
+  color: var(--muted);
+}
+.diet-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.diet-mark {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--s5) 55%, transparent);
+  border-radius: 6px;
+  color: var(--s5);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  text-decoration: none;
+}
+.diet-mark.is-request {
+  border-style: dashed;
+  color: var(--muted);
+}
+.menu-legend,
+.menu-disclaimer {
+  margin: 10px 0 0;
+}
+
+/* import page */
+.view-menu .panel {
+  padding-bottom: 0;
+}
+.menu-import-place {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+.method-choices {
+  display: grid;
+  gap: 10px;
+}
+.method-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.method-choice:hover {
+  border-color: var(--accent);
+}
+.method-choice svg {
+  grid-row: span 2;
+  color: var(--accent);
+}
+.import-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding-left: 22px;
+}
+.import-steps > li > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.import-steps p {
+  margin: 0;
+}
+.form-actions.start {
+  justify-content: flex-start;
+}
+.prompt-preview {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.prompt-preview textarea,
+.answer-box textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+.answer-box {
+  display: grid;
+  gap: 8px;
+}
+.answer-box textarea {
+  margin-top: 0;
+  font-size: 16px; /* no zoom on iOS */
+}
+.problem-box {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 10px;
+}
+.problem-box p {
+  margin: 0;
+}
+.review-summary {
+  margin: 0;
+}
+.import-notices {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.more-box {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--s3) 12%, var(--surface));
+}
+.more-box p {
+  margin: 0;
+}
+.more-box .answer-box {
+  width: 100%;
+}
+.wiki-status:empty {
+  display: none;
+}
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.review-group .sub-head {
+  margin: 4px 0 6px;
+}
+.dish-edits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dish-edit {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.dish-edit.has-issue {
+  border-color: color-mix(in srgb, var(--s2) 60%, var(--border));
+}
+.dish-edit-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--field);
+}
+.dish-edit-thumb.is-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.dish-edit-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.dish-edit input,
+.dish-edit select {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+}
+.dish-edit-name {
+  width: 100%;
+  font-weight: 600;
+}
+.dish-edit-sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dish-edit-row {
+  display: flex;
+  gap: 6px;
+}
+.dish-edit-price {
+  width: 7em;
+}
+.dish-edit-price.is-missing {
+  border-color: var(--s2);
+}
+.diet-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.diet-toggle {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.diet-toggle.f-yes {
+  border-color: color-mix(in srgb, var(--s5) 60%, transparent);
+  color: var(--s5);
+}
+.diet-toggle.f-on_request {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--s4) 60%, transparent);
+  color: var(--s4);
+}
+.diet-toggle.f-no {
+  color: var(--s1);
+}
+.dish-edit-issues {
+  margin: 0;
+  color: var(--s2);
+  font-size: 13px;
+}
+
+/* dish page */
+.dish-sheet {
+  display: grid;
+}
+.dish-sheet .detail-section {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.dish-sheet .sub-head {
+  margin-top: 0;
+}
+.dish-hero {
+  position: relative;
+  margin: 8px 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--field);
+  aspect-ratio: 16 / 10;
+}
+.dish-hero.is-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 6;
+  color: var(--muted);
+}
+.dish-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dish-hero figcaption {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 12px;
+}
+.dish-hero figcaption a {
+  color: inherit;
+}
+.dish-head {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.dish-head p {
+  margin: 0;
+}
+.dish-price-lg {
+  font-size: 18px;
+  font-weight: 700;
+}
+.dish-diets {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 4px 24px;
+}
+.dish-diets li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dish-diet-flag {
+  color: var(--muted);
+}
+.dish-diets .f-yes .dish-diet-flag {
+  color: var(--s5);
+  font-weight: 700;
+}
+.dish-diets .f-on_request .dish-diet-flag {
+  color: var(--s4);
+}
+.dish-diets .f-no .dish-diet-flag {
+  color: var(--s1);
+}
+.dish-rating p {
+  margin: 4px 0 0;
+}
+.dish-sheet .photo-grid {
+  margin-bottom: 8px;
+}
+.ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ingredient {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+.ingredient img,
+.ingredient-ph {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--border);
+}
+.wiki-about p {
+  margin: 0 0 6px;
+}
+.also-served {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.card-dishes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.card-dishes svg {
+  flex-shrink: 0;
+}

@@ -14,7 +14,11 @@ const FATAL = new Set(['rate_limited', 'forbidden', 'unauthorized', 'not_found',
  * Shrinks each picture on the device (longer side 1600 px, metadata dropped) and uploads them one
  * after another; each appears as soon as it is stored.
  */
-export async function uploadPhotos(files: File[], target: { targetType: 'place' | 'comment'; targetId: string }): Promise<number> {
+export async function uploadPhotos(
+  files: Blob[],
+  target: { targetType: 'place' | 'dish' | 'comment'; targetId: string },
+  opts: { source?: string } = {},
+): Promise<number> {
   const targetKey = `${target.targetType}:${target.targetId}`;
   if (uploading.value) {
     showNotice(t('photos.busy'), 'error');
@@ -31,7 +35,7 @@ export async function uploadPhotos(files: File[], target: { targetType: 'place' 
       try {
         const jpeg = await jpegFromFile(file, { maxSide: 1600, quality: 0.82 });
         URL.revokeObjectURL(jpeg.previewUrl);
-        await write('photo.add', { ...target, image: jpeg.base64, clientId: newClientId() }, 90_000);
+        await write('photo.add', { ...target, image: jpeg.base64, clientId: newClientId(), source: opts.source }, 90_000);
         ok++;
       } catch (e) {
         lastError = e instanceof ApiError ? errorText(e) : t('photos.unreadable');

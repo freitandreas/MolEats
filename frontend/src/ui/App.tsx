@@ -14,7 +14,8 @@ import { go, route } from './router';
 import { Avatar } from './account/Avatar';
 import { accountPages } from './account/lazy';
 import { contrib } from './contrib/lazy';
-import { ratingTarget } from './place/state';
+import { dishChunk } from './dish/lazy';
+import { ratingTarget, webPictureFor } from './place/state';
 import { notice, showNotice } from './notice';
 
 export function App() {
@@ -96,6 +97,8 @@ export function App() {
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
       {signInRequest.value && <accountPages.With quiet render={(p) => <p.SignInSheet />} />}
       {ratingTarget.value && <contrib.With quiet render={(c) => <c.RatingSheet />} />}
+      {webPictureFor.value && <contrib.With quiet render={(c) => <c.WebPictureSheet />} />}
+      {r.name === 'dish' && <dishChunk.With quiet render={(d) => <d.DishSheet placeId={r.id} dishKey={r.key} />} />}
     </div>
   );
 }
@@ -104,7 +107,10 @@ function Panel() {
   const r = route.value;
   switch (r.name) {
     case 'place':
+    case 'dish':
       return <PlaceDetail id={r.id} />;
+    case 'menu':
+      return <contrib.With render={(c) => <c.MenuImportPage id={r.id} />} />;
     case 'add':
       return <contrib.With render={(c) => <c.PlaceEditorPage />} />;
     case 'edit':

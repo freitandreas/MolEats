@@ -5,12 +5,16 @@ export type Route =
   | { name: 'place'; id: string }
   | { name: 'add' }
   | { name: 'edit'; id: string }
+  | { name: 'menu'; id: string }
+  | { name: 'dish'; id: string; key: string }
   | { name: 'me' }
   | { name: 'admin' }
   | { name: 'signin'; token: string }
   | { name: 'review'; token: string };
 
 const ID = /^[a-z0-9-]{1,80}$/;
+/** Dish keys (see backend Menus.js). */
+const KEY = /^[a-z0-9-]{1,60}$/;
 /** Same shape the server issues: <rowId>.<secret>.<mac>. Anything else never reaches the server. */
 const TOKEN = /^[a-z][0-9a-f]{15}\.[0-9a-f]{64}\.[A-Za-z0-9_-]{22}$/;
 
@@ -25,15 +29,24 @@ export function parseHash(hash: string): Route {
     const token = TOKEN.test(link[2] ?? '') ? link[2] : '';
     return link[1] === 'signin' ? { name: 'signin', token } : { name: 'review', token };
   }
-  const m = /^\/place\/([^/?]+)(\/edit)?$/.exec(path);
+  const m = /^\/place\/([^/?]+)(?:\/(edit|menu)|\/dish\/([^/?]+))?$/.exec(path);
   if (m) {
-    let id = '';
-    try {
-      id = decodeURIComponent(m[1]);
-    } catch {
-      /* malformed */
+    const id = decode(m[1]);
+    if (ID.test(id)) {
+      if (m[2] === 'edit') return { name: 'edit', id };
+      if (m[2] === 'menu') return { name: 'menu', id };
+      if (m[3] === undefined) return { name: 'place', id };
+      const key = decode(m[3]);
+      return KEY.test(key) ? { name: 'dish', id, key } : { name: 'place', id };
     }
-    if (ID.test(id)) return m[2] ? { name: 'edit', id } : { name: 'place', id };
   }
   return { name: 'map' };
+}
+
+function decode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return ''; // malformed
+  }
 }

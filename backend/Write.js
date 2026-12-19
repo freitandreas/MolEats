@@ -58,11 +58,12 @@ function canModerate_(user, row) {
   return user.role === 'admin' || (row.createdBy && row.createdBy === user.id);
 }
 
-/** Supported targets for ratings, comments and photos (dishes and recipes join in later phases). */
+/** Targets for ratings, comments and photos. Dishes are addressed as "<placeId>.<key>" (see Menus.js). */
 var TARGET_TABLES = { place: 'Places', comment: 'Comments' };
 
 function liveTarget_(snap, targetType, targetId, allowed) {
   if (allowed.indexOf(targetType) === -1) throw apiError_('invalid_input', 'Unsupported target.');
+  if (targetType === 'dish') return liveDish_(snap, targetId);
   return liveRow_(snap, TARGET_TABLES[targetType], targetId, targetType);
 }
 

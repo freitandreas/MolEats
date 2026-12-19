@@ -68,22 +68,45 @@ export interface Photo extends Row {
   width?: number;
   height?: number;
   caption?: LText;
+  /** Web page a picture was taken from (website preview pictures). */
+  source?: string;
 }
 
 export type Course = 'starter' | 'main' | 'side' | 'dessert' | 'drink';
 export type DietFlag = 'yes' | 'no' | 'on_request' | 'unknown';
 
+export interface MenuSource {
+  url?: string;
+  date?: string;
+  note?: string;
+}
+
 export interface Menu extends Row {
   placeId: string;
   method?: 'photo' | 'web' | 'manual';
-  sources?: string[];
+  sources?: MenuSource[];
+  /** "2026", "2026-11" or "2026-11-02". */
   menuDate?: string;
+  /** ISO 4217, e.g. "EUR". */
   currency?: string;
+}
+
+/** Ingredient or section name: original (sections only) plus German and English. */
+export interface Names {
+  orig?: string;
+  de?: string;
+  en?: string;
+  /** English Wikipedia article title (ingredients). */
+  wiki?: string;
 }
 
 export interface Dish extends Row {
   placeId: string;
   menuId: string;
+  /** Stable across menu versions (from the original name); ratings etc. target "<placeId>.<key>". */
+  key?: string;
+  section?: Names;
+  ingredients?: Names[];
   course?: Course;
   nameOrig?: string;
   name?: LText;
