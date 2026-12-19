@@ -1,0 +1,62 @@
+import { computed, effect, signal } from '@preact/signals';
+import { buildPlaceInfos } from '../domain/places';
+import { emptyFilters, type Filters, type SortMode } from '../domain/filters';
+import type { Diet, Dish, Menu, Place, Rating, Row, User } from '../types';
+import { emptyReplica, type Replica } from './replica';
+
+/* ---------- data ---------- */
+
+export const replica = signal<Replica>(emptyReplica());
+/** True once local data (or the first-visit snapshot) is on screen. */
+export const dataReady = signal(false);
+
+export type SyncState = 'idle' | 'syncing' | 'offline' | 'error';
+export const syncState = signal<SyncState>('idle');
+export const syncError = signal('');
+export const lastSyncAt = signal<number | null>(null);
+
+const table = <T extends Row>(name: string) => computed(() => (replica.value.tables[name] ?? []) as T[]);
+export const places = table<Place>('Places');
+export const users = table<User>('Users');
+export const menus = table<Menu>('Menus');
+export const dishes = table<Dish>('Dishes');
+export const ratings = table<Rating>('Ratings');
+
+export const placeInfos = computed(() =>
+  buildPlaceInfos({ places: places.value, menus: menus.value, dishes: dishes.value, ratings: ratings.value }),
+);
+export const placeInfoById = computed(() => new Map(placeInfos.value.map((i) => [i.place.id, i])));
+
+/* ---------- UI state (persisted) ---------- */
+
+function persisted<T>(key: string, initial: T, valid: (v: unknown) => boolean = () => true) {
+  let start = initial;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (valid(parsed)) start = parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  const s = signal<T>(start);
+  effect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(s.value));
+    } catch {
+      /* ignore */
+    }
+  });
+  return s;
+}
+
+const isFilters = (v: unknown) => !!v && typeof v === 'object' && Array.isArray((v as Filters).cuisines);
+export const filters = persisted<Filters>('moleats.filters', emptyFilters(), isFilters);
+export const sortMode = persisted<SortMode>('moleats.sort', 'rating', (v) => v === 'rating' || v === 'name');
+export type Lens = 'rating' | Diet;
+export const lens = persisted<Lens>('moleats.lens', 'rating', (v) => typeof v === 'string');
+export const search = signal('');
+export const here = signal<{ lat: number; lng: number } | null>(null);
+/** Place highlighted on the map (mobile shows a preview card). */
+export const selectedId = signal<string | null>(null);

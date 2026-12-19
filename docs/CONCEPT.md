@@ -1,0 +1,459 @@
+# MolEats – Concept
+
+Status: draft for review · 2026-12-19
+
+## 1. What it is
+
+A web app for a closed group (about 20 people) to share restaurant and recipe recommendations. It is only advertised within the group, but anyone with the link can browse. Signing in is only needed to contribute. It can be installed on phones from the browser.
+
+## 2. Who can do what
+
+| | Visitor | Member | Admin |
+|---|---|---|---|
+| Browse map, restaurants, menus, recipes, ratings, comments | ✓ | ✓ | ✓ |
+| Rate, comment, reply, upload photos, save for later | sign-in prompt | ✓ | ✓ |
+| Add restaurants, import menus, add recipes and variations | sign-in prompt | ✓ | ✓ |
+| Edit restaurant info and dish info (history kept) | – | ✓ | ✓ |
+| Edit or delete recipes, comments, ratings, photos | – | own only | all |
+| Approve new members, block users | – | – | ✓ |
+
+Visitors see every contribution button. Tapping one opens sign-in. Anything already started (e.g. comment text) is kept on the device and restored after sign-in.
+
+### Joining
+
+1. The visitor taps a contribution button and enters an email address.
+2. Unknown address: the app asks for a display name and a short note ("who are you?"). The admin gets an email with name, address, note and a **Review request** link.
+3. The link opens a page in the app with **Approve** and **Reject** buttons; the one-time token in the link authorizes the decision. It is a page rather than a direct approve link, so email security scanners that open links cannot approve anyone.
+4. On approval the new member gets a welcome email with a sign-in link and code. Rejected requests get no email.
+
+### Signing in
+
+- Known members get a sign-in email right away. It holds a link and a 6-digit code. Both are valid for 15 minutes and work once. A wrong code can be entered 5 times at most.
+- The code exists because on iOS an app installed on the home screen has its own storage. Tapping the link opens Safari and would sign in there, not in the installed app.
+- The session lasts 90 days and is extended each time the app is used. Members can sign out on one device or everywhere. Blocking a user ends all their sessions.
+- Changes compared to the Notfallplan code:
+  - Tokens and codes are stored as hashes, so nobody with access to the sheet can sign in as someone else.
+  - Session checks are cached instead of reading the whole token tab on every request.
+  - Sign-in emails and join requests are rate-limited, which protects the email budget.
+
+## 3. Architecture
+
+```
+Phone / browser — PWA on GitHub Pages
+ ├─ device cache (IndexedDB): data, viewed items, pending writes, session
+ ├─ static files from GitHub's CDN: app code, nutrition catalog
+ ├─ Photon (OpenStreetMap): restaurant search · OSM map tiles
+ ├─ Wikipedia API: dish/ingredient pictures and descriptions
+ └─ fetch POST (JSON as text/plain) ──► Apps Script web app (runs as admin, "anyone")
+                                         ├─ Google Sheet: all data
+                                         ├─ Drive folder: photos
+                                         ├─ MailApp: emails (~100/day)
+                                         └─ time triggers: email outbox, digests, cleanup
+```
+
+### Stack
+
+- **Frontend:** Vite + Preact + TypeScript, built and deployed to GitHub Pages by a GitHub Action on every push to `main`.
+  - Preact is a ~4 KB React-style UI library, so the first load on phones stays small.
+  - The build step gives files hashed names, so the offline cache updates reliably after a deploy.
+  - TypeScript and unit tests (Vitest) cover the error-prone logic: import parsing, recipe diffs, nutrition, scores.
+- **Map:** Leaflet with marker clustering and OpenStreetMap tiles.
+- **Restaurant search:** Photon (OpenStreetMap). It is free, needs no API key, is built for search-as-you-type, and its data may be stored.
+- **Backend:** Apps Script web app in `backend/`, deployed with clasp. It runs as the admin account and anyone may call it. The frontend calls it with a plain `fetch` POST, not the iframe bridge from Notfallplan.
+- **Data:** one private Google Sheet owned by the admin, one tab per table. Photos go into a Drive folder of the admin account. Emails are sent with MailApp from the admin account.
+- **Config:** Script Properties `SHEET_ID`, `ADMIN_EMAIL`, `APP_URL`, `PHOTO_FOLDER_ID`. They are kept out of the code because the repo is public (needed for free GitHub Pages).
+
+### Repo layout
+
+```
+backend/              Apps Script (clasp)
+frontend/             Vite + Preact app
+tools/                one-off scripts: nutrition catalog, geocoding seed data
+data/seed/            initial restaurants
+docs/                 this concept
+.github/workflows/    build and deploy to GitHub Pages
+```
+
+### Speed
+
+Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
+
+| Situation | What the user waits for |
+|---|---|
+| Opening the app again | nothing: it shows the data on the device, fresh data follows 1–2 s later in the background |
+| First visit | the snapshot from GitHub's CDN (~0.3 s), then changes from Apps Script in the background |
+| Opening a restaurant or recipe | nothing: all public data is already on the device |
+| Saving anything | nothing: shown at once, confirmed by the server a few seconds later |
+| Signing in | one Apps Script call (unavoidable) |
+
+- **All public data lives on the device:**
+  - With tens to hundreds of entries, all public data (restaurants, menus, recipes, ratings, comments) is smaller than one photo. So the app keeps all of it, not just viewed items. Every page opens instantly and works offline.
+  - Photos are cached once viewed.
+  - If the data ever grows past a few MB, heavy parts (menus, comments) can switch to loading per item. The sync format allows that.
+- **Revision numbers instead of timestamps:**
+  - Every change gets the next global revision number. The device sends its last revision and gets only newer rows.
+  - If nothing changed, the server answers from its cache without reading the sheet.
+  - Deleted rows come along as deletions. If rows were removed by hand in the sheet, the server tells devices to reload everything.
+- **The request starts first:** the sync request goes out while the app is still starting from local data.
+- **Snapshot for first visits:** the deploy workflow saves a copy of the public data to GitHub Pages. A new visitor loads it from GitHub's CDN and then asks Apps Script only for what changed since.
+- **Backend:**
+  - When its cache is empty, the server reads all tabs in one Sheets API call. It keeps the public data in CacheService and updates that copy on every write instead of rebuilding it.
+  - Manual edits in the sheet are caught by a trigger that raises the revision.
+  - Averages and diet statistics are calculated on the device. The server only stores the raw rows.
+- **Writes:**
+  - Changes show immediately, are queued on the device and are sent in the background, several at once in one call. Queued changes are retried after going offline.
+  - The response contains the saved rows, so no extra sync is needed.
+  - Until the server confirms, changes are marked "not saved yet".
+  - Every write carries an id made on the device, so a retry never creates duplicates.
+- **Loading:**
+  - The map library loads only when the map is shown.
+  - The service worker keeps the app itself on the device.
+  - Photos are resized on the phone before upload (max 1600 px) and served by Drive's image server in the size needed. They load only when scrolled into view.
+
+### Security
+
+- **Secrets:** nothing secret is in the repo. `SHEET_ID`, `ADMIN_EMAIL`, `APP_URL` and a random `TOKEN_PEPPER` (created by `setup()`) live in Script Properties.
+- **Sheet:**
+  - The sheet stays private, and the script runs as the admin.
+  - Only public columns leave the server. Email addresses never do.
+- **Formula injection:** all writes go through the Sheets API as raw values. A comment like `=IMPORTXML(...)` is stored as text and never runs as a formula in the admin's sheet, where it could leak data.
+- **Sign-in tokens:**
+  - Tokens are random (about 240 bits) and stored only as an HMAC with the secret pepper.
+  - The sign-in link carries its token after `#`, so it never reaches a server log. The app removes it from the address bar after use.
+  - Tokens work once and expire after 15 minutes.
+  - Codes allow 5 attempts, and requests are rate-limited.
+- **Server checks:**
+  - Every write checks the session, the member's status and ownership on the server. The server never trusts an author or user id sent by the device.
+  - Input is validated strictly: types, lengths, allowed values, size limits. Links must start with `https://` or `http://`.
+- **Browser protection:** the session token has to be stored in the browser, so preventing malicious scripts in the page (XSS) is the main defence.
+  - User and LLM content is always shown as text, never as HTML.
+  - A Content Security Policy allows scripts only from the app itself and network connections only to the services listed above.
+  - All libraries are bundled; there are no third-party scripts.
+  - API calls send no cookies (`credentials: 'omit'`). The token is in the request body, so cross-site request forgery doesn't apply.
+- **Photos:** re-encoded on the device, which removes EXIF data such as GPS location. The server checks type and size.
+- **Email abuse:**
+  - Join requests only email the admin. Sign-in emails go only to approved members.
+  - Both are rate-limited, so the app can't be used to spam people.
+  - The admin review link works once and needs a button press.
+- **Logs and dependencies:** logs contain no email addresses or tokens. Dependencies are pinned by the lockfile.
+- **Known limits:**
+  - GitHub Pages can't send security headers. The CSP is set in the page instead, and the app refuses to run inside a frame.
+  - Anyone can call the public API. Caching and rate limits keep that cheap, but a deliberate attacker could use up Apps Script quotas. That's acceptable for a small group app.
+- **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup` and the two sheet triggers.
+- **Transport:** plain `fetch` to the web app is the plan. It will be tested in Phase 1, and if some browser fails, the iframe bridge from Notfallplan can be added as a fallback behind the same API.
+
+## 4. Shared building blocks
+
+Restaurants, dishes and recipes use the same parts.
+
+| Part | Restaurant | Dish (from a menu) | Recipe |
+|---|---|---|---|
+| Ratings: overall 5★ plus optional details | Food, Value, Service, Ambience, friendliness per diet | Taste, Value | Taste, Ease |
+| Comments and replies | ✓ | ✓ | ✓ |
+| Photos | ✓ | ✓, shared via the dish concept | ✓, shared via the dish concept |
+| Save for later | ✓ | ✓ | ✓ |
+| Diet info | scores from menu and guests | flags per dish | flags from ingredients |
+| Ingredients (tap for picture) | via its dishes | ✓ | ✓ |
+| Prices | price level from menu | price per dish | – |
+| Last updated | ✓ | ✓ (menu date) | ✓ (version date) |
+| History | edits to restaurant info | menu versions | recipe versions and variations |
+| LLM import | menu | via the menu | recipe |
+| Nutrition table | – | – | ✓ |
+
+### Ratings
+
+- Each member has one rating per item and can change it.
+- Every rating has an **overall** score (1–5★, required). Detailed criteria are optional and sit in an expandable section.
+- Restaurant ratings can also rate friendliness for each diet (vegan, vegetarian, gluten-free, lactose-free, halal), each optional.
+- Lists and the map show the average overall score and how many rated. The detailed averages show on the item's page.
+- Dishes with an average of 4★ or more appear as **Recommended** at the top of a restaurant's menu.
+
+### Comments
+
+- Any restaurant, dish or recipe can get comments and replies. Comments can include photos.
+- Authors can edit and delete their own comments. Deleted comments are hidden, not erased.
+- The app also adds two kinds of comments itself: "variation" (what a recipe variation changed) and "menu updated".
+
+### Photos
+
+- Members can upload from the camera or gallery to restaurants, dishes, recipes, comments and their profile.
+- Dish photos are shared across restaurants and recipes through the dish concept (section 6).
+
+### Save for later
+
+A bookmark on restaurants, dishes and recipes. Saved items appear in a private **Saved** tab.
+
+### Last updated
+
+- Every fact shows its date and source. Examples:
+  - "Price level €€ · from menu, Mar 2026"
+  - "Vegan ★★★★☆ · menu Mar 2026 · 3 guests"
+  - "Address updated 12 Jan 2026 by Anna"
+- Information older than 12 months gets a "may be outdated" hint and an **Update menu** button.
+- Edits to restaurant info are logged in the History tab.
+
+## 5. Restaurants
+
+### Map and list
+
+- The map clusters nearby markers. Marker colour shows the overall rating, or the stars of the selected diet while a diet filter is active.
+- A switch toggles between map and list. **Near me** sorts by distance.
+- **Filters:**
+  - cuisine and price level
+  - diets, each with a minimum number of stars: vegan, vegetarian, gluten-free, lactose-free, halal
+  - minimum overall rating and district
+  - tags: cash only, book ahead, no reservations, takeaway, open late, dinner only
+  - saved by me, has a menu
+- **Search** covers restaurant names, cuisines and dishes ("khinkali" finds Crazy Khinkali).
+
+### Restaurant page
+
+- **Header:** name, cuisine, price level, diet scores, overall rating and criteria, tags, website, and the address with an **Open in Google Maps** link.
+- **Then:** recommended dishes, the menu (sections, prices, diet flags, menu date), photos, comments, ratings and history.
+- **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Edit info.
+
+### Adding a restaurant
+
+1. Search by name. Results come from Photon, favour the current map area and include only food places.
+2. Picking a result fills in name, address, coordinates, website, phone and cuisine from OpenStreetMap.
+3. The member adds tags and a note, and can import the menu right away.
+4. If nothing is found, the member enters the details by hand and places the pin on the map.
+5. If the same OSM entry, or a place with the same name nearby, is already saved, the app says "Already in MolEats" and links to it.
+
+### Price level
+
+- With a menu, it is calculated from the median main-course price: € under 10 · €€ 10–20 · €€€ 20–30 · €€€€ over 30. It shows the menu date.
+- Without a menu, it is a manual estimate (as in the starting data).
+
+### Diet information (per diet: vegan, vegetarian, gluten-free, lactose-free, halal)
+
+Each diet gets three things:
+
+- **Menu statistics** from the imported menu, per course, for example:
+  > Vegan · Mains 3 of 12 · Starters & sides 5 of 8 · Desserts 1 of 4 · +2 on request
+- **Menu rating (5★)** calculated from those numbers:
+  - Weighted share: mains count double, starters/sides and desserts once, drinks not at all. "On request" counts half.
+  - 0% → 1★ · under 10% → 2★ · 10–25% → 3★ · 25–50% → 4★ · 50% or more → 5★. The thresholds can be adjusted.
+- **Member rating (5★):** the average of members' friendliness ratings for that diet.
+
+How they are used:
+
+- **Display:** the page shows the statistics and both ratings with their dates.
+- **Filters and map:** they use the average of the menu and member ratings when both exist, otherwise whichever exists.
+- **Starting data:** Little/none → 1★, A few → 2★, Some → 3★, Lots → 4★. These are labelled "estimate" and used only until a menu or member rating exists.
+- **Disclaimer:** diet flags read by an AI from a menu are hints, not allergy information.
+
+## 6. Menu import (LLM)
+
+1. On a restaurant page, or while adding one, the member taps **Import menu** and picks **I have photos** or **Look it up online**.
+2. The member copies the prompt, which is in the UI language. It already contains the restaurant's name, address and website when known.
+   - **Photos:** the member attaches photos of the menu in their LLM.
+   - **Online:** the LLM is asked to find the current menu itself and to cite sources and their dates. If it cannot browse, it must answer with an error code instead of inventing a menu.
+3. The member pastes the answer. The app checks it (section 8) and opens a review screen. It shows restaurant info, sections, and dishes with price, description, ingredients, diet flags and a picture preview. Every field can be edited and problems are highlighted.
+4. Saving creates a new menu version. The old one is kept.
+   - Price level and diet scores are recalculated.
+   - Ratings, comments and photos of dishes carry over to the new version when dish names match.
+
+**Per dish, the LLM provides:**
+
+- original name, plus German and English names and descriptions
+- price
+- course: starter, main, side, dessert or drink
+- ingredients, with German and English names and Wikipedia article titles
+- diet flags for vegan, vegetarian, gluten-free, lactose-free and halal: yes, no, on request or unknown
+  - The prompt asks the LLM to be cautious: "unknown" unless clear, keeping hidden ingredients in mind (fish sauce, egg noodles, butter, lard).
+- dish concept: the generic dish with its Wikipedia titles, e.g. "Mapo tofu"
+
+Menus researched online without photos are labelled "researched by AI from <source>, <date>".
+
+### Dish and ingredient pictures
+
+- Tapping a dish or ingredient opens a panel with a picture, a short description in German or English, and a Wikipedia link.
+- For dishes the panel also shows:
+  - members' photos of this dish from any restaurant or recipe
+  - "Also served at …"
+  - recipes for the dish
+- **Picture order:**
+  1. a member's photo of this exact dish
+  2. a member's photo of the same dish concept elsewhere (another restaurant or a recipe)
+  3. the Wikipedia picture
+  4. a placeholder
+- **Why Wikipedia titles instead of image links from the LLM:**
+  - LLMs often invent image URLs that don't exist, and arbitrary web images are copyrighted.
+  - A Wikipedia title can be checked during review (found or not found).
+  - It also gives a freely licensed picture and descriptions in both languages.
+- Dish concepts and ingredients are stored in the Glossary tab, keyed by the English Wikipedia title. This links the same dish across restaurants and recipes.
+
+## 7. Recipes
+
+### Content
+
+- title, short description, servings (adjustable), prep and cook time
+- cuisine, tags, dish concept, photos, source URL
+- ingredient groups ("for the sauce") with amount, unit, name and note. Each ingredient links to the nutrition catalog and the glossary.
+- steps
+- diet flags, calculated from the ingredients (editable)
+
+### Versions and variations
+
+- Only the author (and the admin) can edit a recipe. Each save creates a new version, and the history is visible.
+- Other members tap **Make my version**. The editor opens with the recipe filled in. When saved, it becomes its own recipe, marked "Based on <recipe> by <author>".
+- The original gets an automatic comment listing the changes and the note from the person who made the variation, for example:
+
+  > Anna made a variation: **Spicy Mapo Tofu** – "less oil, more heat"
+  > + 1 tsp chili flakes · − 2 tbsp sugar · tofu 400 g → 600 g · step 4 changed · serves 2 → 4
+
+- The comparison is against the version that was copied, so later edits to the original don't change it.
+- The original shows **Variations (n)** with their ratings, and each variation links back to the recipe it was based on. Variations of variations work the same way.
+
+### Recipe import (LLM)
+
+1. The member copies the prompt, which is in the UI language.
+2. They give it to their LLM together with a URL, screenshot, photo or text.
+3. They paste the answer. The app checks it and opens the filled-in editor for review. Nothing is saved before they confirm.
+
+The prompt asks the LLM for:
+
+- the recipe in German and English
+- per ingredient: a gram estimate and a generic English name (for nutrition matching), plus Wikipedia titles
+- steps reworded rather than copied from the source: ingredient lists can be reused freely, instruction text is copyrighted
+
+The source URL is stored with the recipe.
+
+### Nutrition table
+
+- **Data:**
+  - A catalog of roughly 1,000–1,500 common ingredients, built once by a script in `tools/` from USDA FoodData Central (public domain).
+  - Each entry has German and English names and typical portion weights ("1 medium onion = 110 g").
+  - It is a static file, loaded when a recipe is opened.
+  - Members can add their own foods with values from a package label (e.g. a specific fortified soy milk) in the CustomFoods tab.
+- **Matching:**
+  - Imported ingredients are matched by their generic English name.
+  - The editor suggests catalog entries in both languages as you type.
+  - The review screen shows each match, and you can change it.
+- **Units:** g, kg, ml, l, tsp, tbsp, cup, pinch, and piece/clove/can via the portion weights.
+- **Display:** per portion and per 100 g, with % of the EU daily reference intake where one exists.
+  - **Main values:** energy (kcal/kJ), fat, saturated fat, carbohydrates, sugars, fibre, protein, salt, vitamin B12, iron
+  - **Expandable section:**
+    - other vitamins: A, D, E, K, C, B1, B2, B3, B6, folate, …
+    - minerals: calcium, magnesium, zinc, potassium, phosphorus, selenium, …
+    - fatty acids: omega-3 (ALA, EPA, DHA), omega-6, mono- and polyunsaturated
+    - cholesterol
+- **Coverage note:** shown when ingredients couldn't be matched or have no amount ("salt to taste").
+
+## 8. LLM import: format and error feedback
+
+- **Answer format:** one JSON code block with a format id (`moleats.menu.v1` or `moleats.recipe.v1`). Keys are always English. Text fields contain both German and English.
+- **Prompts:** in German and English, each with a copy button. They contain the format and a short example.
+- **Tolerant reading:** the app finds the JSON even inside chat text or code fences. It fixes common slips (trailing commas, typographic quotes, "14,50 €" → 14.50) and reports what it fixed.
+- **Feedback** is in plain language and says where the problem is:
+
+| Problem | Example message | Import |
+|---|---|---|
+| No data block | "The answer contains no MolEats data. Did you copy the whole answer?" | blocked |
+| Answer cut off | "The answer stops in the middle (dish 23). Ask the LLM to send the rest." | blocked |
+| Wrong type | "This is a recipe, not a menu. Switch to recipe import?" | offers switch |
+| LLM couldn't browse | "Your LLM couldn't look the menu up online. Use photos or an LLM with web search." | blocked |
+| Missing or odd fields | "Dish 12 'Mapo Tofu': price missing" | allowed, highlighted in review |
+| Fixed automatically | "3 prices converted from '14,50 €'" | allowed, shown as info |
+
+- **Copy correction prompt:** a ready-made message for the LLM that lists the problems so it can send a corrected version.
+
+## 9. Notifications and email budget
+
+The admin's Gmail account can email about 100 recipients per day. Sign-in emails count toward that.
+
+- **In the app:** a notification bell with an unread count covers everything and costs no emails.
+- **Email:** an outbox processed by a time trigger (every 15 minutes), with three priorities:
+
+| Priority | What | When |
+|---|---|---|
+| 1 – always | sign-in link and code, join request to admin, welcome after approval | immediately |
+| 2 – personal | a comment, rating or variation on your contribution, a reply to your comment | bundled, at most one email per person per hour |
+| 3 – news | new restaurant, recipe or menu | one daily digest per person (18:00) |
+
+- **Reserve:** priorities 2 and 3 are only sent while at least 30 emails of the daily quota are left. Otherwise they wait for the next run. Nothing is lost; the digest just gets longer.
+- **No duplicates:** notifications already read in the app are not emailed.
+- **Settings per member:** personal = hourly / daily / off; news = daily / weekly / off.
+- **Worst case for 20 members:** 20 digests + about 20 personal bundles ≈ 40 emails a day, leaving about 60 for sign-ins.
+- **Limits:** at most 3 sign-in emails per address per hour, and about 10 join requests per day overall.
+
+## 10. Accounts and profile
+
+- The email address is the account id. It cannot be changed and is never shown to other members.
+- **Profile settings:** display name (unique), profile picture (uploaded and cropped square, initials if none), language, notification settings, my contributions, sign out here or everywhere.
+- **Public profile:** name, picture, contributions.
+- **Admin screen:** pending requests, members (block/unblock), and editing or deleting any content. The sheet remains available for manual fixes.
+
+## 11. Languages
+
+- The UI is in German and English. It starts in the phone's language and can be switched.
+- Imported menus and recipes arrive in both languages from the LLM.
+- Content typed by hand stays in the language it was written in. Recipes store that language. Comments are shown as written.
+
+## 12. Installing on a phone
+
+- The app is a PWA (manifest, icons, service worker) and can be added to the home screen. On iOS that is the Share menu in Safari; Android offers an install prompt. The app shows a hint explaining how.
+- It opens instantly and works offline for everything cached.
+- After a deploy it shows "New version available".
+
+## 13. Data model
+
+- One sheet tab per table.
+- Every row has `id`, `rev`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy` and `deleted`. Deleting only sets `deleted`. `rev` is the global revision number of the row's last change, used for sync.
+- Columns are found by their header name, so they can be reordered in the sheet.
+- Text that members may write in either language is stored as `{"de": …, "en": …}`. Only one of them may be filled.
+- Nested data is stored as JSON in a cell. Times are ISO 8601.
+- `createdBy` holds a user id from the Users tab. To set the author of the starting data by hand, copy the id from there.
+
+| Tab | Main columns |
+|---|---|
+| Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notifyPersonal, notifyNews, approvedAt, lastSeenAt |
+| AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
+| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, lat, lng, osmId, website, phone, tags (keys), note {de,en}, priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
+| Menus | placeId, method (photo/web/manual), sources, menuDate, currency |
+| Dishes | placeId, menuId, section, course, nameOrig, name {de,en}, description {de,en}, price, ingredients, diet, conceptKey |
+| Recipes | title {de,en}, lang, description, conceptKey, cuisine, tags, servings, prepMin, cookMin, diet, parentId, parentVersion, version, sourceUrl |
+| RecipeVersions | recipeId, version, data (ingredients, steps, servings, times), changeNote |
+| Glossary | key (English Wikipedia title or slug), type (dish/ingredient), name {de,en}, wiki {de,en}, foodId |
+| CustomFoods | name {de,en}, nutrients per 100 g, portion weights |
+| Photos | targetType, targetId, conceptKey, driveFileId, caption |
+| Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
+| Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
+| Saves | userId, targetType, targetId |
+| Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
+| History | targetType, targetId, field, oldValue, newValue |
+
+`targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`.
+
+## 14. Backend API
+
+- **Requests:** one endpoint, `POST {action, args, token, clientVersion}`.
+- **Responses:** `{ok, data | error: {code, message}, serverTime}`.
+- **Actions:**
+  - **Reading:** `sync(since)`, `getPlace`, `getRecipe`, `getConcept`
+  - **Accounts:** `auth.request`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`
+  - **Writing:** `place.create/update`, `menu.import`, `dish.update`, `recipe.create/update/createVariation`, `rating.upsert`, `comment.create/update/delete`, `photo.upload/delete`, `save.set`, `notifications.markRead`, `admin.*`
+- **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
+- **Writes:**
+  - Use LockService.
+  - Check the session and the member's permissions.
+  - Ignore repeated client ids.
+- **Triggers:** email outbox every 15 minutes, daily digest, cleanup of expired tokens.
+
+## 15. Phases
+
+Each phase ends with a deployed, usable app.
+
+1. **Foundation and browsing:**
+   - Frontend setup with PWA, both languages and the deploy workflow.
+   - Backend router, sheet setup and Script Properties.
+   - The starting restaurants, geocoded and imported.
+   - Map, list, filters and restaurant pages (read-only), with cache and sync.
+2. **Accounts:**
+   - Join request, admin approval, sign-in link and code, sessions.
+   - Profile and picture, sign-in prompts on all contribution buttons, admin screen.
+3. **Restaurant contributions:** add via search, edit info with history, ratings, comments and replies, photos, save for later, last-updated labels.
+4. **Menus and dishes:** menu import (prompt, checking, review), dishes, price level and diet scores, dish and ingredient pictures, dish ratings and photos, dish search.
+5. **Recipes and nutrition:** editor, import, versions, variations with automatic change comments, nutrition catalog and table, custom foods.
+6. **Notifications:** notification bell, email outbox with priorities and digests, settings.

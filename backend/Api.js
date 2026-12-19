@@ -1,0 +1,52 @@
+/**
+ * MolEats backend – web app entry points.
+ *
+ * Request:  POST, body = JSON text {action, args, token}. The frontend sends Content-Type
+ *           text/plain, which is a "simple" CORS request (no preflight).
+ * Response: {ok: true, v, data, serverTime, ms} | {ok: false, v, error: {code, message}}
+ */
+
+function actions_() {
+  return {
+    ping: { fn: function () { return { pong: true }; } },
+    sync: { fn: actionSync_ }
+  };
+}
+
+function doGet() {
+  // Deliberately plain text, never HtmlService (see Config.js).
+  return ContentService.createTextOutput('MolEats API v' + API_VERSION).setMimeType(ContentService.MimeType.TEXT);
+}
+
+function doPost(e) {
+  var started = Date.now();
+  var req;
+  try {
+    var body = (e && e.postData && e.postData.contents) || '';
+    if (body.length > MAX_BODY_CHARS) return jsonOut_(errorBody_('too_large', 'Request too large.'));
+    req = JSON.parse(body);
+    if (!req || typeof req !== 'object' || typeof req.action !== 'string') throw new Error('shape');
+  } catch (err) {
+    return jsonOut_(errorBody_('bad_request', 'Malformed request.'));
+  }
+
+  var actions = actions_();
+  if (!Object.prototype.hasOwnProperty.call(actions, req.action)) {
+    return jsonOut_(errorBody_('unknown_action', 'Unknown action.'));
+  }
+  var args = req.args && typeof req.args === 'object' && !Array.isArray(req.args) ? req.args : {};
+  var ctx = { token: typeof req.token === 'string' ? req.token.slice(0, 200) : '' };
+
+  try {
+    var data = actions[req.action].fn(args, ctx);
+    return jsonOut_({ ok: true, v: API_VERSION, data: data, serverTime: nowIso_(), ms: Date.now() - started });
+  } catch (err) {
+    if (err instanceof ApiError_) return jsonOut_(errorBody_(err.code, err.message));
+    console.error('Action ' + req.action + ' failed: ' + (err && err.stack ? err.stack : err));
+    return jsonOut_(errorBody_('server_error', 'Something went wrong on the server.'));
+  }
+}
+
+function errorBody_(code, message) {
+  return { ok: false, v: API_VERSION, error: { code: code, message: message } };
+}

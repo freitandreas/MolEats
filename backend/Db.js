@@ -1,0 +1,226 @@
+/**
+ * MolEats backend – sheet access and the cached public snapshot.
+ *
+ * All writes go through the Sheets API with valueInputOption RAW: user text such as
+ * "=IMPORTXML(...)" is stored as text and never evaluated as a formula in the admin's sheet.
+ */
+
+var SNAP_CHUNK_CHARS = 32000; // CacheService allows 100 KB per value; 32k chars stay below even with 3-byte UTF-8
+
+function sheetId_() {
+  return requireProp_('SHEET_ID');
+}
+
+function quoteTab_(table) {
+  return "'" + table + "'";
+}
+
+/** Reads whole tabs with one Sheets API call → {Table: {header, rows}}. */
+function readTabs_(tables) {
+  var res = Sheets.Spreadsheets.Values.batchGet(sheetId_(), {
+    ranges: tables.map(quoteTab_),
+    valueRenderOption: 'UNFORMATTED_VALUE',
+    dateTimeRenderOption: 'FORMATTED_STRING'
+  });
+  var out = {};
+  (res.valueRanges || []).forEach(function (vr, i) {
+    var values = vr.values || [];
+    out[tables[i]] = { header: (values[0] || []).map(String), rows: values.slice(1) };
+  });
+  return out;
+}
+
+function readTab_(table) {
+  return readTabs_([table])[table];
+}
+
+/** Sheet row → object. Empty cells are omitted, JSON columns parsed (text typed by hand is kept as text). */
+function rowToObject_(table, header, row) {
+  var json = SCHEMA[table].json;
+  var obj = {};
+  for (var i = 0; i < header.length; i++) {
+    var key = header[i];
+    if (!key) continue;
+    var v = row[i];
+    if (v === '' || v === null || v === undefined) continue;
+    if (key === 'deleted') {
+      if (v === true || String(v).toUpperCase() === 'TRUE') obj.deleted = true;
+      continue;
+    }
+    if (json.indexOf(key) !== -1 && typeof v === 'string') {
+      try { v = JSON.parse(v); } catch (e) { /* keep text */ }
+    }
+    obj[key] = v;
+  }
+  return obj;
+}
+
+function objectToRow_(table, header, obj) {
+  var json = SCHEMA[table].json;
+  return header.map(function (key) {
+    if (!key || !Object.prototype.hasOwnProperty.call(obj, key)) return '';
+    var v = obj[key];
+    if (v === null || v === undefined) return '';
+    if (json.indexOf(key) !== -1 || typeof v === 'object') return JSON.stringify(v);
+    return v;
+  });
+}
+
+/** What leaves the server: deleted rows shrink to a tombstone, private columns are dropped. */
+function publicRow_(table, obj) {
+  if (obj.deleted) return { id: obj.id, rev: obj.rev, deleted: true };
+  var cols = SCHEMA[table].publicCols;
+  if (!cols) return obj;
+  var out = {};
+  cols.forEach(function (c) { if (obj[c] !== undefined) out[c] = obj[c]; });
+  return out;
+}
+
+function appendRows_(table, objs) {
+  if (!objs.length) return;
+  var header = readTab_(table).header;
+  Sheets.Spreadsheets.Values.append(
+    { values: objs.map(function (o) { return objectToRow_(table, header, o); }) },
+    sheetId_(), quoteTab_(table) + '!A1',
+    { valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS' }
+  );
+}
+
+/** Merges patches ({id, ...fields}) into existing rows. Returns the merged objects. */
+function updateRows_(table, patches) {
+  if (!patches.length) return [];
+  var tab = readTab_(table);
+  var idCol = tab.header.indexOf('id');
+  var rowOf = {};
+  tab.rows.forEach(function (r, i) { if (r[idCol]) rowOf[String(r[idCol])] = i; });
+  var data = [];
+  var merged = patches.map(function (p) {
+    var i = rowOf[p.id];
+    if (i === undefined) throw apiError_('not_found', table + ' ' + p.id + ' not found.');
+    var obj = rowToObject_(table, tab.header, tab.rows[i]);
+    Object.keys(p).forEach(function (k) { obj[k] = p[k]; });
+    data.push({ range: quoteTab_(table) + '!A' + (i + 2), values: [objectToRow_(table, tab.header, obj)] });
+    return obj;
+  });
+  Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data: data }, sheetId_());
+  return merged;
+}
+
+/* ---------- revisions ---------- */
+
+function getState_() {
+  var p = PropertiesService.getScriptProperties();
+  return { rev: Number(p.getProperty('REV')) || 0, epoch: p.getProperty('EPOCH') || '' };
+}
+
+function newEpoch_() {
+  return Utilities.getUuid().slice(0, 8);
+}
+
+/**
+ * Runs fn(rev) under the script lock with the next revision number.
+ * fn writes rows (all stamped with rev) and returns {Table: [full row objects]} to patch the
+ * cached snapshot, or null to drop the cache. REV is committed only after the rows are written,
+ * so a reader that reads REV before the data never misses a row.
+ */
+function transact_(fn) {
+  return withScriptLock_(function () {
+    var props = PropertiesService.getScriptProperties();
+    var prevRev = Number(props.getProperty('REV')) || 0;
+    var rev = prevRev + 1;
+    var written = fn(rev);
+    props.setProperty('REV', String(rev));
+    if (written) patchSnapshot_(prevRev, rev, written);
+    else clearCachedSnapshot_();
+    return { rev: rev, written: written };
+  });
+}
+
+/* ---------- public snapshot (all sync tables, cached in CacheService) ---------- */
+
+function loadSnapshot_(state) {
+  var cached = readCachedSnapshot_();
+  if (cached && cached.rev === state.rev && cached.epoch === state.epoch) return cached;
+  var snap = buildSnapshot_(state);
+  writeCachedSnapshot_(snap);
+  return snap;
+}
+
+/** state must be read before the data (see transact_). */
+function buildSnapshot_(state) {
+  var tables = syncTables_();
+  var tabs = readTabs_(tables);
+  var out = {};
+  tables.forEach(function (t) {
+    var tab = tabs[t];
+    var rows = [];
+    if (tab) {
+      tab.rows.forEach(function (r) {
+        var obj = rowToObject_(t, tab.header, r);
+        if (obj.id) rows.push(publicRow_(t, obj));
+      });
+    }
+    out[t] = rows;
+  });
+  return { rev: state.rev, epoch: state.epoch, tables: out };
+}
+
+function patchSnapshot_(prevRev, rev, written) {
+  var snap = readCachedSnapshot_();
+  if (!snap || snap.rev !== prevRev) {
+    clearCachedSnapshot_();
+    return;
+  }
+  Object.keys(written).forEach(function (t) {
+    if (!SCHEMA[t] || !SCHEMA[t].sync) return;
+    var list = snap.tables[t] || (snap.tables[t] = []);
+    var index = {};
+    list.forEach(function (r, i) { index[r.id] = i; });
+    written[t].forEach(function (row) {
+      var pub = publicRow_(t, row);
+      if (index[pub.id] !== undefined) list[index[pub.id]] = pub;
+      else list.push(pub);
+    });
+  });
+  snap.rev = rev;
+  writeCachedSnapshot_(snap);
+}
+
+function writeCachedSnapshot_(snap) {
+  var json = JSON.stringify(snap);
+  var gen = Utilities.getUuid().slice(0, 8);
+  var n = Math.ceil(json.length / SNAP_CHUNK_CHARS) || 1;
+  var entries = {};
+  for (var i = 0; i < n; i++) entries['snap:' + gen + ':' + i] = json.substr(i * SNAP_CHUNK_CHARS, SNAP_CHUNK_CHARS);
+  try {
+    var cache = CacheService.getScriptCache();
+    cache.putAll(entries, CACHE_TTL_S);
+    cache.put('snap:meta', JSON.stringify({ gen: gen, n: n }), CACHE_TTL_S); // meta last: readers never see half a snapshot
+  } catch (e) {
+    console.warn('Snapshot cache write failed: ' + e.message);
+  }
+}
+
+function readCachedSnapshot_() {
+  var cache = CacheService.getScriptCache();
+  var meta = cache.get('snap:meta');
+  if (!meta) return null;
+  try {
+    meta = JSON.parse(meta);
+    var keys = [];
+    for (var i = 0; i < meta.n; i++) keys.push('snap:' + meta.gen + ':' + i);
+    var parts = cache.getAll(keys);
+    var json = '';
+    for (var j = 0; j < keys.length; j++) {
+      if (parts[keys[j]] == null) return null;
+      json += parts[keys[j]];
+    }
+    return JSON.parse(json);
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearCachedSnapshot_() {
+  CacheService.getScriptCache().remove('snap:meta');
+}

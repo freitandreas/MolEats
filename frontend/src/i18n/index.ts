@@ -1,0 +1,78 @@
+import { effect, signal } from '@preact/signals';
+import type { Lang, LText } from '../types';
+import { de } from './de';
+import { en, type MessageKey } from './en';
+
+const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, de };
+const STORAGE_KEY = 'moleats.lang';
+
+function initialLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'de' || saved === 'en') return saved;
+  } catch {
+    /* storage blocked */
+  }
+  return (navigator.languages ?? [navigator.language]).some((l) => l?.toLowerCase().startsWith('de')) ? 'de' : 'en';
+}
+
+export const lang = signal<Lang>(initialLang());
+
+effect(() => {
+  document.documentElement.lang = lang.value;
+  try {
+    localStorage.setItem(STORAGE_KEY, lang.value);
+  } catch {
+    /* ignore */
+  }
+});
+
+type Vars = Record<string, string | number>;
+const fill = (text: string, vars?: Vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text);
+
+export function t(key: MessageKey, vars?: Vars): string {
+  return fill(dictionaries[lang.value][key] ?? en[key], vars);
+}
+
+/** Count-dependent message: uses "<base>.one" for 1, else "<base>.other". */
+export function tn(base: string, n: number): string {
+  return t(`${base}.${n === 1 ? 'one' : 'other'}` as MessageKey, { n });
+}
+
+/** Picks the current language from a bilingual text, falling back to the other one. */
+export function lt(text: LText | undefined | null): string {
+  if (!text) return '';
+  if (typeof text === 'string') return text;
+  const other: Lang = lang.value === 'de' ? 'en' : 'de';
+  return text[lang.value] || text[other] || '';
+}
+
+/** Picks from a {en, de} label map. */
+export function label(map: Record<string, { en: string; de: string }>, key: string): string {
+  const entry = map[key];
+  if (!entry) return key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return entry[lang.value];
+}
+
+const locale = () => (lang.value === 'de' ? 'de-AT' : 'en-GB');
+
+export function formatDate(iso: string | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+}
+
+export function formatRelative(ms: number): string {
+  const diffS = Math.round((ms - Date.now()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
+  const abs = Math.abs(diffS);
+  if (abs < 45) return rtf.format(0, 'second');
+  if (abs < 3600) return rtf.format(Math.round(diffS / 60), 'minute');
+  if (abs < 86400) return rtf.format(Math.round(diffS / 3600), 'hour');
+  return rtf.format(Math.round(diffS / 86400), 'day');
+}
+
+export function formatNumber(n: number, digits = 1): string {
+  return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+}

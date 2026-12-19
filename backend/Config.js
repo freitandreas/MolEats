@@ -1,0 +1,120 @@
+/**
+ * MolEats backend – configuration and table schema.
+ *
+ * SECURITY: this script must never serve HtmlService pages. Any HtmlService page would let
+ * every visitor call every public (non-underscore) function via google.script.run with the
+ * admin's rights. All server functions that are not entry points end with "_".
+ * Public entry points: doGet, doPost, setup, onSheetEdit, onSheetChange.
+ */
+
+var API_VERSION = 1;
+var MAX_BODY_CHARS = 200 * 1024;
+var CACHE_TTL_S = 21600; // CacheService maximum (6 h)
+
+/**
+ * Tables = sheet tabs. Rows are mapped by header name, so columns may be reordered in the sheet.
+ * Columns listed here are created by setup(); missing ones are appended to existing tabs.
+ *  - sync: included in the public sync (snapshot) sent to every device
+ *  - publicCols: if set, only these columns leave the server
+ *  - json: columns stored as JSON text
+ */
+var COMMON_COLS = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deleted'];
+
+var SCHEMA = {
+  Places: {
+    sync: true,
+    cols: ['id', 'rev', 'name', 'cuisines', 'cuisineDetail', 'address', 'postcode', 'city', 'lat', 'lng',
+      'osmId', 'website', 'phone', 'tags', 'note', 'priceLevel', 'priceSource', 'priceUpdatedAt',
+      'dietEstimate', 'currentMenuId'].concat(COMMON_COLS),
+    json: ['cuisines', 'tags', 'note', 'dietEstimate']
+  },
+  Users: {
+    sync: true,
+    publicCols: ['id', 'rev', 'name', 'avatarPhotoId', 'role', 'deleted'],
+    cols: ['id', 'rev', 'email', 'name', 'avatarPhotoId', 'lang', 'role', 'status', 'requestNote',
+      'notify', 'approvedAt', 'lastSeenAt'].concat(COMMON_COLS),
+    json: ['notify']
+  },
+  AuthTokens: {
+    sync: false,
+    cols: ['id', 'rev', 'type', 'tokenHash', 'codeHash', 'userId', 'email', 'expiresAt', 'attempts', 'createdAt', 'usedAt'],
+    json: []
+  },
+  Menus: {
+    sync: true,
+    cols: ['id', 'rev', 'placeId', 'method', 'sources', 'menuDate', 'currency'].concat(COMMON_COLS),
+    json: ['sources']
+  },
+  Dishes: {
+    sync: true,
+    cols: ['id', 'rev', 'placeId', 'menuId', 'section', 'course', 'nameOrig', 'name', 'description', 'price',
+      'ingredients', 'diet', 'conceptKey'].concat(COMMON_COLS),
+    json: ['section', 'name', 'description', 'ingredients', 'diet']
+  },
+  Recipes: {
+    sync: true,
+    cols: ['id', 'rev', 'title', 'lang', 'description', 'conceptKey', 'cuisines', 'tags', 'servings', 'prepMin',
+      'cookMin', 'diet', 'parentId', 'parentVersion', 'version', 'sourceUrl'].concat(COMMON_COLS),
+    json: ['title', 'description', 'cuisines', 'tags', 'diet']
+  },
+  RecipeVersions: {
+    sync: true,
+    cols: ['id', 'rev', 'recipeId', 'version', 'data', 'changeNote'].concat(COMMON_COLS),
+    json: ['data', 'changeNote']
+  },
+  Glossary: {
+    sync: true,
+    cols: ['id', 'rev', 'type', 'name', 'wiki', 'foodId'].concat(COMMON_COLS),
+    json: ['name', 'wiki']
+  },
+  CustomFoods: {
+    sync: true,
+    cols: ['id', 'rev', 'name', 'nutrients', 'portions'].concat(COMMON_COLS),
+    json: ['name', 'nutrients', 'portions']
+  },
+  Photos: {
+    sync: true,
+    cols: ['id', 'rev', 'targetType', 'targetId', 'conceptKey', 'driveFileId', 'width', 'height', 'caption'].concat(COMMON_COLS),
+    json: ['caption']
+  },
+  Ratings: {
+    sync: true,
+    cols: ['id', 'rev', 'targetType', 'targetId', 'userId', 'overall', 'details', 'diets'].concat(COMMON_COLS),
+    json: ['details', 'diets']
+  },
+  Comments: {
+    sync: true,
+    cols: ['id', 'rev', 'targetType', 'targetId', 'parentId', 'kind', 'text', 'data'].concat(COMMON_COLS),
+    json: ['data']
+  },
+  Saves: {
+    sync: false,
+    cols: ['id', 'rev', 'userId', 'targetType', 'targetId'].concat(COMMON_COLS),
+    json: []
+  },
+  Notifications: {
+    sync: false,
+    cols: ['id', 'rev', 'userId', 'type', 'targetType', 'targetId', 'actorId', 'priority', 'data', 'readAt', 'emailedAt', 'createdAt'],
+    json: ['data']
+  },
+  History: {
+    sync: true,
+    cols: ['id', 'rev', 'targetType', 'targetId', 'field', 'oldValue', 'newValue', 'createdAt', 'createdBy'],
+    json: ['oldValue', 'newValue']
+  }
+};
+
+function syncTables_() {
+  return Object.keys(SCHEMA).filter(function (t) { return SCHEMA[t].sync; });
+}
+
+/** Script Properties: SHEET_ID, ADMIN_EMAIL, APP_URL (set by hand); TOKEN_PEPPER, REV, EPOCH (set by setup). */
+function prop_(key) {
+  return PropertiesService.getScriptProperties().getProperty(key);
+}
+
+function requireProp_(key) {
+  var value = prop_(key);
+  if (!value) throw new Error('Script property ' + key + ' is not set. Run setup() first.');
+  return value;
+}
