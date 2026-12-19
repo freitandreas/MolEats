@@ -1,4 +1,5 @@
 import { computed } from '@preact/signals';
+import { savedSet } from '../data/session';
 import { filters, here, placeInfos, search, sortMode } from '../data/store';
 import { matchesFilters, matchesSearch, sortInfos } from '../domain/filters';
 import { lang } from '../i18n';
@@ -7,7 +8,8 @@ import { lang } from '../i18n';
 export const visibleInfos = computed(() => {
   const q = search.value.trim();
   const f = filters.value;
-  const matched = placeInfos.value.filter((i) => matchesFilters(i, f) && (!q || matchesSearch(i, q)));
+  const saved = savedSet.value;
+  const matched = placeInfos.value.filter((i) => matchesFilters(i, f, saved) && (!q || matchesSearch(i, q)));
   const mode = here.value ? 'distance' : sortMode.value;
   return sortInfos(matched, mode, here.value, lang.value === 'de' ? 'de-AT' : 'en-GB');
 });

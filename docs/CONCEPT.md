@@ -44,7 +44,8 @@ Visitors see every contribution button. Tapping one opens sign-in. Anything alre
 Phone / browser — PWA on GitHub Pages
  ├─ device cache (IndexedDB): data, viewed items, pending writes, session
  ├─ static files from GitHub's CDN: app code, nutrition catalog
- ├─ Photon (OpenStreetMap): restaurant search · OSM map tiles
+ ├─ Photon (OpenStreetMap): restaurant search, address of a dropped pin · OSM map tiles
+ ├─ Nominatim (OpenStreetMap): tags of the chosen place (cuisine, website, phone, payment)
  ├─ Wikipedia API: dish/ingredient pictures and descriptions
  └─ fetch POST (JSON as text/plain) ──► Apps Script web app (runs as admin, "anyone")
                                          ├─ Google Sheet: all data
@@ -103,10 +104,12 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Manual edits in the sheet are caught by a trigger that raises the revision.
   - Averages and diet statistics are calculated on the device. The server only stores the raw rows.
 - **Writes:**
-  - Changes show immediately, are queued on the device and are sent in the background, several at once in one call. Queued changes are retried after going offline.
-  - The response contains the saved rows, so no extra sync is needed.
-  - Until the server confirms, changes are marked "not saved yet".
-  - Every write carries an id made on the device, so a retry never creates duplicates.
+  - Ratings, comments, edits and saves show immediately. If the server refuses or can't be reached, the change is undone with a message; an unsent comment stays in the comment box (drafts are kept on the device).
+  - The response contains the saved rows and the new revision. If no one else wrote in between, the device moves to that revision without another sync.
+  - Until the server confirms, comments are marked "Sending…". Unconfirmed rows are dropped when the app restarts; the next sync brings what was really saved.
+  - Every new row's id is derived from an id made on the device, so a retry never creates duplicates. Writes that change nothing don't raise the revision.
+  - On the server, a write reads the cached public data under the lock instead of the sheet, so it costs one append or update call.
+  - An offline queue for writes may follow later.
 - **Loading:**
   - The map library loads only when the map is shown.
   - The service worker keeps the app itself on the device.
@@ -128,11 +131,13 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
 - **Server checks:**
   - Every write checks the session, the member's status and ownership on the server. The server never trusts an author or user id sent by the device.
   - Input is validated strictly: types, lengths, allowed values, size limits. Links must start with `https://` or `http://`.
+  - Contribution limits per member: 30 new restaurants and 40 photos per day, 40 comments per hour, 4 photos per comment, 1000 saved items.
 - **Browser protection:** the session token has to be stored in the browser, so preventing malicious scripts in the page (XSS) is the main defence.
   - User and LLM content is always shown as text, never as HTML.
-  - A Content Security Policy allows scripts only from the app itself and network connections only to the services listed above.
+  - A Content Security Policy allows scripts only from the app itself and network connections only to the services listed above (Apps Script, Photon, Nominatim).
   - All libraries are bundled; there are no third-party scripts.
   - API calls send no cookies (`credentials: 'omit'`). The token is in the request body, so cross-site request forgery doesn't apply.
+- **OpenStreetMap services:** the device talks to Photon and Nominatim directly. They receive only the typed search text and a map position, never anything about the member.
 - **Photos:** re-encoded on the device, which removes EXIF data such as GPS location. The server accepts only JPEG (checks the file structure and reads the real dimensions) up to 1.5 MB and 4096 px.
 - **Email abuse:**
   - Join requests only email the admin. Sign-in emails go only to approved members.
@@ -174,8 +179,9 @@ Restaurants, dishes and recipes use the same parts.
 
 ### Comments
 
-- Any restaurant, dish or recipe can get comments and replies. Comments can include photos.
-- Authors can edit and delete their own comments. Deleted comments are hidden, not erased.
+- Any restaurant, dish or recipe can get comments and replies. Replies to a reply join the same thread, so there are two levels.
+- Comments can include up to 4 photos, added by the author.
+- Authors can edit and delete their own comments; the admin can delete any. Deleted comments are hidden, not erased; their photos go too. Replies to a deleted comment stay under a "Comment deleted" line.
 - The app also adds two kinds of comments itself: "variation" (what a recipe variation changed) and "menu updated".
 
 ### Photos
@@ -187,7 +193,8 @@ Restaurants, dishes and recipes use the same parts.
 
 ### Save for later
 
-A bookmark on restaurants, dishes and recipes. Saved items appear in a private **Saved** tab.
+- A bookmark on restaurants (later dishes and recipes). The filter **Only my saved places** shows them; saved places have a bookmark mark in the list.
+- The list is private: it is kept in the member's own Users row (`saved`), never in the public data, and comes with `me` on sync. Saving doesn't raise the revision.
 
 ### Last updated
 
@@ -207,7 +214,7 @@ A bookmark on restaurants, dishes and recipes. Saved items appear in a private *
 - **Filters:**
   - cuisine and price level
   - diets, each with a minimum number of stars: vegan, vegetarian, gluten-free, lactose-free, halal
-  - minimum overall rating and district
+  - minimum overall rating, city, and district (Vienna only)
   - tags: cash only, book ahead, no reservations, takeaway, open late, dinner only
   - saved by me, has a menu
 - **Search** covers restaurant names, cuisines and dishes ("khinkali" finds Crazy Khinkali).
@@ -216,15 +223,26 @@ A bookmark on restaurants, dishes and recipes. Saved items appear in a private *
 
 - **Header:** name, cuisine, price level, diet scores, overall rating and criteria, tags, website, and the address with an **Open in Google Maps** link.
 - **Then:** recommended dishes, the menu (sections, prices, diet flags, menu date), photos, comments, ratings and history.
-- **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Edit info.
+- **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Edit info. Visitors see them too; tapping one asks them to sign in.
+- **Footer:** "Added <date> by <member>" (or "From the starting list"), "Info updated <date>", and the edit history: who changed which field from what to what.
+- **Deleting** a restaurant: the admin, or the member who added it while nobody else has rated, commented or added photos.
 
 ### Adding a restaurant
 
-1. Search by name. Results come from Photon, favour the current map area and include only food places.
-2. Picking a result fills in name, address, coordinates, website, phone and cuisine from OpenStreetMap.
-3. The member adds tags and a note, and can import the menu right away.
-4. If nothing is found, the member enters the details by hand and places the pin on the map.
-5. If the same OSM entry, or a place with the same name nearby, is already saved, the app says "Already in MolEats" and links to it.
+1. Search by name, anywhere in the world. Results come from Photon, favour the member's position or the last map area, and include only food places (restaurants, cafés, fast food, bars, pubs, bakeries, ice cream…).
+2. Picking a result fills in name, address, country and coordinates; Nominatim adds cuisine, website, phone and tags like cash only, takeaway and reservations.
+3. The member checks the form, adds price level, tags and a note, and can move the pin.
+4. If nothing is found, the member enters the details by hand and taps the map. The address at the pin is filled in (or offered, if fields are already filled).
+5. If the same OSM entry, or a place with the same name within 150 m, is already saved, the app says "Already in MolEats" and links to it. The server checks the same rule.
+
+### Places outside Vienna
+
+- Members (including exchange students) can add restaurants in any city and country.
+- Each place stores its country (ISO code) and city in the local spelling, as OpenStreetMap has it ("Wien", "Lisboa"). Places without a country are from the starting list and count as Austria.
+- The **city** filter lists every city with places and how many; choosing one zooms the map to it. Vienna's districts appear only while Vienna is in view.
+- Price symbols follow the local currency (€€, ££, ¥¥). The euro ranges below are shown only for euro countries.
+- Search also finds places by city and country name in both languages.
+- The map remembers where it was left and can zoom out to the whole world.
 
 ### Price level
 
@@ -414,9 +432,9 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 
 | Tab | Main columns |
 |---|---|
-| Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notifyPersonal, notifyNews, approvedAt, lastSeenAt |
+| Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
 | AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
-| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, lat, lng, osmId, website, phone, tags (keys), note {de,en}, priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
+| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
 | Menus | placeId, method (photo/web/manual), sources, menuDate, currency |
 | Dishes | placeId, menuId, section, course, nameOrig, name {de,en}, description {de,en}, price, ingredients, diet, conceptKey |
 | Recipes | title {de,en}, lang, description, conceptKey, cuisine, tags, servings, prepMin, cookMin, diet, parentId, parentVersion, version, sourceUrl |
@@ -426,9 +444,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | Photos | targetType, targetId, conceptKey, driveFileId, caption |
 | Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
-| Saves | userId, targetType, targetId |
 | Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
-| History | targetType, targetId, field, oldValue, newValue |
+| History | targetType, targetId, field (or `location`, `deleted`), oldValue, newValue |
 
 `targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`.
 
@@ -440,7 +457,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 - **Actions:**
   - **Reading:** `sync(since)`, `getPlace`, `getRecipe`, `getConcept`
   - **Accounts:** `auth.request`, `auth.join`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`, `profile.avatar`, `review.info`, `review.decide` (review-link token instead of a session), `admin.users`, `admin.setStatus`
-  - **Writing:** `place.create/update`, `menu.import`, `dish.update`, `recipe.create/update/createVariation`, `rating.upsert`, `comment.create/update/delete`, `photo.upload/delete`, `save.set`, `notifications.markRead`, `admin.*`
+  - **Writing (Phase 3):** `place.create/update/delete`, `rating.set/delete`, `comment.create/update/delete`, `photo.add/delete`, `save.set`. Each returns `{rev, epoch, tables}` with the rows it changed; `place.create`, `comment.create` and `photo.add` also return the new `id`.
+  - **Writing (later):** `menu.import`, `dish.update`, `recipe.create/update/createVariation`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
   - Use LockService.

@@ -1,13 +1,20 @@
 import { useEffect } from 'preact/hooks';
-import { dataReady, placeInfoById, selectedId } from '../data/store';
+import { me } from '../data/session';
+import { dataReady, historyByTarget, photosByTarget, placeInfoById, ratingsByTarget, selectedId, userById } from '../data/store';
+import { DEFAULT_COUNTRY, countryName, isEuro } from '../domain/geo';
 import { DIET_LABELS, TAGS, districtLabel } from '../domain/labels';
-import type { PlaceInfo } from '../domain/places';
 import type { DietInfo, MenuDietStats } from '../domain/scores';
-import { formatDate, formatNumber, label, lt, t, tn } from '../i18n';
+import { formatDate, label, lang, lt, t, tn } from '../i18n';
 import type { MessageKey } from '../i18n/en';
-import { DIETS } from '../types';
+import { DIETS, type Photo } from '../types';
 import { Stars, safeUrl } from './common';
 import { Icon } from './icons';
+import { ActionBar } from './place/ActionBar';
+import { CommentsSection } from './place/Comments';
+import { HistoryList } from './place/History';
+import { PhotoGrid } from './place/Photos';
+import { RatingsSection } from './place/Ratings';
+import { uploading } from './place/state';
 import { cuisineText, priceText } from './PlaceCard';
 import { back, go, isDesktop } from './router';
 
@@ -35,10 +42,19 @@ export function PlaceDetail({ id }: { id: string }) {
     );
   }
   const p = info.place;
-  const address = [p.address, [p.postcode, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const key = `place:${p.id}`;
+  const ratings = ratingsByTarget.value.get(key) ?? [];
+  const myRating = ratings.find((r) => r.userId === me.value?.id)?.overall ?? null;
+  const photos = (photosByTarget.value.get(key) ?? []).slice().sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  const changes = historyByTarget.value.get(key) ?? [];
+  const country = info.country;
+  const address = [p.address, [p.postcode, p.city].filter(Boolean).join(' '), country !== DEFAULT_COUNTRY ? countryName(country, lang.value) : '']
+    .filter(Boolean)
+    .join(', ');
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name}, ${address}`)}`;
   const website = safeUrl(p.website);
   const note = lt(p.note);
+  const creator = p.createdBy ? userById.value.get(p.createdBy)?.name : undefined;
 
   return (
     <article class="detail">
@@ -49,7 +65,8 @@ export function PlaceDetail({ id }: { id: string }) {
         <div class="detail-facts">
           {p.priceLevel ? (
             <span class="fact" title={t('place.price')}>
-              <strong class="price">{priceText(p.priceLevel)}</strong> {t(`place.priceRange.${p.priceLevel}` as MessageKey)}
+              <strong class="price">{priceText(p.priceLevel, country)}</strong>
+              {isEuro(country) ? ` ${t(`place.priceRange.${p.priceLevel}` as MessageKey)}` : ''}
               <small>
                 {' · '}
                 {p.priceSource === 'menu' ? t('place.fromMenu') : t('place.estimate')}
@@ -71,6 +88,8 @@ export function PlaceDetail({ id }: { id: string }) {
         ) : null}
         {note && <p class="note">{note}</p>}
       </header>
+
+      <ActionBar placeId={p.id} myRating={myRating} />
 
       <section class="detail-section">
         <div class="actions">
@@ -96,9 +115,11 @@ export function PlaceDetail({ id }: { id: string }) {
         <p class="address">{address}</p>
       </section>
 
+      <PhotoSection photos={photos} uploadKey={key} />
+
       <section class="detail-section">
         <h2>{t('place.ratings')}</h2>
-        <RatingBlock info={info} />
+        <RatingsSection info={info} ratings={ratings} />
       </section>
 
       <section class="detail-section">
@@ -117,14 +138,19 @@ export function PlaceDetail({ id }: { id: string }) {
         {info.menu ? null : <p class="muted">{t('place.menuNone')}</p>}
       </section>
 
-      <section class="detail-section">
+      <section class="detail-section" id="comments">
         <h2>{t('place.comments')}</h2>
-        <p class="muted">{t('place.commentsNone')}</p>
+        <CommentsSection targetType="place" targetId={p.id} />
       </section>
 
       <footer class="detail-foot muted">
-        {p.createdAt && <span>{t('place.added', { date: formatDate(p.createdAt) })}</span>}
-        {p.updatedAt && p.updatedAt !== p.createdAt && <span>{t('place.updated', { date: formatDate(p.updatedAt) })}</span>}
+        {p.createdBy ? (
+          <span>{t('place.addedBy', { date: formatDate(p.createdAt), name: creator ?? t('common.formerMember') })}</span>
+        ) : (
+          <span>{t('place.fromStartList')}</span>
+        )}
+        {p.updatedAt && p.updatedAt !== p.createdAt && <span>{t('place.infoUpdated', { date: formatDate(p.updatedAt) })}</span>}
+        <HistoryList entries={changes} country={country} />
       </footer>
     </article>
   );
@@ -140,15 +166,14 @@ function TopBar() {
   );
 }
 
-function RatingBlock({ info }: { info: PlaceInfo }) {
-  const r = info.rating;
-  if (r.overall === null) return <p class="muted">{t('rating.none')}</p>;
+function PhotoSection({ photos, uploadKey }: { photos: Photo[]; uploadKey: string }) {
+  const busy = uploading.value?.targetKey === uploadKey;
   return (
-    <div class="rating-block">
-      <span class="rating-big">{formatNumber(r.overall)}</span>
-      <Stars value={r.overall} />
-      <span class="muted">{tn('rating.count', r.count)}</span>
-    </div>
+    <section class="detail-section">
+      <h2>{t('place.photos')}</h2>
+      {photos.length || busy ? null : <p class="muted">{t('photos.none')}</p>}
+      <PhotoGrid photos={photos} uploadKey={uploadKey} />
+    </section>
   );
 }
 

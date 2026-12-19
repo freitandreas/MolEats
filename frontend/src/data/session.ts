@@ -18,6 +18,8 @@ const session = signal<Stored | null>(null);
 
 export const me = computed(() => session.value?.me ?? null);
 export const isAdmin = computed(() => me.value?.role === 'admin');
+/** The member's saved items ("place:<id>"). */
+export const savedSet = computed(() => new Set(me.value?.saved ?? []));
 /** Set when the server ended the session (expired, signed out elsewhere, blocked) – the app tells the user once. */
 export const sessionEnded = signal(false);
 

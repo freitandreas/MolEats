@@ -24,6 +24,8 @@ export interface Place extends Row {
   address?: string;
   postcode?: string | number;
   city?: string;
+  /** ISO 3166 code, e.g. "AT". */
+  country?: string;
   lat?: number;
   lng?: number;
   osmId?: string;
@@ -54,10 +56,12 @@ export interface Me {
   status: string;
   lang: Lang;
   avatarPhotoId: string;
+  /** Saved for later: "place:<id>", newest first. */
+  saved?: string[];
 }
 
 export interface Photo extends Row {
-  targetType: 'user' | 'place' | 'dish' | 'recipe' | 'concept';
+  targetType: 'user' | 'place' | 'comment' | 'dish' | 'recipe' | 'concept';
   targetId?: string;
   conceptKey?: string;
   driveFileId: string;
@@ -104,6 +108,24 @@ export interface Comment extends Row {
   parentId?: string;
   kind?: string;
   text?: string;
+  /** Local only: written on this device, not yet confirmed by the server. */
+  pending?: boolean;
+}
+
+export interface HistoryEntry extends Row {
+  targetType: string;
+  targetId: string;
+  field: string;
+  oldValue?: unknown;
+  newValue?: unknown;
+}
+
+/** Answer of every write: the new revision and the public rows it changed. */
+export interface WriteResult {
+  rev: number;
+  epoch: string;
+  tables: Tables;
+  id?: string;
 }
 
 /** Local replica: table name (as in the sheet) → rows. */

@@ -1,7 +1,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import { buildPlaceInfos } from '../domain/places';
 import { emptyFilters, type Filters, type SortMode } from '../domain/filters';
-import type { Diet, Dish, Menu, Photo, Place, Rating, Row, User } from '../types';
+import type { Comment, Diet, Dish, HistoryEntry, Menu, Photo, Place, Rating, Row, User } from '../types';
 import { emptyReplica, type Replica } from './replica';
 
 /* ---------- data ---------- */
@@ -22,6 +22,24 @@ export const menus = table<Menu>('Menus');
 export const dishes = table<Dish>('Dishes');
 export const ratings = table<Rating>('Ratings');
 export const photos = table<Photo>('Photos');
+export const comments = table<Comment>('Comments');
+export const history = table<HistoryEntry>('History');
+
+/** Rows grouped by "<targetType>:<targetId>". */
+function byTarget<T extends Row & { targetType: string; targetId?: string }>(rows: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const r of rows) {
+    const key = `${r.targetType}:${r.targetId ?? ''}`;
+    const list = map.get(key);
+    if (list) list.push(r);
+    else map.set(key, [r]);
+  }
+  return map;
+}
+export const commentsByTarget = computed(() => byTarget(comments.value));
+export const photosByTarget = computed(() => byTarget(photos.value));
+export const historyByTarget = computed(() => byTarget(history.value));
+export const ratingsByTarget = computed(() => byTarget(ratings.value));
 
 export const userById = computed(() => new Map(users.value.map((u) => [u.id, u])));
 export const photoById = computed(() => new Map(photos.value.map((p) => [p.id, p])));
@@ -57,6 +75,7 @@ function persisted<T>(key: string, initial: T, valid: (v: unknown) => boolean = 
 
 const isFilters = (v: unknown) => !!v && typeof v === 'object' && Array.isArray((v as Filters).cuisines);
 export const filters = persisted<Filters>('moleats.filters', emptyFilters(), isFilters);
+filters.value = { ...emptyFilters(), ...filters.value }; // filters saved by an older version lack newer fields
 export const sortMode = persisted<SortMode>('moleats.sort', 'rating', (v) => v === 'rating' || v === 'name');
 export type Lens = 'rating' | Diet;
 export const lens = persisted<Lens>('moleats.lens', 'rating', (v) => typeof v === 'string');

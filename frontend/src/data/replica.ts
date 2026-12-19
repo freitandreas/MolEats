@@ -37,15 +37,40 @@ export function applySync(current: Replica, res: SyncData): Replica {
 }
 
 /**
- * Puts rows the server just returned for a write into the replica right away (the next sync
- * brings them again, which is harmless). Tombstones remove rows.
+ * Puts rows into the replica without changing its revision: optimistic rows before a write,
+ * or rows a write returned (the next sync brings them again, which is harmless). Tombstones remove rows.
  */
 export function mergeRows(current: Replica, table: string, rows: Row[]): Replica {
   if (!rows.length) return current;
   const byId = new Map<string, Row>((current.tables[table] ?? []).map((r) => [r.id, r]));
   for (const row of rows) {
     if (row.deleted) byId.delete(row.id);
-    else byId.set(row.id, { ...byId.get(row.id), ...row });
+    else byId.set(row.id, row); // server rows are complete: replace (drops local-only flags like `pending`)
   }
   return { ...current, tables: { ...current.tables, [table]: [...byId.values()] } };
+}
+
+/**
+ * Applies a write answer. If the write was the only change since our revision, the replica moves to
+ * the new revision (saves a sync round trip); otherwise the rows are merged and the next sync fills the gap.
+ */
+export function applyWrite(current: Replica, res: { rev: number; epoch: string; tables: Tables }): Replica {
+  if (res.epoch === current.epoch && res.rev === current.rev + 1) {
+    return applySync(current, { rev: res.rev, epoch: res.epoch, tables: res.tables });
+  }
+  let next = current;
+  for (const [table, rows] of Object.entries(res.tables)) next = mergeRows(next, table, rows);
+  return next;
+}
+
+/** Drops rows that were shown before the server confirmed them (an app closed mid-write must not keep ghosts). */
+export function stripPending(current: Replica): Replica {
+  let changed = false;
+  const tables: Tables = {};
+  for (const [name, rows] of Object.entries(current.tables)) {
+    const kept = rows.filter((r) => !(r as { pending?: boolean }).pending);
+    if (kept.length !== rows.length) changed = true;
+    tables[name] = kept;
+  }
+  return changed ? { ...current, tables } : current;
 }

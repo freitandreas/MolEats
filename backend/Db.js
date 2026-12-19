@@ -60,7 +60,7 @@ function objectToRow_(table, header, obj) {
   return header.map(function (key) {
     if (!key || !Object.prototype.hasOwnProperty.call(obj, key)) return '';
     var v = obj[key];
-    if (v === null || v === undefined) return '';
+    if (v === null || v === undefined || v === '') return '';
     if (json.indexOf(key) !== -1 || typeof v === 'object') return JSON.stringify(v);
     return v;
   });
@@ -70,15 +70,41 @@ function objectToRow_(table, header, obj) {
 function publicRow_(table, obj) {
   if (obj.deleted || (table === 'Users' && isUserHidden_(obj))) return { id: obj.id, rev: obj.rev, deleted: true };
   var cols = SCHEMA[table].publicCols;
-  if (!cols) return obj;
   var out = {};
-  cols.forEach(function (c) { if (obj[c] !== undefined) out[c] = obj[c]; });
+  Object.keys(obj).forEach(function (c) {
+    var v = obj[c];
+    // Same shape as a row read back from the sheet: no empty values, no "deleted: false".
+    if (v === undefined || v === null || v === '' || c === 'deleted') return;
+    if (cols && cols.indexOf(c) === -1) return;
+    out[c] = v;
+  });
   return out;
+}
+
+/** Header row only (one small read). Missing schema columns are added on the fly (e.g. after an update). */
+function headerFor_(table, keys) {
+  var res = Sheets.Spreadsheets.Values.get(sheetId_(), quoteTab_(table) + '!1:1');
+  var header = ((res.values || [])[0] || []).map(String);
+  if (missingCols_(table, header, keys).length) {
+    ensureTabs_();
+    header = ((Sheets.Spreadsheets.Values.get(sheetId_(), quoteTab_(table) + '!1:1').values || [])[0] || []).map(String);
+  }
+  return header;
+}
+
+function missingCols_(table, header, keys) {
+  return keys.filter(function (k) { return SCHEMA[table].cols.indexOf(k) !== -1 && header.indexOf(k) === -1; });
+}
+
+function keysOf_(objs) {
+  var seen = {};
+  objs.forEach(function (o) { Object.keys(o).forEach(function (k) { seen[k] = true; }); });
+  return Object.keys(seen);
 }
 
 function appendRows_(table, objs) {
   if (!objs.length) return;
-  var header = readTab_(table).header;
+  var header = headerFor_(table, keysOf_(objs));
   Sheets.Spreadsheets.Values.append(
     { values: objs.map(function (o) { return objectToRow_(table, header, o); }) },
     sheetId_(), quoteTab_(table) + '!A1',
@@ -90,6 +116,10 @@ function appendRows_(table, objs) {
 function updateRows_(table, patches) {
   if (!patches.length) return [];
   var tab = readTab_(table);
+  if (missingCols_(table, tab.header, keysOf_(patches)).length) {
+    ensureTabs_();
+    tab = readTab_(table);
+  }
   var idCol = tab.header.indexOf('id');
   var rowOf = {};
   tab.rows.forEach(function (r, i) { if (r[idCol]) rowOf[String(r[idCol])] = i; });
@@ -98,7 +128,10 @@ function updateRows_(table, patches) {
     var i = rowOf[p.id];
     if (i === undefined) throw apiError_('not_found', table + ' ' + p.id + ' not found.');
     var obj = rowToObject_(table, tab.header, tab.rows[i]);
-    Object.keys(p).forEach(function (k) { obj[k] = p[k]; });
+    Object.keys(p).forEach(function (k) {
+      if (p[k] === '' || p[k] === null || p[k] === undefined) delete obj[k]; // cleared cell
+      else obj[k] = p[k];
+    });
     data.push({ range: quoteTab_(table) + '!A' + (i + 2), values: [objectToRow_(table, tab.header, obj)] });
     return obj;
   });
@@ -117,11 +150,14 @@ function newEpoch_() {
   return Utilities.getUuid().slice(0, 8);
 }
 
+/** Returned by a transact_ function that turned out to have nothing to write (no new revision). */
+var NO_WRITE_ = { noWrite: true };
+
 /**
  * Runs fn(rev) under the script lock with the next revision number.
  * fn writes rows (all stamped with rev) and returns {Table: [full row objects]} to patch the
- * cached snapshot, or null to drop the cache. REV is committed only after the rows are written,
- * so a reader that reads REV before the data never misses a row.
+ * cached snapshot, null to drop the cache, or NO_WRITE_. REV is committed only after the rows
+ * are written, so a reader that reads REV before the data never misses a row.
  */
 function transact_(fn) {
   return withScriptLock_(function () {
@@ -129,6 +165,7 @@ function transact_(fn) {
     var prevRev = Number(props.getProperty('REV')) || 0;
     var rev = prevRev + 1;
     var written = fn(rev);
+    if (written === NO_WRITE_) return { rev: prevRev, written: {}, noWrite: true };
     props.setProperty('REV', String(rev));
     if (written) patchSnapshot_(prevRev, rev, written);
     else clearCachedSnapshot_();

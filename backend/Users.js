@@ -49,7 +49,8 @@ function isNameTaken_(name, exceptId, users) {
 function meView_(u) {
   return {
     id: u.id, rev: u.rev, email: u.email, name: u.name, role: u.role || 'member', status: u.status,
-    lang: u.lang || 'en', avatarPhotoId: u.avatarPhotoId || ''
+    lang: u.lang || 'en', avatarPhotoId: u.avatarPhotoId || '',
+    saved: Array.isArray(u.saved) ? u.saved : []
   };
 }
 

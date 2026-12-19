@@ -1,11 +1,16 @@
 import { DIETS, type Diet, type Dish, type Menu, type Place, type Rating } from '../types';
-import { CUISINES, DIET_LABELS, DISTRICTS, TAGS, districtOf } from './labels';
+import { DEFAULT_COUNTRY, cityKey, countryName } from './geo';
+import { CUISINES, DISTRICTS, TAGS, districtOf } from './labels';
 import { dietInfo, summarizeRatings, type DietInfo, type RatingSummary } from './scores';
 
 /** Everything the list, map, filters and detail page need about a place, computed once per data change. */
 export interface PlaceInfo {
   place: Place;
+  /** Vienna district (1–23) or null elsewhere. */
   district: number | null;
+  country: string;
+  /** "AT|Wien" – groups places by city for the filter. */
+  city: string;
   rating: RatingSummary;
   diets: Record<Diet, DietInfo>;
   menu: Menu | null;
@@ -40,9 +45,13 @@ export function buildPlaceInfos(input: { places: Place[]; menus: Menu[]; dishes:
     const rating = summarizeRatings(ratingsByPlace.get(place.id) ?? []);
     const diets = {} as Record<Diet, DietInfo>;
     for (const d of DIETS) diets[d] = dietInfo({ dishes, members: rating.diets[d], estimate: place.dietEstimate?.[d] }, d);
-    const district = districtOf(place.postcode);
+    const country = (place.country || DEFAULT_COUNTRY).toUpperCase();
+    const district = districtOf(place.postcode, country, place.city);
     const words = [
       place.name,
+      place.city ?? '',
+      countryName(country, 'en'),
+      countryName(country, 'de'),
       place.cuisineDetail ?? '',
       place.address ?? '',
       String(place.postcode ?? ''),
@@ -52,8 +61,7 @@ export function buildPlaceInfos(input: { places: Place[]; menus: Menu[]; dishes:
       ...(typeof place.note === 'string' ? [place.note] : Object.values(place.note ?? {})),
       ...dishes.flatMap((d) => [d.nameOrig ?? '', ...(typeof d.name === 'string' ? [d.name] : Object.values(d.name ?? {}))]),
     ];
-    return { place, district, rating, diets, menu, dishes, haystack: normalize(words.join(' \u0001 ')) };
+    const city = cityKey(country, place.city);
+    return { place, district, country, city, rating, diets, menu, dishes, haystack: normalize(words.join(' \u0001 ')) };
   });
 }
-
-export const dietLabelKeys = DIET_LABELS;

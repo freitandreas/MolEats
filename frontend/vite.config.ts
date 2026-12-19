@@ -12,7 +12,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://lh3.googleusercontent.com",
-  "connect-src 'self' https://script.google.com https://script.googleusercontent.com",
+  "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://photon.komoot.io https://nominatim.openstreetmap.org",
   "font-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",

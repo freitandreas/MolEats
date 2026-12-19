@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import Supercluster from 'supercluster';
+import { VIENNA_VIEW, loadMapView, saveMapView } from './view';
 
 export interface MapPoint {
   id: string;
@@ -17,15 +18,18 @@ export interface MapController {
   setPoints(points: MapPoint[]): void;
   setSelected(id: string | null): void;
   focus(lat: number, lng: number, zoom?: number): void;
+  /** Shows all these positions. */
+  fit(positions: { lat: number; lng: number }[]): void;
   showHere(pos: { lat: number; lng: number } | null): void;
   destroy(): void;
 }
 
-const VIENNA: L.LatLngTuple = [48.2, 16.36];
 
 /** Imperative Leaflet map with client-side clustering. All text goes in via textContent (never as HTML). */
 export function createMap(el: HTMLElement, onSelect: (id: string) => void): MapController {
-  const map = L.map(el, { zoomControl: false, center: VIENNA, zoom: 13, minZoom: 10 });
+  const saved = loadMapView();
+  const start = saved ?? VIENNA_VIEW;
+  const map = L.map(el, { zoomControl: false, center: [start.lat, start.lng], zoom: start.zoom, minZoom: 2, worldCopyJump: true });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -37,7 +41,7 @@ export function createMap(el: HTMLElement, onSelect: (id: string) => void): MapC
   let index = new Supercluster<{ i: number }>({ radius: 44, maxZoom: 16 });
   let points: MapPoint[] = [];
   let selected: string | null = null;
-  let fitted = false;
+  let fitted = saved !== null; // a returning visitor sees the map where they left it
 
   function markerIcon(p: MapPoint): L.DivIcon {
     const div = document.createElement('div');
@@ -85,7 +89,11 @@ export function createMap(el: HTMLElement, onSelect: (id: string) => void): MapC
     }
   }
 
-  map.on('moveend', render);
+  map.on('moveend', () => {
+    render();
+    const c = map.getCenter();
+    saveMapView({ lat: c.lat, lng: L.Util.wrapNum(c.lng, [-180, 180], true), zoom: map.getZoom() });
+  });
 
   return {
     setPoints(next) {
@@ -107,6 +115,10 @@ export function createMap(el: HTMLElement, onSelect: (id: string) => void): MapC
     },
     focus(lat, lng, zoom) {
       map.flyTo([lat, lng], Math.max(map.getZoom(), zoom ?? 16), { duration: 0.5 });
+    },
+    fit(positions) {
+      if (!positions.length) return;
+      map.fitBounds(L.latLngBounds(positions.map((p) => [p.lat, p.lng] as L.LatLngTuple)), { padding: [40, 40], maxZoom: 15 });
     },
     showHere(pos) {
       hereMarker?.remove();

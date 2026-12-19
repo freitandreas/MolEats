@@ -1,12 +1,19 @@
 import { lens } from '../data/store';
+import { priceSymbol } from '../domain/geo';
 import { CUISINES, DIET_LABELS, TAGS, districtLabel } from '../domain/labels';
 import type { PlaceInfo } from '../domain/places';
 import { formatNumber, label, t } from '../i18n';
 import type { Diet } from '../types';
+import { savedSet } from '../data/session';
 import { scoreClass } from './common';
+import { Icon } from './icons';
 import { hrefPlace } from './router';
 
-export const priceText = (level: number | undefined) => (level ? '€'.repeat(level) : '');
+/** Price level in the local currency's symbol: "€€", "££", "¥¥". */
+export const priceText = (level: number | undefined, country?: string) => (level ? priceSymbol(country).repeat(level) : '');
+
+/** Vienna district, or the city elsewhere. */
+export const whereText = (info: PlaceInfo) => (info.district ? districtLabel(info.district) : (info.place.city ?? ''));
 
 export function cuisineText(info: PlaceInfo): string {
   const names = (info.place.cuisines ?? []).map((c) => label(CUISINES, c)).join(' / ');
@@ -36,6 +43,7 @@ export function ScoreBadge({ info }: { info: PlaceInfo }) {
 export function PlaceCard({ info, onOpen }: { info: PlaceInfo; onOpen?: () => void }) {
   const p = info.place;
   const vegan = info.diets.vegan.combined;
+  const saved = savedSet.value.has(`place:${p.id}`);
   return (
     <a
       class="card"
@@ -52,8 +60,9 @@ export function PlaceCard({ info, onOpen }: { info: PlaceInfo; onOpen?: () => vo
       </div>
       <div class="card-sub">{cuisineText(info)}</div>
       <div class="card-meta">
-        {p.priceLevel ? <span class="price">{priceText(p.priceLevel)}</span> : null}
-        {info.district ? <span>{districtLabel(info.district)}</span> : null}
+        {p.priceLevel ? <span class="price">{priceText(p.priceLevel, info.country)}</span> : null}
+        {whereText(info) ? <span>{whereText(info)}</span> : null}
+        {saved ? <span class="saved-mark" title={t('save.saved')}><Icon name="bookmark" size={14} /></span> : null}
         {lens.value === 'rating' && vegan !== null ? (
           <span class="diet-mini">
             {label(DIET_LABELS, 'vegan')} {'★'.repeat(Math.round(vegan))}

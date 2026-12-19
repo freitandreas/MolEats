@@ -7,9 +7,13 @@ export interface Filters {
   diets: Diet[];
   dietMin: number;
   minRating: number;
+  /** City keys ("AT|Wien"). */
+  cities: string[];
+  /** Vienna districts (selecting one shows only places in those districts). */
   districts: number[];
   tags: string[];
   hasMenu: boolean;
+  savedOnly: boolean;
 }
 
 export const emptyFilters = (): Filters => ({
@@ -18,9 +22,11 @@ export const emptyFilters = (): Filters => ({
   diets: [],
   dietMin: 3,
   minRating: 0,
+  cities: [],
   districts: [],
   tags: [],
   hasMenu: false,
+  savedOnly: false,
 });
 
 export function activeFilterCount(f: Filters): number {
@@ -29,14 +35,19 @@ export function activeFilterCount(f: Filters): number {
     (f.prices.length ? 1 : 0) +
     (f.diets.length ? 1 : 0) +
     (f.minRating ? 1 : 0) +
+    (f.cities.length ? 1 : 0) +
     (f.districts.length ? 1 : 0) +
     (f.tags.length ? 1 : 0) +
-    (f.hasMenu ? 1 : 0)
+    (f.hasMenu ? 1 : 0) +
+    (f.savedOnly ? 1 : 0)
   );
 }
 
-export function matchesFilters(info: PlaceInfo, f: Filters): boolean {
+/** `saved`: the signed-in member's saved places ("place:<id>"); savedOnly is ignored without it. */
+export function matchesFilters(info: PlaceInfo, f: Filters, saved?: Set<string>): boolean {
   const p = info.place;
+  if (f.savedOnly && saved && !saved.has(`place:${p.id}`)) return false;
+  if (f.cities.length && !f.cities.includes(info.city)) return false;
   if (f.cuisines.length && !(p.cuisines ?? []).some((c) => f.cuisines.includes(c))) return false;
   if (f.prices.length && !f.prices.includes(p.priceLevel ?? 0)) return false;
   for (const d of f.diets) {

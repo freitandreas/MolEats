@@ -22,7 +22,18 @@ function actions_() {
     'admin.users': { fn: actionAdminUsers_ },
     'admin.setStatus': { fn: actionAdminSetStatus_ },
     'profile.update': { fn: actionProfileUpdate_ },
-    'profile.avatar': { fn: actionProfileAvatar_ }
+    'profile.avatar': { fn: actionProfileAvatar_ },
+    'place.create': { fn: actionPlaceCreate_ },
+    'place.update': { fn: actionPlaceUpdate_ },
+    'place.delete': { fn: actionPlaceDelete_ },
+    'rating.set': { fn: actionRatingSet_ },
+    'rating.delete': { fn: actionRatingDelete_ },
+    'comment.create': { fn: actionCommentCreate_ },
+    'comment.update': { fn: actionCommentUpdate_ },
+    'comment.delete': { fn: actionCommentDelete_ },
+    'photo.add': { fn: actionPhotoAdd_ },
+    'photo.delete': { fn: actionPhotoDelete_ },
+    'save.set': { fn: actionSaveSet_ }
   };
 }
 

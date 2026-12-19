@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applySync, emptyReplica, mergeRows } from './data/replica';
+import { applySync, applyWrite, emptyReplica, mergeRows, stripPending } from './data/replica';
+import { cityKey, priceSymbol } from './domain/geo';
+import { applyOsmTags, emptyDraft, findExisting, photonToDraft, type PhotonFeature } from './domain/osm';
 import { initials, photoUrl } from './domain/photos';
 import { parseHash } from './ui/routes';
 import { emptyFilters, matchesFilters, matchesSearch, sortInfos } from './domain/filters';
@@ -172,5 +174,106 @@ describe('photos', () => {
     expect(initials('Ann Marie Berg')).toBe('AB');
     expect(initials('  zoë ')).toBe('Z');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('more cities', () => {
+  it('only has districts in Vienna', () => {
+    expect(districtOf('1060', 'AT', 'Wien')).toBe(6);
+    expect(districtOf('1060')).toBe(6); // starting list: no country, no city
+    expect(districtOf('1060', 'DE', 'Berlin')).toBeNull();
+    expect(districtOf('4020', 'AT', 'Linz')).toBeNull();
+  });
+  it('shows prices in the local currency', () => {
+    expect(priceSymbol(undefined)).toBe('€');
+    expect(priceSymbol('it')).toBe('€');
+    expect(priceSymbol('GB')).toBe('£');
+    expect(priceSymbol('JP')).toBe('¥');
+    expect(priceSymbol('ZZ')).toBe('€');
+  });
+  it('groups by city and filters by city and saved places', () => {
+    expect(cityKey(undefined, 'Wien')).toBe('AT|Wien');
+    expect(cityKey('pt', ' Lisboa ')).toBe('PT|Lisboa');
+    const [vienna, lisbon] = buildPlaceInfos({
+      places: [place({ city: 'Wien' }), place({ id: 'p2', name: 'Tasca', city: 'Lisboa', country: 'PT', postcode: '1100-001' })],
+      menus: [],
+      dishes: [],
+      ratings: [],
+    });
+    expect(vienna.district).toBe(6);
+    expect(lisbon.district).toBeNull();
+    expect(lisbon.city).toBe('PT|Lisboa');
+    const f = { ...emptyFilters(), cities: ['PT|Lisboa'] };
+    expect(matchesFilters(vienna, f)).toBe(false);
+    expect(matchesFilters(lisbon, f)).toBe(true);
+    const saved = { ...emptyFilters(), savedOnly: true };
+    expect(matchesFilters(lisbon, saved, new Set(['place:p2']))).toBe(true);
+    expect(matchesFilters(vienna, saved, new Set(['place:p2']))).toBe(false);
+    expect(matchesSearch(lisbon, 'portugal')).toBe(true);
+  });
+});
+
+describe('OpenStreetMap', () => {
+  const feature: PhotonFeature = {
+    geometry: { coordinates: [-9.1393, 38.7223] },
+    properties: {
+      osm_type: 'N', osm_id: 123, osm_value: 'restaurant', name: 'Tasca do Chico', street: 'Rua do Diário de Notícias',
+      housenumber: '39', postcode: '1200-141', city: 'Lisboa', countrycode: 'pt',
+    },
+  };
+  it('turns a search result into a draft', () => {
+    const d = photonToDraft(feature);
+    expect(d).toMatchObject({ name: 'Tasca do Chico', address: 'Rua do Diário de Notícias 39', city: 'Lisboa', country: 'PT', osmId: 'N123' });
+    expect(d.lat).toBeCloseTo(38.7223);
+    expect(d.lng).toBeCloseTo(-9.1393);
+  });
+  it('maps OSM tags to cuisines, tags and contact data', () => {
+    const d = applyOsmTags(emptyDraft(), {
+      cuisine: 'pizza;portuguese;fado_house',
+      'contact:phone': '+351 21 343 1040;+351 961 339 696',
+      website: 'https://tascadochico.example',
+      'payment:cash': 'yes',
+      'payment:cards': 'no',
+      reservation: 'no',
+      takeaway: 'yes',
+    });
+    expect(d.cuisines).toEqual(['italian', 'portuguese']);
+    expect(d.cuisineDetail).toBe('Fado house');
+    expect(d.phone).toBe('+351 21 343 1040');
+    expect(d.website).toBe('https://tascadochico.example');
+    expect(d.tags).toEqual(['cash_only', 'takeaway', 'no_reservations']);
+    expect(applyOsmTags(emptyDraft(), { website: 'javascript:alert(1)' }).website).toBe('');
+  });
+  it('finds a place that is already in MolEats', () => {
+    const known = [place({ id: 'a', name: 'Tasca do Chico', lat: 38.7223, lng: -9.1393 }), place({ id: 'b', name: 'Other', osmId: 'N9' })];
+    expect(findExisting(known, { name: 'tasca do chico', lat: 38.7228, lng: -9.1393 })?.id).toBe('a'); // ~55 m
+    expect(findExisting(known, { name: 'Tasca do Chico', lat: 38.73, lng: -9.1393 })).toBeNull(); // ~860 m
+    expect(findExisting(known, { name: 'Renamed', osmId: 'N9', lat: null, lng: null })?.id).toBe('b');
+    expect(findExisting(known, { name: 'Tasca do Chico', lat: 38.7223, lng: -9.1393 }, 'a')).toBeNull();
+  });
+});
+
+describe('writes', () => {
+  const base = { rev: 5, epoch: 'e1', tables: { Comments: [{ id: 'c1', text: 'hi' } as never] } };
+  it('moves to the new revision when the write was the only change', () => {
+    const next = applyWrite(base, { rev: 6, epoch: 'e1', tables: { Comments: [{ id: 'c2', text: 'new' } as never] } });
+    expect(next.rev).toBe(6);
+    expect(next.tables.Comments.map((r) => r.id).sort()).toEqual(['c1', 'c2']);
+  });
+  it('only merges rows when others wrote in between', () => {
+    const next = applyWrite(base, { rev: 8, epoch: 'e1', tables: { Comments: [{ id: 'c1', deleted: true }] } });
+    expect(next.rev).toBe(5); // the next sync fetches revisions 6–7
+    expect(next.tables.Comments).toEqual([]);
+  });
+  it('drops unconfirmed rows on startup', () => {
+    const withPending = mergeRows(base, 'Comments', [{ id: 'c9', pending: true } as never]);
+    expect(withPending.tables.Comments).toHaveLength(2);
+    expect(stripPending(withPending).tables.Comments.map((r) => r.id)).toEqual(['c1']);
+    expect(stripPending(base)).toBe(base);
+  });
+  it('parses the add and edit pages', () => {
+    expect(parseHash('#/add')).toEqual({ name: 'add' });
+    expect(parseHash('#/place/tasca-1a2b3c/edit')).toEqual({ name: 'edit', id: 'tasca-1a2b3c' });
+    expect(parseHash('#/place/tasca-1a2b3c/delete')).toEqual({ name: 'map' });
   });
 });

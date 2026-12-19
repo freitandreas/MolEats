@@ -3,6 +3,8 @@ export type Route =
   | { name: 'map' }
   | { name: 'list' }
   | { name: 'place'; id: string }
+  | { name: 'add' }
+  | { name: 'edit'; id: string }
   | { name: 'me' }
   | { name: 'admin' }
   | { name: 'signin'; token: string }
@@ -17,12 +19,13 @@ export function parseHash(hash: string): Route {
   if (path === '/list') return { name: 'list' };
   if (path === '/me') return { name: 'me' };
   if (path === '/admin') return { name: 'admin' };
+  if (path === '/add') return { name: 'add' };
   const link = /^\/(signin|review)(?:\/(.*))?$/.exec(path);
   if (link) {
     const token = TOKEN.test(link[2] ?? '') ? link[2] : '';
     return link[1] === 'signin' ? { name: 'signin', token } : { name: 'review', token };
   }
-  const m = /^\/place\/([^/?]+)$/.exec(path);
+  const m = /^\/place\/([^/?]+)(\/edit)?$/.exec(path);
   if (m) {
     let id = '';
     try {
@@ -30,7 +33,7 @@ export function parseHash(hash: string): Route {
     } catch {
       /* malformed */
     }
-    if (ID.test(id)) return { name: 'place', id };
+    if (ID.test(id)) return m[2] ? { name: 'edit', id } : { name: 'place', id };
   }
   return { name: 'map' };
 }

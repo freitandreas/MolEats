@@ -17,6 +17,7 @@ function setup() {
   ensurePhotoFolder_();
   ensureAdminUser_();
   var seeded = importSeedPlaces_();
+  backfillCountry_();
   installTriggers_();
   clearCachedSnapshot_();
   clearUsersCache_();
@@ -77,7 +78,7 @@ function importSeedPlaces_() {
     var rows = todo.map(function (p) {
       var row = {
         id: p.id, rev: rev, name: p.name, cuisines: p.cuisines, cuisineDetail: p.cuisineDetail,
-        address: p.address, postcode: p.postcode, city: 'Wien', lat: p.lat, lng: p.lng, osmId: p.osmId,
+        address: p.address, postcode: p.postcode, city: 'Wien', country: 'AT', lat: p.lat, lng: p.lng, osmId: p.osmId,
         tags: p.tags, priceLevel: p.priceLevel, priceSource: 'estimate', priceUpdatedAt: now,
         dietEstimate: { vegan: p.vegan }, createdAt: now, createdBy: '', updatedAt: now, updatedBy: '', deleted: false
       };
@@ -99,4 +100,17 @@ function installTriggers_() {
   ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('onSheetChange').forSpreadsheet(ss).onChange().create();
   ScriptApp.newTrigger('cleanupAuthTokens').timeBased().everyDays(1).atHour(4).create();
+}
+
+/** Places from before restaurants outside Vienna were possible: the starting list is all in Vienna (AT). */
+function backfillCountry_() {
+  var tab = readTab_('Places');
+  var todo = tab.rows
+    .map(function (r) { return rowToObject_('Places', tab.header, r); })
+    .filter(function (p) { return p.id && !p.country && String(p.city) === 'Wien'; });
+  if (!todo.length) return;
+  transact_(function (rev) {
+    var rows = updateRows_('Places', todo.map(function (p) { return { id: p.id, rev: rev, country: 'AT' }; }));
+    return { Places: rows };
+  });
 }

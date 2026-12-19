@@ -21,6 +21,16 @@ var SIGNIN_EMAILS_PER_HOUR_TOTAL = 20; // all addresses together (protects the 1
 var JOIN_REQUESTS_PER_DAY = 10;    // overall
 var MAX_PHOTO_BYTES = 1500 * 1024;
 
+/* Phase 3: contributions. Members are approved people; the limits only stop accidents and stolen sessions. */
+var PHOTOS_PER_USER_PER_DAY = 40;
+var COMMENTS_PER_USER_PER_HOUR = 40;
+var PLACES_PER_USER_PER_DAY = 30;
+var MAX_PHOTOS_PER_COMMENT = 4;
+var MAX_SAVED = 1000;
+var DUPLICATE_RADIUS_M = 150;
+var RATING_DETAILS = { place: ['food', 'value', 'service', 'ambience'] };
+var DIETS = ['vegan', 'vegetarian', 'gluten_free', 'lactose_free', 'halal'];
+
 /**
  * Tables = sheet tabs. Rows are mapped by header name, so columns may be reordered in the sheet.
  * Columns listed here are created by setup(); missing ones are appended to existing tabs.
@@ -33,7 +43,7 @@ var COMMON_COLS = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deleted'
 var SCHEMA = {
   Places: {
     sync: true,
-    cols: ['id', 'rev', 'name', 'cuisines', 'cuisineDetail', 'address', 'postcode', 'city', 'lat', 'lng',
+    cols: ['id', 'rev', 'name', 'cuisines', 'cuisineDetail', 'address', 'postcode', 'city', 'country', 'lat', 'lng',
       'osmId', 'website', 'phone', 'tags', 'note', 'priceLevel', 'priceSource', 'priceUpdatedAt',
       'dietEstimate', 'currentMenuId'].concat(COMMON_COLS),
     json: ['cuisines', 'tags', 'note', 'dietEstimate']
@@ -42,8 +52,8 @@ var SCHEMA = {
     sync: true,
     publicCols: ['id', 'rev', 'name', 'avatarPhotoId', 'role', 'deleted'],
     cols: ['id', 'rev', 'email', 'name', 'avatarPhotoId', 'lang', 'role', 'status', 'requestNote',
-      'notify', 'approvedAt', 'lastSeenAt'].concat(COMMON_COLS),
-    json: ['notify']
+      'notify', 'saved', 'approvedAt', 'lastSeenAt'].concat(COMMON_COLS),
+    json: ['notify', 'saved']
   },
   AuthTokens: {
     sync: false,
@@ -96,11 +106,6 @@ var SCHEMA = {
     sync: true,
     cols: ['id', 'rev', 'targetType', 'targetId', 'parentId', 'kind', 'text', 'data'].concat(COMMON_COLS),
     json: ['data']
-  },
-  Saves: {
-    sync: false,
-    cols: ['id', 'rev', 'userId', 'targetType', 'targetId'].concat(COMMON_COLS),
-    json: []
   },
   Notifications: {
     sync: false,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { here, lens, placeInfoById, selectedId } from '../data/store';
+import { filters, here, lens, placeInfoById, selectedId } from '../data/store';
 import { DIET_LABELS } from '../domain/labels';
 import { formatNumber, label, t } from '../i18n';
 import { DIETS, type Diet } from '../types';
@@ -8,6 +8,7 @@ import { locateMe, visibleInfos } from './explore';
 import { Icon } from './icons';
 import type { MapController, MapPoint } from './map/leafletMap';
 import { PlaceCard } from './PlaceCard';
+import { AddButton } from './PlaceList';
 import { go, hrefPlace, isDesktop, route } from './router';
 
 /** The map module (Leaflet) is loaded on demand, so the list and detail pages start faster. */
@@ -48,6 +49,18 @@ export function MapView() {
     }
     ctrl.current.setPoints(points);
   }, [ready, infos, currentLens]);
+
+  // Choosing a city (or another set of cities) shows all its places.
+  const cities = filters.value.cities.join(',');
+  const firstCities = useRef(cities);
+  useEffect(() => {
+    if (!ready || !ctrl.current || cities === firstCities.current) return;
+    firstCities.current = cities;
+    if (!cities) return;
+    ctrl.current.fit(
+      infos.filter((i) => typeof i.place.lat === 'number' && typeof i.place.lng === 'number').map((i) => ({ lat: i.place.lat!, lng: i.place.lng! })),
+    );
+  }, [ready, cities]);
 
   const sel = selectedId.value;
   useEffect(() => {
@@ -98,6 +111,7 @@ export function MapView() {
         >
           <Icon name="locate" />
         </button>
+        <AddButton floating />
       </div>
       {locError && (
         <p class="notice notice-floating" role="status">

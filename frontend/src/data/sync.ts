@@ -2,7 +2,7 @@ import { BASE_URL, RESYNC_AFTER_MS } from '../config';
 import type { SyncData } from '../types';
 import { ApiError, apiConfigured, callApi } from './api';
 import { loadReplica, saveReplica } from './local';
-import { applySync, mergeRows } from './replica';
+import { applySync, mergeRows, stripPending } from './replica';
 import { endSession, loadSession, sessionToken, updateMe } from './session';
 import { dataReady, lastSyncAt, replica, syncError, syncState } from './store';
 import type { Row } from '../types';
@@ -64,7 +64,7 @@ async function loadSnapshot(): Promise<boolean> {
 export async function startSync(): Promise<void> {
   const [local] = await Promise.all([loadReplica(), loadSession()]);
   if (local && local.tables) {
-    replica.value = local;
+    replica.value = stripPending(local);
     dataReady.value = true;
   }
   const pending = syncNow();

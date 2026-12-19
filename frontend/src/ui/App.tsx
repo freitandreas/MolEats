@@ -12,7 +12,9 @@ import { PlaceDetail } from './PlaceDetail';
 import { PlaceList } from './PlaceList';
 import { go, route } from './router';
 import { Avatar } from './account/Avatar';
-import { WithAccountPages } from './account/lazy';
+import { accountPages } from './account/lazy';
+import { contrib } from './contrib/lazy';
+import { ratingTarget } from './place/state';
 import { notice, showNotice } from './notice';
 
 export function App() {
@@ -92,7 +94,8 @@ export function App() {
 
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} />
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
-      {signInRequest.value && <WithAccountPages quiet render={(p) => <p.SignInSheet />} />}
+      {signInRequest.value && <accountPages.With quiet render={(p) => <p.SignInSheet />} />}
+      {ratingTarget.value && <contrib.With quiet render={(c) => <c.RatingSheet />} />}
     </div>
   );
 }
@@ -102,14 +105,18 @@ function Panel() {
   switch (r.name) {
     case 'place':
       return <PlaceDetail id={r.id} />;
+    case 'add':
+      return <contrib.With render={(c) => <c.PlaceEditorPage />} />;
+    case 'edit':
+      return <contrib.With render={(c) => <c.PlaceEditorPage id={r.id} />} />;
     case 'me':
-      return <WithAccountPages render={(p) => <p.ProfilePage />} />;
+      return <accountPages.With render={(p) => <p.ProfilePage />} />;
     case 'admin':
-      return <WithAccountPages render={(p) => <p.AdminPage />} />;
+      return <accountPages.With render={(p) => <p.AdminPage />} />;
     case 'signin':
-      return <WithAccountPages render={(p) => <p.SignInLinkPage token={r.token} />} />;
+      return <accountPages.With render={(p) => <p.SignInLinkPage token={r.token} />} />;
     case 'review':
-      return <WithAccountPages render={(p) => <p.ReviewPage token={r.token} />} />;
+      return <accountPages.With render={(p) => <p.ReviewPage token={r.token} />} />;
     default:
       return <PlaceList />;
   }
