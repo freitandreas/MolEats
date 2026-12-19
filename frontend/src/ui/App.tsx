@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { me, requireSignIn, sessionEnded, signInRequest } from '../data/session';
 import { filters, search, syncError, syncState } from '../data/store';
 import { activeFilterCount } from '../domain/filters';
 import { t } from '../i18n';
@@ -10,12 +11,23 @@ import { MoreSheet } from './MoreSheet';
 import { PlaceDetail } from './PlaceDetail';
 import { PlaceList } from './PlaceList';
 import { go, route } from './router';
+import { Avatar } from './account/Avatar';
+import { WithAccountPages } from './account/lazy';
+import { notice, showNotice } from './notice';
 
 export function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const r = route.value;
   const nFilters = activeFilterCount(filters.value);
+  const browsing = r.name === 'map' || r.name === 'list';
+
+  useEffect(() => {
+    if (sessionEnded.value) {
+      showNotice(t('signin.ended'), 'error', 8000);
+      sessionEnded.value = false;
+    }
+  }, [sessionEnded.value]);
 
   return (
     <div class="app">
@@ -31,7 +43,7 @@ export function App() {
             value={search.value}
             onInput={(e) => {
               search.value = e.currentTarget.value;
-              if (route.value.name === 'place') go('#/list');
+              if (route.value.name !== 'map' && route.value.name !== 'list') go('#/list');
             }}
             placeholder={t('search.placeholder')}
             aria-label={t('search.placeholder')}
@@ -46,16 +58,17 @@ export function App() {
         <button type="button" class="icon-btn" onClick={() => setMoreOpen(true)} aria-label={t('more.open')}>
           <Icon name="more" />
         </button>
+        <AccountButton />
       </header>
 
       <main class={`main view-${r.name}`}>
-        <section class="panel" aria-label={r.name === 'place' ? undefined : t('view.list')}>
-          {r.name === 'place' ? <PlaceDetail id={r.id} /> : <PlaceList />}
+        <section class="panel" aria-label={browsing ? t('view.list') : undefined}>
+          <Panel />
         </section>
         <MapView />
       </main>
 
-      {r.name !== 'place' && (
+      {browsing && (
         <nav class="viewswitch" aria-label="View">
           <a href="#/" class={r.name === 'map' ? 'active' : ''} aria-current={r.name === 'map' ? 'page' : undefined}>
             <Icon name="map" size={18} /> {t('view.map')}
@@ -67,6 +80,7 @@ export function App() {
       )}
 
       <SyncToast />
+      <NoticeToast />
       {needRefresh.value && (
         <div class="banner" role="status">
           <span>{t('update.available')}</span>
@@ -78,6 +92,51 @@ export function App() {
 
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} />
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
+      {signInRequest.value && <WithAccountPages quiet render={(p) => <p.SignInSheet />} />}
+    </div>
+  );
+}
+
+function Panel() {
+  const r = route.value;
+  switch (r.name) {
+    case 'place':
+      return <PlaceDetail id={r.id} />;
+    case 'me':
+      return <WithAccountPages render={(p) => <p.ProfilePage />} />;
+    case 'admin':
+      return <WithAccountPages render={(p) => <p.AdminPage />} />;
+    case 'signin':
+      return <WithAccountPages render={(p) => <p.SignInLinkPage token={r.token} />} />;
+    case 'review':
+      return <WithAccountPages render={(p) => <p.ReviewPage token={r.token} />} />;
+    default:
+      return <PlaceList />;
+  }
+}
+
+function AccountButton() {
+  const m = me.value;
+  if (!m) {
+    return (
+      <button type="button" class="icon-btn" onClick={() => requireSignIn()} aria-label={t('account.signIn')} title={t('account.signIn')}>
+        <Icon name="user" />
+      </button>
+    );
+  }
+  return (
+    <a class="icon-btn account-btn" href="#/me" aria-label={t('account.open')} title={m.name}>
+      <Avatar userId={m.id} name={m.name} photoId={m.avatarPhotoId} size={30} />
+    </a>
+  );
+}
+
+function NoticeToast() {
+  const n = notice.value;
+  if (!n) return null;
+  return (
+    <div class={`notice-toast notice-${n.kind}`} role={n.kind === 'error' ? 'alert' : 'status'} key={n.id}>
+      {n.text}
     </div>
   );
 }

@@ -1,12 +1,14 @@
 /** MolEats backend – small helpers. */
 
-function ApiError_(code, message) {
+function ApiError_(code, message, data) {
   this.code = code;
   this.message = message || code;
+  this.data = data;
 }
 
-function apiError_(code, message) {
-  return new ApiError_(code, message);
+/** An error the client may show; code is the stable key the app translates, data optional details. */
+function apiError_(code, message, data) {
+  return new ApiError_(code, message, data);
 }
 
 function nowIso_() {
@@ -63,4 +65,51 @@ function colLetter_(n) {
     n = Math.floor((n - 1) / 26);
   }
   return s;
+}
+
+/* ---------- input validation (every value from the client is untrusted) ---------- */
+
+/** Trimmed text without control characters; single-line unless opts.multiline. Throws invalid_input. */
+function cleanText_(value, field, opts) {
+  opts = opts || {};
+  var s = typeof value === 'string' ? value : '';
+  s = opts.multiline
+    ? s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ').replace(/\n{3,}/g, '\n\n')
+    : s.replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ');
+  s = s.trim();
+  var min = opts.min || 0;
+  var max = opts.max || 1000;
+  if (s.length < min || s.length > max) {
+    throw apiError_('invalid_input', field + ' must have ' + min + '–' + max + ' characters.');
+  }
+  return s;
+}
+
+function cleanEmail_(value) {
+  var e = String(value || '').trim().toLowerCase();
+  if (e.length > 254 || !/^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[a-z]{2,}$/.test(e)) {
+    throw apiError_('invalid_email', 'Please enter a valid email address.');
+  }
+  return e;
+}
+
+function cleanLang_(value) {
+  return value === 'de' ? 'de' : 'en';
+}
+
+function escapeHtml_(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** 6-digit code from 48 random bits of a v4 UUID (the first 12 hex digits are random). */
+function sixDigitCode_() {
+  var n = parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16);
+  return ('000000' + (n % 1000000)).slice(-6);
+}
+
+function isExpired_(iso) {
+  var t = Date.parse(iso);
+  return !t || t < Date.now();
 }

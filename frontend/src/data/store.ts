@@ -1,7 +1,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import { buildPlaceInfos } from '../domain/places';
 import { emptyFilters, type Filters, type SortMode } from '../domain/filters';
-import type { Diet, Dish, Menu, Place, Rating, Row, User } from '../types';
+import type { Diet, Dish, Menu, Photo, Place, Rating, Row, User } from '../types';
 import { emptyReplica, type Replica } from './replica';
 
 /* ---------- data ---------- */
@@ -21,6 +21,10 @@ export const users = table<User>('Users');
 export const menus = table<Menu>('Menus');
 export const dishes = table<Dish>('Dishes');
 export const ratings = table<Rating>('Ratings');
+export const photos = table<Photo>('Photos');
+
+export const userById = computed(() => new Map(users.value.map((u) => [u.id, u])));
+export const photoById = computed(() => new Map(photos.value.map((p) => [p.id, p])));
 
 export const placeInfos = computed(() =>
   buildPlaceInfos({ places: places.value, menus: menus.value, dishes: dishes.value, ratings: ratings.value }),

@@ -6,10 +6,23 @@
  * Response: {ok: true, v, data, serverTime, ms} | {ok: false, v, error: {code, message}}
  */
 
+/** Every action the API accepts. Each checks its own permissions (requireUser_ / requireAdmin_). */
 function actions_() {
   return {
     ping: { fn: function () { return { pong: true }; } },
-    sync: { fn: actionSync_ }
+    sync: { fn: actionSync_ },
+    'auth.request': { fn: actionAuthRequest_ },
+    'auth.join': { fn: actionAuthJoin_ },
+    'auth.verifyLink': { fn: actionAuthVerifyLink_ },
+    'auth.verifyCode': { fn: actionAuthVerifyCode_ },
+    'auth.signOut': { fn: actionAuthSignOut_ },
+    'auth.signOutAll': { fn: actionAuthSignOutAll_ },
+    'review.info': { fn: actionReviewInfo_ },
+    'review.decide': { fn: actionReviewDecide_ },
+    'admin.users': { fn: actionAdminUsers_ },
+    'admin.setStatus': { fn: actionAdminSetStatus_ },
+    'profile.update': { fn: actionProfileUpdate_ },
+    'profile.avatar': { fn: actionProfileAvatar_ }
   };
 }
 
@@ -35,18 +48,20 @@ function doPost(e) {
     return jsonOut_(errorBody_('unknown_action', 'Unknown action.'));
   }
   var args = req.args && typeof req.args === 'object' && !Array.isArray(req.args) ? req.args : {};
-  var ctx = { token: typeof req.token === 'string' ? req.token.slice(0, 200) : '' };
+  var ctx = { token: typeof req.token === 'string' && req.token.length <= 200 ? req.token : '' };
 
   try {
     var data = actions[req.action].fn(args, ctx);
     return jsonOut_({ ok: true, v: API_VERSION, data: data, serverTime: nowIso_(), ms: Date.now() - started });
   } catch (err) {
-    if (err instanceof ApiError_) return jsonOut_(errorBody_(err.code, err.message));
+    if (err instanceof ApiError_) return jsonOut_(errorBody_(err.code, err.message, err.data));
     console.error('Action ' + req.action + ' failed: ' + (err && err.stack ? err.stack : err));
     return jsonOut_(errorBody_('server_error', 'Something went wrong on the server.'));
   }
 }
 
-function errorBody_(code, message) {
-  return { ok: false, v: API_VERSION, error: { code: code, message: message } };
+function errorBody_(code, message, data) {
+  var error = { code: code, message: message };
+  if (data) error.data = data;
+  return { ok: false, v: API_VERSION, error: error };
 }

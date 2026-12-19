@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applySync, emptyReplica } from './data/replica';
+import { applySync, emptyReplica, mergeRows } from './data/replica';
+import { initials, photoUrl } from './domain/photos';
+import { parseHash } from './ui/routes';
 import { emptyFilters, matchesFilters, matchesSearch, sortInfos } from './domain/filters';
 import { districtOf } from './domain/labels';
 import { buildPlaceInfos } from './domain/places';
@@ -131,5 +133,44 @@ describe('districts', () => {
     expect(districtOf(1230)).toBe(23);
     expect(districtOf('1240')).toBeNull();
     expect(districtOf('4020')).toBeNull();
+  });
+});
+
+describe('routes', () => {
+  const tok = `s${'a'.repeat(15)}.${'0123456789abcdef'.repeat(4)}.${'Ab_-'.repeat(5)}xy`;
+  it('parses pages and email links', () => {
+    expect(parseHash('#/me')).toEqual({ name: 'me' });
+    expect(parseHash('#/admin')).toEqual({ name: 'admin' });
+    expect(parseHash(`#/signin/${tok}`)).toEqual({ name: 'signin', token: tok });
+    expect(parseHash(`#/review/${tok}`)).toEqual({ name: 'review', token: tok });
+  });
+  it('never passes malformed tokens on', () => {
+    expect(parseHash('#/signin/<script>')).toEqual({ name: 'signin', token: '' });
+    expect(parseHash(`#/signin/${tok}x`)).toEqual({ name: 'signin', token: '' });
+    expect(parseHash('#/signin')).toEqual({ name: 'signin', token: '' });
+    expect(parseHash('#/place/..%2F')).toEqual({ name: 'map' });
+  });
+});
+
+describe('mergeRows', () => {
+  it('upserts returned rows and removes tombstones without touching the revision', () => {
+    const base = applySync(emptyReplica(), { rev: 3, epoch: 'e', reset: true, tables: { Photos: [{ id: 'a' }, { id: 'b' }] } });
+    const next = mergeRows(base, 'Photos', [{ id: 'a', deleted: true }, { id: 'c', rev: 4 }]);
+    expect(next.rev).toBe(3);
+    expect(next.tables.Photos.map((r) => r.id).sort()).toEqual(['b', 'c']);
+    expect(mergeRows(base, 'Photos', [])).toBe(base);
+  });
+});
+
+describe('photos', () => {
+  it('builds Drive image URLs only for plausible ids', () => {
+    expect(photoUrl({ id: 'p', targetType: 'user', driveFileId: '1AbC_def-GHIjkl' }, 64)).toBe('https://lh3.googleusercontent.com/d/1AbC_def-GHIjkl=s64');
+    expect(photoUrl({ id: 'p', targetType: 'user', driveFileId: 'x/../y?z' }, 64)).toBeNull();
+    expect(photoUrl(undefined, 64)).toBeNull();
+  });
+  it('makes initials', () => {
+    expect(initials('Ann Marie Berg')).toBe('AB');
+    expect(initials('  zoë ')).toBe('Z');
+    expect(initials('')).toBe('?');
   });
 });

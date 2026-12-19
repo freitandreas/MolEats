@@ -35,3 +35,17 @@ export function applySync(current: Replica, res: SyncData): Replica {
   }
   return { rev: res.rev, epoch: res.epoch, tables };
 }
+
+/**
+ * Puts rows the server just returned for a write into the replica right away (the next sync
+ * brings them again, which is harmless). Tombstones remove rows.
+ */
+export function mergeRows(current: Replica, table: string, rows: Row[]): Replica {
+  if (!rows.length) return current;
+  const byId = new Map<string, Row>((current.tables[table] ?? []).map((r) => [r.id, r]));
+  for (const row of rows) {
+    if (row.deleted) byId.delete(row.id);
+    else byId.set(row.id, { ...byId.get(row.id), ...row });
+  }
+  return { ...current, tables: { ...current.tables, [table]: [...byId.values()] } };
+}

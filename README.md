@@ -16,7 +16,8 @@ Restaurant and recipe recommendations shared within a group: a map with filters 
    | `ADMIN_EMAIL` | the admin's email address |
    | `APP_URL` | `https://<github-user>.github.io/MolEats/` |
 
-2. **Run `setup()`** once in the Apps Script editor and allow the requested access. It creates the sheet tabs, the admin user, the starting restaurants and the sheet triggers, and generates `TOKEN_PEPPER`. Running it again only adds what's missing.
+2. **Run `setup()`** once in the Apps Script editor and allow the requested access. It creates the sheet tabs, the admin user, the starting restaurants, the photo folder in Drive (`PHOTO_FOLDER_ID`), the sheet triggers and a daily cleanup of expired sign-in tokens, and generates `TOKEN_PEPPER`. Running it again only adds what's missing.
+   - When an update needs new permissions (Phase 2: sending email, creating Drive files), run `setup()` again *before* updating the deployment. Until the new access is approved, the web app can't run.
 3. **Web app access:** Deploy → Manage deployments → the web app must run as *Me* with access *Anyone*.
 4. **GitHub Pages:** repo Settings → Pages → Source: *GitHub Actions*.
 
@@ -37,6 +38,8 @@ cd backend
 clasp push --force                       # upload code
 clasp update-deployment <deploymentId>   # publish it at the same web app URL
 ```
+
+The admin signs in like everyone else (with the `ADMIN_EMAIL` address). Join requests arrive by email with a review link; the members page in the app (profile → Manage members) lists requests and members too.
 
 Starting data: `data/seed/places.json` → `node tools/geocode-seed.mjs` (adds coordinates) → `node tools/build-seed.mjs` (writes `backend/SeedData.js` and the fallback `frontend/public/snapshot.json`).
 

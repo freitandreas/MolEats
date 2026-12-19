@@ -1,20 +1,29 @@
 import { lastSyncAt, syncState } from '../data/store';
 import { syncNow } from '../data/sync';
+import { me } from '../data/session';
 import { formatRelative, lang, t } from '../i18n';
 import { installPrompt, isIos, isStandalone } from '../pwa';
 import type { Lang } from '../types';
 import { Sheet } from './common';
+import { setLanguage } from './account/language';
 import { Icon } from './icons';
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const synced = lastSyncAt.value;
   return (
     <Sheet open={open} onClose={onClose} title="MolEats">
+      {me.value && (
+        <section class="more-section">
+          <a class="more-account" href="#/me" onClick={onClose}>
+            <Icon name="user" size={18} /> {t('profile.title')} · {me.value.name}
+          </a>
+        </section>
+      )}
       <section class="more-section">
         <h3>{t('more.language')}</h3>
         <div class="segmented" role="group" aria-label={t('more.language')}>
           {(['de', 'en'] as Lang[]).map((l) => (
-            <button type="button" key={l} class={lang.value === l ? 'active' : ''} aria-pressed={lang.value === l} onClick={() => (lang.value = l)}>
+            <button type="button" key={l} class={lang.value === l ? 'active' : ''} aria-pressed={lang.value === l} onClick={() => setLanguage(l)}>
               {l === 'de' ? 'Deutsch' : 'English'}
             </button>
           ))}

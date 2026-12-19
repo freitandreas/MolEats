@@ -24,7 +24,9 @@ Visitors see every contribution button. Tapping one opens sign-in. Anything alre
 1. The visitor taps a contribution button and enters an email address.
 2. Unknown address: the app asks for a display name and a short note ("who are you?"). The admin gets an email with name, address, note and a **Review request** link.
 3. The link opens a page in the app with **Approve** and **Reject** buttons; the one-time token in the link authorizes the decision. It is a page rather than a direct approve link, so email security scanners that open links cannot approve anyone.
-4. On approval the new member gets a welcome email with a sign-in link and code. Rejected requests get no email.
+4. On approval the new member gets a welcome email with a sign-in link and code (valid 24 hours). Rejected requests get no email.
+5. The review link is valid for 7 days. The admin can also decide on the members page in the app at any time.
+6. Pending requests are private: they never appear in the public data, and creating one doesn't make devices sync.
 
 ### Signing in
 
@@ -118,10 +120,11 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Only public columns leave the server. Email addresses never do.
 - **Formula injection:** all writes go through the Sheets API as raw values. A comment like `=IMPORTXML(...)` is stored as text and never runs as a formula in the admin's sheet, where it could leak data.
 - **Sign-in tokens:**
-  - Tokens are random (about 240 bits) and stored only as an HMAC with the secret pepper.
-  - The sign-in link carries its token after `#`, so it never reaches a server log. The app removes it from the address bar after use.
-  - Tokens work once and expire after 15 minutes.
-  - Codes allow 5 attempts, and requests are rate-limited.
+  - Every token (sign-in link, welcome link, review link, session) has the form `<id>.<secret>.<MAC>`. The secret is random (about 240 bits). The sheet stores only an HMAC of it with the secret pepper. The MAC lets the server reject forged tokens without reading the sheet, so random-token spam can't use up the Sheets quota.
+  - The sign-in link carries its token after `#`, so it never reaches a server log. The app removes it from the address bar and the history as soon as the page opens, keeps it only in memory, and replaces the history entry after signing in.
+  - Sign-in tokens work once and expire after 15 minutes.
+  - Codes allow 5 wrong guesses per email; after that only the link in the email works. Sign-in emails are limited to 3 per address and 20 overall per hour, join requests to 10 per day.
+  - Sessions are checked from a 10-minute cache. Signing out, signing out everywhere and blocking remove the cache entries at once.
 - **Server checks:**
   - Every write checks the session, the member's status and ownership on the server. The server never trusts an author or user id sent by the device.
   - Input is validated strictly: types, lengths, allowed values, size limits. Links must start with `https://` or `http://`.
@@ -130,7 +133,7 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - A Content Security Policy allows scripts only from the app itself and network connections only to the services listed above.
   - All libraries are bundled; there are no third-party scripts.
   - API calls send no cookies (`credentials: 'omit'`). The token is in the request body, so cross-site request forgery doesn't apply.
-- **Photos:** re-encoded on the device, which removes EXIF data such as GPS location. The server checks type and size.
+- **Photos:** re-encoded on the device, which removes EXIF data such as GPS location. The server accepts only JPEG (checks the file structure and reads the real dimensions) up to 1.5 MB and 4096 px.
 - **Email abuse:**
   - Join requests only email the admin. Sign-in emails go only to approved members.
   - Both are rate-limited, so the app can't be used to spam people.
@@ -139,8 +142,9 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
 - **Known limits:**
   - GitHub Pages can't send security headers. The CSP is set in the page instead, and the app refuses to run inside a frame.
   - Anyone can call the public API. Caching and rate limits keep that cheap, but a deliberate attacker could use up Apps Script quotas. That's acceptable for a small group app.
-- **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup` and the two sheet triggers.
-- **Transport:** plain `fetch` to the web app is the plan. It will be tested in Phase 1, and if some browser fails, the iframe bridge from Notfallplan can be added as a fallback behind the same API.
+  - The sign-in form says whether an address has an account, because it has to offer the join request. This reveals membership of an address to someone who already knows it; acceptable for this app.
+- **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup`, the two sheet triggers and the daily `cleanupAuthTokens`.
+- **Transport:** plain `fetch` to the web app (text/plain body, no cookies) works in Chromium and Firefox, tested in Phase 1. The iframe bridge from Notfallplan is not needed.
 
 ## 4. Shared building blocks
 
@@ -178,6 +182,8 @@ Restaurants, dishes and recipes use the same parts.
 
 - Members can upload from the camera or gallery to restaurants, dishes, recipes, comments and their profile.
 - Dish photos are shared across restaurants and recipes through the dish concept (section 6).
+- **Storage:** files go into a Drive folder the script created. The script only has the `drive.file` permission, so it can reach nothing else in the admin's Drive. Each file is readable by anyone with its id; the folder itself is not shared. The app shows pictures through `lh3.googleusercontent.com/d/<id>=s<size>`, which scales them on Google's side.
+- Profile pictures are cropped square and scaled to 512 px on the device. Replacing or removing one moves the old file to the Drive trash.
 
 ### Save for later
 
@@ -429,10 +435,11 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 ## 14. Backend API
 
 - **Requests:** one endpoint, `POST {action, args, token, clientVersion}`.
-- **Responses:** `{ok, data | error: {code, message}, serverTime}`.
+- **Responses:** `{ok, data | error: {code, message, data?}, serverTime}`. The app translates error codes; `data` carries details such as the attempts left for a code.
+- **Sync with a session token** also returns `me` (the own account) or `session: 'invalid'`, so devices notice a blocked account or a sign-out elsewhere.
 - **Actions:**
   - **Reading:** `sync(since)`, `getPlace`, `getRecipe`, `getConcept`
-  - **Accounts:** `auth.request`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`
+  - **Accounts:** `auth.request`, `auth.join`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`, `profile.avatar`, `review.info`, `review.decide` (review-link token instead of a session), `admin.users`, `admin.setStatus`
   - **Writing:** `place.create/update`, `menu.import`, `dish.update`, `recipe.create/update/createVariation`, `rating.upsert`, `comment.create/update/delete`, `photo.upload/delete`, `save.set`, `notifications.markRead`, `admin.*`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**

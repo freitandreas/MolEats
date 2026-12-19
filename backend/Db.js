@@ -68,7 +68,7 @@ function objectToRow_(table, header, obj) {
 
 /** What leaves the server: deleted rows shrink to a tombstone, private columns are dropped. */
 function publicRow_(table, obj) {
-  if (obj.deleted) return { id: obj.id, rev: obj.rev, deleted: true };
+  if (obj.deleted || (table === 'Users' && isUserHidden_(obj))) return { id: obj.id, rev: obj.rev, deleted: true };
   var cols = SCHEMA[table].publicCols;
   if (!cols) return obj;
   var out = {};
@@ -132,6 +132,7 @@ function transact_(fn) {
     props.setProperty('REV', String(rev));
     if (written) patchSnapshot_(prevRev, rev, written);
     else clearCachedSnapshot_();
+    if (!written || written.Users) clearUsersCache_();
     return { rev: rev, written: written };
   });
 }

@@ -4,12 +4,22 @@
  * SECURITY: this script must never serve HtmlService pages. Any HtmlService page would let
  * every visitor call every public (non-underscore) function via google.script.run with the
  * admin's rights. All server functions that are not entry points end with "_".
- * Public entry points: doGet, doPost, setup, onSheetEdit, onSheetChange.
+ * Public entry points: doGet, doPost, setup, onSheetEdit, onSheetChange, cleanupAuthTokens.
  */
 
 var API_VERSION = 1;
-var MAX_BODY_CHARS = 200 * 1024;
+var MAX_BODY_CHARS = 2 * 1024 * 1024; // photo uploads; other actions validate their own field sizes
 var CACHE_TTL_S = 21600; // CacheService maximum (6 h)
+
+var SIGNIN_TTL_MIN = 15;           // sign-in link + code from the sign-in email
+var WELCOME_TTL_H = 24;            // sign-in link + code in the welcome email after approval
+var APPROVAL_TTL_D = 7;            // admin's review link
+var SESSION_TTL_D = 90;            // extended on use (at most once a day)
+var CODE_MAX_ATTEMPTS = 5;
+var SIGNIN_EMAILS_PER_HOUR = 3;    // per address
+var SIGNIN_EMAILS_PER_HOUR_TOTAL = 20; // all addresses together (protects the 100 emails/day quota)
+var JOIN_REQUESTS_PER_DAY = 10;    // overall
+var MAX_PHOTO_BYTES = 1500 * 1024;
 
 /**
  * Tables = sheet tabs. Rows are mapped by header name, so columns may be reordered in the sheet.

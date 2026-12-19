@@ -2,8 +2,11 @@ import { BASE_URL, RESYNC_AFTER_MS } from '../config';
 import type { SyncData } from '../types';
 import { ApiError, apiConfigured, callApi } from './api';
 import { loadReplica, saveReplica } from './local';
-import { applySync } from './replica';
+import { applySync, mergeRows } from './replica';
+import { endSession, loadSession, sessionToken, updateMe } from './session';
 import { dataReady, lastSyncAt, replica, syncError, syncState } from './store';
+import type { Row } from '../types';
+import { errorText } from '../errors';
 
 let inFlight: Promise<void> | null = null;
 
@@ -14,7 +17,10 @@ export function syncNow(): Promise<void> {
     syncState.value = 'syncing';
     try {
       const { rev, epoch } = replica.value;
+      const sentToken = sessionToken();
       const res = await callApi<SyncData>('sync', { since: rev, epoch });
+      if (res.me) updateMe(res.me);
+      else if (res.session === 'invalid' && sentToken) endSession(sentToken);
       const next = applySync(replica.value, res);
       if (next !== replica.value) {
         replica.value = next;
@@ -26,7 +32,7 @@ export function syncNow(): Promise<void> {
     } catch (e) {
       const err = e as ApiError;
       syncState.value = navigator.onLine ? 'error' : 'offline';
-      syncError.value = err.message;
+      syncError.value = errorText(err);
     } finally {
       dataReady.value = true;
       inFlight = null;
@@ -56,7 +62,7 @@ async function loadSnapshot(): Promise<boolean> {
  * Called before the first render so the request is already on its way.
  */
 export async function startSync(): Promise<void> {
-  const local = await loadReplica();
+  const [local] = await Promise.all([loadReplica(), loadSession()]);
   if (local && local.tables) {
     replica.value = local;
     dataReady.value = true;
@@ -72,4 +78,12 @@ export async function startSync(): Promise<void> {
     if (document.visibilityState === 'visible' && Date.now() - (lastSyncAt.value ?? 0) > RESYNC_AFTER_MS) void syncNow();
   });
   window.addEventListener('online', () => void syncNow());
+}
+
+/** Rows a write just returned go into the replica at once, so the change shows without waiting for a sync. */
+export function applyWritten(table: string, rows: Row[]) {
+  const next = mergeRows(replica.value, table, rows);
+  if (next === replica.value) return;
+  replica.value = next;
+  void saveReplica(next);
 }

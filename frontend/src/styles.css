@@ -65,7 +65,8 @@ body {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -846,6 +847,269 @@ a {
   color: var(--bg);
   font-size: 14px;
 }
+/* ---------- notices ---------- */
+.notice-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 70;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  box-shadow: var(--shadow);
+  animation: rise 0.2s ease-out;
+}
+.notice-error {
+  background: var(--s1);
+  color: #fff;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (min-width: 900px) {
+  .notice-toast {
+    bottom: 24px;
+  }
+}
+
+/* ---------- accounts ---------- */
+.avatar {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--field);
+}
+.avatar-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.account-btn {
+  padding: 0;
+}
+.page h1 {
+  margin: 4px 0 12px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.page-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 64px;
+  text-align: center;
+}
+.spinner-lg {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
+.small {
+  font-size: 13px;
+}
+.form {
+  display: grid;
+  gap: 14px;
+  padding: 6px 0 4px;
+}
+.form p {
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field > span {
+  font-weight: 600;
+  font-size: 14px;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field);
+  font-size: 16px; /* 16px keeps iOS from zooming in */
+}
+.field textarea {
+  resize: vertical;
+}
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+.field-static {
+  margin: 0;
+  padding: 2px 0;
+  word-break: break-all;
+}
+.code-input {
+  font-size: 24px !important;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.form-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--s1) 12%, var(--surface));
+  color: color-mix(in srgb, var(--s1) 85%, var(--text));
+  font-size: 14px;
+}
+.form-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.link-btn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-btn:disabled {
+  opacity: 0.5;
+}
+.btn-block {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 15px;
+}
+.btn:disabled,
+.btn.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn .spinner {
+  border-color: currentColor;
+  border-top-color: transparent;
+}
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.avatar-edit {
+  position: relative;
+  display: inline-flex;
+}
+.avatar-edit.is-busy .avatar {
+  opacity: 0.5;
+}
+.avatar-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.more-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.user-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.user-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.user-main {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.user-main strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.user-email {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.user-note {
+  display: block;
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  font-size: 14px;
+  white-space: pre-wrap;
+  quotes: none;
+}
+.user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 559px) {
+  .user-row {
+    flex-wrap: wrap;
+  }
+  .user-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-left: 52px;
+  }
+}
+.review-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+}
+.review-facts dt {
+  color: var(--muted);
+}
+.review-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

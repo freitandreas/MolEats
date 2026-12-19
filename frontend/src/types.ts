@@ -44,6 +44,28 @@ export interface User extends Row {
   role?: string;
 }
 
+/** The signed-in user's own account (only ever sent to that user). */
+export interface Me {
+  id: string;
+  rev?: number;
+  email: string;
+  name: string;
+  role: 'admin' | 'member';
+  status: string;
+  lang: Lang;
+  avatarPhotoId: string;
+}
+
+export interface Photo extends Row {
+  targetType: 'user' | 'place' | 'dish' | 'recipe' | 'concept';
+  targetId?: string;
+  conceptKey?: string;
+  driveFileId: string;
+  width?: number;
+  height?: number;
+  caption?: LText;
+}
+
 export type Course = 'starter' | 'main' | 'side' | 'dessert' | 'drink';
 export type DietFlag = 'yes' | 'no' | 'on_request' | 'unknown';
 
@@ -93,4 +115,7 @@ export interface SyncData {
   upToDate?: boolean;
   reset?: boolean;
   tables?: Tables;
+  /** Only when the request carried a session token. */
+  me?: Me;
+  session?: 'invalid';
 }

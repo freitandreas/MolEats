@@ -1,7 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Replica } from './replica';
 
-/** IndexedDB key-value store for the replica (and later the outbox and session). */
+/** IndexedDB key-value store: the replica, the session (and later the outbox). */
 const DB_NAME = 'moleats';
 const STORE = 'kv';
 
@@ -28,5 +28,22 @@ export async function saveReplica(replica: Replica): Promise<void> {
     await (await db()).put(STORE, replica, 'replica');
   } catch {
     /* ignore: the app keeps working from memory */
+  }
+}
+
+export async function loadKey<T>(key: string): Promise<T | null> {
+  try {
+    return ((await (await db()).get(STORE, key)) as T | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveKey(key: string, value: unknown): Promise<void> {
+  try {
+    if (value === null) await (await db()).delete(STORE, key);
+    else await (await db()).put(STORE, value, key);
+  } catch {
+    /* ignore: memory only */
   }
 }

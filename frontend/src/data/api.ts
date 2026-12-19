@@ -4,14 +4,18 @@ export class ApiError extends Error {
   constructor(
     public code: string,
     message: string,
+    public data?: Record<string, unknown>,
   ) {
     super(message);
   }
 }
 
 let tokenProvider: () => string = () => '';
-export function setTokenProvider(fn: () => string) {
-  tokenProvider = fn;
+let onSessionRejected: (token: string) => void = () => {};
+/** The session module supplies the token and hears when the server no longer accepts it. */
+export function setSessionHooks(getToken: () => string, rejected: (token: string) => void) {
+  tokenProvider = getToken;
+  onSessionRejected = rejected;
 }
 
 export const apiConfigured = () => API_URL !== '';
@@ -24,6 +28,7 @@ export const apiConfigured = () => API_URL !== '';
  */
 export async function callApi<T>(action: string, args: object = {}, timeoutMs = API_TIMEOUT_MS): Promise<T> {
   if (!apiConfigured()) throw new ApiError('not_configured', 'No API configured.');
+  const token = tokenProvider();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
@@ -31,7 +36,7 @@ export async function callApi<T>(action: string, args: object = {}, timeoutMs = 
     res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, args, token: tokenProvider() }),
+      body: JSON.stringify({ action, args, token }),
       credentials: 'omit',
       redirect: 'follow',
       cache: 'no-store',
@@ -44,13 +49,17 @@ export async function callApi<T>(action: string, args: object = {}, timeoutMs = 
     clearTimeout(timer);
   }
   if (!res.ok) throw new ApiError(`http_${res.status}`, `Server error (${res.status}).`);
-  let body: { ok: boolean; data?: T; error?: { code: string; message: string } };
+  let body: { ok: boolean; data?: T; error?: { code: string; message: string; data?: Record<string, unknown> } };
   try {
     body = await res.json();
   } catch {
     // Apps Script returns an HTML page for problems like missing authorization.
     throw new ApiError('bad_response', 'The server sent an unexpected answer.');
   }
-  if (!body.ok) throw new ApiError(body.error?.code ?? 'unknown', body.error?.message ?? 'Request failed.');
+  if (!body.ok) {
+    const code = body.error?.code ?? 'unknown';
+    if (token && (code === 'unauthorized' || code === 'not_allowed')) onSessionRejected(token);
+    throw new ApiError(code, body.error?.message ?? 'Request failed.', body.error?.data);
+  }
   return body.data as T;
 }

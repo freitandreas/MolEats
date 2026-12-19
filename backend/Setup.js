@@ -14,10 +14,12 @@ function setup() {
   if (!props.getProperty('EPOCH')) props.setProperty('EPOCH', newEpoch_());
 
   ensureTabs_();
+  ensurePhotoFolder_();
   ensureAdminUser_();
   var seeded = importSeedPlaces_();
   installTriggers_();
   clearCachedSnapshot_();
+  clearUsersCache_();
   console.log('Setup done. Seed places added: ' + seeded + '. Revision: ' + getState_().rev);
 }
 
@@ -89,11 +91,12 @@ function importSeedPlaces_() {
 }
 
 function installTriggers_() {
-  var handlers = ['onSheetEdit', 'onSheetChange'];
+  var handlers = ['onSheetEdit', 'onSheetChange', 'cleanupAuthTokens'];
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (handlers.indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t);
   });
   var ss = SpreadsheetApp.openById(sheetId_());
   ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('onSheetChange').forSpreadsheet(ss).onChange().create();
+  ScriptApp.newTrigger('cleanupAuthTokens').timeBased().everyDays(1).atHour(4).create();
 }
