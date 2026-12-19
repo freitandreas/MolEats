@@ -192,6 +192,7 @@ export const de: Record<MessageKey, string> = {
   'error.not_found': 'Das gibt es nicht mehr.',
   'error.photo_invalid': 'Dieses Bild kann nicht verwendet werden. Bitte probier ein anderes.',
   'error.photo_too_large': 'Dieses Bild ist zu groß.',
+  'error.unknown_action': 'Der Server kann das noch nicht – vermutlich wird er gerade aktualisiert. Bitte versuch es später nochmal.',
   'error.not_configured': 'Die App ist mit keinem Server verbunden.',
   'frame.blocked': 'MolEats kann nicht in einer anderen Seite angezeigt werden.',
 };

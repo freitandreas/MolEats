@@ -190,6 +190,7 @@ export const en = {
   'error.not_found': 'This no longer exists.',
   'error.photo_invalid': 'This picture can’t be used. Please try another one.',
   'error.photo_too_large': 'This picture is too large.',
+  'error.unknown_action': 'The server doesn’t support this yet – it is probably being updated. Please try again later.',
   'error.not_configured': 'The app is not connected to a server.',
   'frame.blocked': 'MolEats cannot be shown inside another page.',
 } as const;
