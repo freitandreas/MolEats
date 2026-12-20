@@ -1,9 +1,14 @@
 import { useState } from 'preact/hooks';
-import { photoById } from '../../data/store';
+import { photoById, userById } from '../../data/store';
 import { hueFor, initials, photoUrl } from '../../domain/photos';
+import type { AvatarParts } from '../../types';
+import { AvatarArt, isAvatarParts } from './avatarArt';
 
-/** Profile picture, or initials on a colour derived from the user id. Decorative: the name is always shown or labelled nearby. */
-export function Avatar(props: { userId?: string; name?: string; photoId?: string; size?: number; src?: string }) {
+/**
+ * Profile picture: the uploaded photo, else the drawn avatar, else initials on a colour derived from the
+ * user id. Decorative: the name is always shown or labelled nearby.
+ */
+export function Avatar(props: { userId?: string; name?: string; photoId?: string; size?: number; src?: string; parts?: AvatarParts | null }) {
   const size = props.size ?? 32;
   const url = props.src ?? photoUrl(props.photoId ? photoById.value.get(props.photoId) : undefined, size * 2);
   const [failed, setFailed] = useState<string | null>(null);
@@ -22,6 +27,8 @@ export function Avatar(props: { userId?: string; name?: string; photoId?: string
       />
     );
   }
+  const parts = props.parts !== undefined ? props.parts : props.userId ? userById.value.get(props.userId)?.avatar : undefined;
+  if (isAvatarParts(parts)) return <AvatarArt parts={parts} size={size} class="avatar avatar-art" />;
   const hue = hueFor(props.userId || props.name || '');
   return (
     <span

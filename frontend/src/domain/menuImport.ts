@@ -113,7 +113,7 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.i
 /* ---------- finding JSON in chat text ---------- */
 
 /** Index after the bracket that closes the one at `start` (strings respected), or -1 if the text ends first. */
-function scanBalanced(s: string, start: number): number {
+export function scanBalanced(s: string, start: number): number {
   let depth = 0;
   let inStr = false;
   let esc = false;
@@ -136,7 +136,7 @@ function scanBalanced(s: string, start: number): number {
 }
 
 /** JSON.parse, then with repairs. `repaired` tells whether a repair was needed. */
-function tryParse(text: string): { value: unknown; repaired: boolean } | null {
+export function tryParse(text: string): { value: unknown; repaired: boolean } | null {
   try {
     return { value: JSON.parse(text), repaired: false };
   } catch {

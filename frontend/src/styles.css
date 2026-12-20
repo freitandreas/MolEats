@@ -1168,7 +1168,8 @@ a {
 /* action bar on the place page */
 .action-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr); /* one row, however many actions */
   gap: 4px;
   margin: 14px -6px 0;
 }
@@ -2370,4 +2371,553 @@ a {
 }
 .pictures-note svg {
   flex-shrink: 0;
+}
+
+/* ---------- avatar maker ---------- */
+svg.avatar {
+  display: inline-block;
+  vertical-align: middle;
+}
+.avatar-maker h2 {
+  margin-bottom: 12px;
+}
+.maker-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.maker-preview {
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+}
+.maker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.maker-row {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.maker-row legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.maker-options {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 2px 6px;
+  scroll-snap-type: x proximity;
+}
+.maker-option {
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  scroll-snap-align: start;
+  line-height: 0;
+}
+.maker-option svg {
+  border-radius: 50%;
+}
+.maker-option:hover {
+  border-color: var(--border);
+}
+.maker-option.is-active {
+  border-color: var(--accent);
+}
+.maker-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.maker-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid rgb(0 0 0 / 0.12);
+  cursor: pointer;
+}
+.maker-swatch.is-active {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- recipes ---------- */
+/* Restaurants | Recipes in the top bar (desktop; phones use the bottom switch) */
+.sections {
+  display: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--field);
+  flex-shrink: 0;
+}
+.sections a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+}
+.sections a.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+@media (min-width: 900px) {
+  .sections {
+    display: flex;
+  }
+  /* recipes need no map: the page covers it, centred */
+  .main.is-recipes .panel {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    border-right: 0;
+  }
+  .main.is-recipes .panel > * {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+}
+.main.view-recipes .panel {
+  padding-bottom: calc(88px + var(--safe-bottom));
+}
+.list-title {
+  margin: 0;
+  font-size: 20px;
+}
+.recipe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.recipe-card .diet-marks {
+  margin-top: 6px;
+}
+.based-on {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.recipe-diets {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--s5);
+}
+.recipe-diets li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.recipe-diets li.is-request {
+  color: var(--text);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 14px;
+  font-weight: 600;
+}
+.stepper .icon-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+.stepper span {
+  min-width: 92px;
+  text-align: center;
+}
+.ingredient-group + .ingredient-group {
+  margin-top: 12px;
+}
+.recipe-ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.recipe-ingredients li {
+  display: grid;
+  grid-template-columns: 32px minmax(64px, auto) 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.recipe-ingredients img,
+.ingredient-ph {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--field);
+}
+.recipe-ingredients .amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.recipe-ingredients .what a {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 14px;
+}
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 40px;
+  white-space: pre-line;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.version-banner {
+  margin-top: 14px;
+}
+.version-banner p {
+  margin: 0;
+}
+.change-lines {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.versions {
+  font-size: 14px;
+}
+.versions summary {
+  cursor: pointer;
+}
+.versions ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.versions li.is-shown > a {
+  font-weight: 700;
+}
+.variation-note p {
+  margin: 0;
+}
+
+/* nutrition table */
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+.nutrition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-table th,
+.nutrition-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+.nutrition-table th[scope='row'],
+.nutrition-table thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+  white-space: normal;
+}
+.nutrition-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.nutrition-table tr.is-sub th[scope='row'] {
+  padding-left: 16px;
+  font-weight: 400;
+}
+.nutrition-table .group-head th {
+  padding-top: 14px;
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.nutrition-table td.ri,
+.nutrition-table th.ri {
+  color: var(--muted);
+}
+.nutrition-table abbr {
+  text-decoration: none;
+}
+.nutrition .link-btn {
+  margin-top: 8px;
+}
+.nutrition-coverage {
+  margin-bottom: 0;
+}
+
+/* recipe editor */
+.recipe-editor .field-row .small-field {
+  flex: 1 1 0;
+}
+.field small {
+  font-size: 13px;
+}
+.ing-group {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ing-group + .ing-group {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.ing-group-head {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.ing-group-head input {
+  flex: 1;
+  font-weight: 700;
+}
+.ing-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.ing-row {
+  display: grid;
+  gap: 6px;
+}
+.ing-main {
+  display: grid;
+  grid-template-columns: 64px 84px 1fr 32px;
+  gap: 6px;
+  align-items: center;
+}
+.recipe-editor input,
+.recipe-editor select,
+.recipe-editor textarea,
+.food-picker input,
+.food-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+}
+.recipe-editor textarea {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 3lh;
+}
+.ing-unit {
+  padding-inline: 6px !important;
+}
+.ing-main .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+.ing-row.is-bad .ing-amount {
+  border-color: var(--s1);
+}
+.ing-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-left: 70px;
+}
+.ing-note {
+  flex: 1 1 160px;
+  padding-block: 6px !important;
+  font-size: 14px !important;
+}
+.food-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--s5) 45%, var(--border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--s5);
+  font-size: 13px;
+  cursor: pointer;
+}
+.food-chip.is-missing {
+  border-style: dashed;
+  border-color: var(--border);
+  color: var(--muted);
+}
+.ing-grams {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.ing-grams input {
+  width: 72px;
+  padding-block: 5px;
+}
+.step-rows {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+}
+.step-rows li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: start;
+}
+.step-tools {
+  display: flex;
+  flex-direction: column;
+}
+.step-tools .icon-btn {
+  width: 30px;
+  height: 28px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.diet-flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.diet-flags li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.diet-flag-name {
+  min-width: 110px;
+  font-size: 14px;
+}
+.diet-flags .segmented button {
+  min-width: 40px;
+  padding: 4px 8px;
+}
+.import-notices ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.import-steps input {
+  margin-top: 6px;
+}
+@media (max-width: 479px) {
+  .ing-main {
+    grid-template-columns: 56px 74px 1fr 30px;
+  }
+  .ing-extra {
+    padding-left: 0;
+  }
+}
+
+/* food picker and own food */
+.food-picker,
+.food-form {
+  display: grid;
+  gap: 12px;
+}
+.food-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.food-hit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+.food-hit:hover,
+.food-hit.is-current {
+  border-color: var(--accent);
+}
+.food-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 12px;
+}
+.food-value {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.with-unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.with-unit .unit {
+  flex-shrink: 0;
+  min-width: 28px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }

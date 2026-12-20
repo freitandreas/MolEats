@@ -1,18 +1,17 @@
 import { me } from '../../data/session';
 import { userById } from '../../data/store';
 import { DIET_LABELS } from '../../domain/labels';
-import type { PlaceInfo } from '../../domain/places';
+import type { RatingSummary } from '../../domain/scores';
 import { formatDate, formatNumber, label, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Rating } from '../../types';
 import { Avatar } from '../account/Avatar';
 import { Stars } from '../common';
 
-const DETAILS = ['food', 'value', 'service', 'ambience'] as const;
+export const RATING_DETAILS = { place: ['food', 'value', 'service', 'ambience'], recipe: ['taste', 'ease'] } as const;
 
 /** Average, detail averages and every member's rating. */
-export function RatingsSection({ info, ratings }: { info: PlaceInfo; ratings: Rating[] }) {
-  const r = info.rating;
+export function RatingsSection({ rating: r, ratings, details = RATING_DETAILS.place }: { rating: RatingSummary; ratings: Rating[]; details?: readonly string[] }) {
   const mine = me.value?.id;
   const sorted = [...ratings].sort((a, b) => (a.userId === mine ? -1 : b.userId === mine ? 1 : (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')));
   return (
@@ -26,9 +25,9 @@ export function RatingsSection({ info, ratings }: { info: PlaceInfo; ratings: Ra
           <span class="muted">{tn('rating.count', r.count)}</span>
         </div>
       )}
-      {DETAILS.some((d) => r.details[d]) && (
+      {details.some((d) => r.details[d]) && (
         <dl class="detail-scores">
-          {DETAILS.filter((d) => r.details[d]).map((d) => (
+          {details.filter((d) => r.details[d]).map((d) => (
             <div key={d}>
               <dt>{t(`rating.detail.${d}` as MessageKey)}</dt>
               <dd>

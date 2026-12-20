@@ -4,3 +4,4 @@ export { RatingSheet } from './RatingSheet';
 export { uploadPhotos } from './uploadPhotos';
 export { importPictures } from './pictures';
 export { MenuImportPage } from './MenuImport';
+export { RecipeEditorPage } from './RecipeEditor';

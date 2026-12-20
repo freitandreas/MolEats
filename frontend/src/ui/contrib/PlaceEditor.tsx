@@ -695,7 +695,7 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (code: st
   );
 }
 
-function CuisinePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+export function CuisinePicker({ value, onChange, max = MAX_CUISINES }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const [filter, setFilter] = useState('');
   const [all, setAll] = useState(false);
   const l = lang.value;
@@ -704,8 +704,8 @@ function CuisinePicker({ value, onChange }: { value: string[]; onChange: (v: str
   const shown = keys.filter((k) => value.includes(k) || (f ? label(CUISINES, k).toLowerCase().includes(f) : all));
   const toggle = (k: string) => {
     if (value.includes(k)) onChange(value.filter((x) => x !== k));
-    else if (value.length < MAX_CUISINES) onChange([...value, k]);
-    else showNotice(t('editor.upTo', { n: MAX_CUISINES }), 'error');
+    else if (value.length < max) onChange([...value, k]);
+    else showNotice(t('editor.upTo', { n: max }), 'error');
   };
   return (
     <div class="cuisine-picker">

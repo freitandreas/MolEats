@@ -8,6 +8,11 @@ export type Route =
   | { name: 'menu'; id: string }
   | { name: 'import'; id: string }
   | { name: 'dish'; id: string; key: string }
+  | { name: 'recipes' }
+  | { name: 'recipe'; id: string; version?: number }
+  | { name: 'recipeNew' }
+  | { name: 'recipeEdit'; id: string }
+  | { name: 'recipeVary'; id: string }
   | { name: 'me' }
   | { name: 'admin' }
   | { name: 'signin'; token: string }
@@ -25,6 +30,18 @@ export function parseHash(hash: string): Route {
   if (path === '/me') return { name: 'me' };
   if (path === '/admin') return { name: 'admin' };
   if (path === '/add') return { name: 'add' };
+  if (path === '/recipes') return { name: 'recipes' };
+  if (path === '/recipe/new') return { name: 'recipeNew' };
+  const rec = /^\/recipe\/([^/?]+)(?:\/(edit|vary)|\/v\/(\d{1,5}))?$/.exec(path);
+  if (rec) {
+    const id = decode(rec[1]);
+    if (ID.test(id)) {
+      if (rec[2] === 'edit') return { name: 'recipeEdit', id };
+      if (rec[2] === 'vary') return { name: 'recipeVary', id };
+      return rec[3] ? { name: 'recipe', id, version: Number(rec[3]) } : { name: 'recipe', id };
+    }
+    return { name: 'recipes' };
+  }
   const link = /^\/(signin|review)(?:\/(.*))?$/.exec(path);
   if (link) {
     const token = TOKEN.test(link[2] ?? '') ? link[2] : '';

@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 
 /** The item whose rating form is open (rendered by App from the contrib chunk). */
-export const ratingTarget = signal<{ targetType: 'place'; targetId: string } | null>(null);
+export const ratingTarget = signal<{ targetType: 'place' | 'recipe'; targetId: string } | null>(null);
 
 /** Photo uploads in progress, for placeholders and the progress line. */
 export const uploading = signal<{ targetKey: string; done: number; total: number } | null>(null);

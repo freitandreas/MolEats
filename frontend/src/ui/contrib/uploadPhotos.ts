@@ -16,7 +16,7 @@ const FATAL = new Set(['rate_limited', 'forbidden', 'unauthorized', 'not_found',
  */
 export async function uploadPhotos(
   files: Blob[],
-  target: { targetType: 'place' | 'dish' | 'comment'; targetId: string },
+  target: { targetType: 'place' | 'dish' | 'recipe' | 'comment'; targetId: string },
   opts: { source?: string } = {},
 ): Promise<number> {
   const targetKey = `${target.targetType}:${target.targetId}`;

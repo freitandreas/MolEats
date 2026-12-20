@@ -1,0 +1,861 @@
+fdcId	en	de	diet	syn
+170000	Onion	Zwiebel	VEGLH	onions|Zwiebeln|yellow onion|brown onion|white onion|red onion|red onions|rote Zwiebel|rote Zwiebeln|Küchenzwiebel|Speisezwiebel
+170008	Onion, sweet	Gemüsezwiebel	VEGLH	sweet onion|sweet onions|Spanish onion|Vidalia onion|Gemüsezwiebeln|Zwiebel, mild
+170005	Spring onion	Frühlingszwiebel	VEGLH	spring onions|scallion|scallions|green onion|green onions|Frühlingszwiebeln|Jungzwiebel|Jungzwiebeln|Lauchzwiebel|Lauchzwiebeln
+170499	Shallot	Schalotte	VEGLH	shallots|Schalotten|eschalot|French shallot
+170002	Onion flakes, dried	Zwiebeln, getrocknet	VEGLH	dried onion|dehydrated onion|onion flakes|Trockenzwiebeln|Zwiebelflocken
+169230	Garlic	Knoblauch	VEGLH	garlic clove|garlic cloves|Knoblauchzehe|Knoblauchzehen|Knofel|fresh garlic
+169246	Leek	Lauch	VEGLH	leeks|Porree|Lauchstange|Porreestange
+169994	Chives	Schnittlauch	VEGLH	chive|Schnittlauchröllchen
+170393	Carrot	Karotte	VEGLH	carrots|Karotten|Möhre|Möhren|Mohrrübe|Mohrrüben|Gelbe Rübe|Gelbe Rüben|Rüebli
+168568	Baby carrots	Babykarotten	VEGLH	baby carrot|Mini-Karotten|Fingerkarotten
+170396	Carrots, canned, drained	Karotten, Dose, abgetropft	VEGLH	canned carrots
+169983	Carrots, frozen	Karotten, tiefgekühlt	VEGLH	frozen carrots
+170491	Carrot juice	Karottensaft	VEGLH	Möhrensaft
+170026	Potato	Kartoffel	VEGLH	potatoes|Kartoffeln|Erdapfel|Erdäpfel|Grundbirne
+170028	Potato, waxy	Kartoffel, festkochend	VEGLH	waxy potatoes|white potatoes|new potatoes|festkochende Kartoffeln|speckige Erdäpfel|Heurige|Frühkartoffeln
+170027	Potato, floury (russet)	Kartoffel, mehligkochend	VEGLH	russet potato|russet potatoes|baking potato|floury potatoes|mehlige Kartoffeln|mehlige Erdäpfel|mehligkochende Kartoffeln
+170029	Potato, red	Kartoffel, rotschalig	VEGLH	red potatoes|red-skinned potatoes|rote Kartoffeln|rotschalige Erdäpfel
+170440	Potato, boiled, peeled	Kartoffel, gekocht, geschält	VEGLH	boiled potatoes|cooked potatoes|Salzkartoffeln|gekochte Kartoffeln|gekochte Erdäpfel|Salzerdäpfel
+170438	Potato, boiled in skin	Pellkartoffel	VEGLH	jacket potatoes|Pellkartoffeln|Schalerdäpfel|Erdäpfel in der Schale|Quellkartoffeln
+170445	Potato flakes (instant mash)	Kartoffelpüree-Flocken	VEGLH	instant mashed potatoes|instant mash|Püreeflocken|Erdäpfelpüree-Flocken
+168482	Sweet potato	Süßkartoffel	VEGLH	sweet potatoes|Süßkartoffeln|Batate|Bataten|kumara
+170071	Yam	Yamswurzel	VEGLH	yams|true yam|igname|ñame
+169985	Cassava	Maniok	VEGLH	yuca|manioc|Kassava|Maniokwurzel
+169308	Taro	Taro	VEGLH	taro root|dasheen|eddoe|Kolokasie|Wasserbrotwurzel
+170073	Jicama	Yambohne	VEGLH	yam bean|Mexican turnip|Jícama
+169236	Jerusalem artichoke	Topinambur	VEGLH	sunchoke|sunchokes|Erdartischocke|Erdbirne
+170400	Celeriac	Knollensellerie	VEGLH	celery root|celeriac root|Sellerie|Sellerieknolle|Zeller|Zellerknolle
+169988	Celery	Stangensellerie	VEGLH	celery stalk|celery stalks|celery sticks|Staudensellerie|Bleichsellerie|Stangenzeller|Selleriestange
+170417	Parsnip	Pastinake	VEGLH	parsnips|Pastinaken|Pastinak
+169145	Beetroot	Rote Rübe	VEGLH	beet|beets|red beet|beetroots|Rote Rüben|Rote Bete|Rote Beete|Randen|Rande
+169146	Beetroot, cooked	Rote Rübe, gekocht	VEGLH	cooked beets|cooked beetroot|Rote Bete, gekocht|vorgekochte Rote Rüben|Rote Rüben, vakuumiert
+170480	Beetroot, pickled	Rote Rüben, eingelegt	VEGLH	pickled beets|pickled beetroot|Rote Bete, eingelegt|Rote-Rüben-Salat|Randensalat
+170375	Beet greens	Rote-Rüben-Blätter	VEGLH	beet leaves|Rote-Bete-Blätter
+168454	Rutabaga	Steckrübe	VEGLH	swede|rutabagas|Kohlrübe|Wruke|Dotsch
+170465	Turnip	Weiße Rübe	VEGLH	turnips|Mairübe|Speiserübe|Herbstrübe|Wasserrübe|Navette
+170061	Turnip greens	Rübstiel	VEGLH	turnip tops|Stielmus|Rübstielchen
+169276	Radish	Radieschen	VEGLH	radishes|red radish|red radishes|Radieserl
+168451	Daikon	Rettich	VEGLH	daikon radish|mooli|white radish|Japanese radish|weißer Rettich|Rettiche|Bierrettich
+169277	Salsify	Schwarzwurzel	VEGLH	black salsify|scorzonera|Schwarzwurzeln
+169974	Burdock root	Klettenwurzel	VEGLH	gobo|burdock
+169250	Lotus root	Lotuswurzel	VEGLH	renkon|lotus
+168583	Wasabi root	Wasabiwurzel	VEGLH	fresh wasabi
+169231	Ginger	Ingwer	VEGLH	ginger root|fresh ginger|Ingwerwurzel|Ingwer, frisch
+168573	Lemongrass	Zitronengras	VEGLH	lemon grass|Zitronengrasstängel|Zitronengrasstange
+170457	Tomato	Tomate	VEGLH	tomatoes|Tomaten|Paradeiser|Paradeis|Rispentomaten|Strauchtomaten|Fleischtomate|Fleischtomaten|beefsteak tomato|plum tomato|plum tomatoes|Roma tomatoes|Eiertomaten|Romatomaten|vine tomatoes
+170502	Cherry tomatoes	Cherrytomaten	VEGLH	cherry tomato|grape tomatoes|Kirschtomaten|Cocktailtomaten|Datteltomaten|Cherryparadeiser|Cocktailparadeiser
+170456	Tomato, green	Tomate, grün	VEGLH	green tomatoes|grüne Tomaten|grüne Paradeiser
+170051	Tomatoes, canned	Tomaten, Dose	VEGLH	canned tomatoes|tinned tomatoes|chopped tomatoes|diced tomatoes|peeled tomatoes|whole peeled tomatoes|Dosentomaten|Pelati|geschälte Tomaten|gehackte Tomaten|stückige Tomaten|Tomatenstücke|Paradeiser aus der Dose|San Marzano tomatoes
+170501	Tomatoes, crushed, canned	Tomaten, passiert, stückig	VEGLH	crushed tomatoes|Polpa|Polpa di pomodoro|Tomaten, zerkleinert|Tomatenfruchtfleisch
+170460	Passata	Passata	VEGLH	tomato puree|tomato purée|strained tomatoes|passierte Tomaten|Tomatenpüree|passierte Paradeiser|Paradeispüree
+170459	Tomato paste	Tomatenmark	VEGLH	tomato concentrate|double concentrated tomato paste|Paradeismark|Tomatenkonzentrat|Tomatenpaste|tomato purée (UK)
+170054	Tomato sauce, canned	Tomatensauce, Dose	VEGLH	tomato sauce|Tomatensoße|Paradeissauce|Paradeissoße
+168567	Sun-dried tomatoes	Getrocknete Tomaten	VEGLH	sundried tomatoes|dried tomatoes|Tomaten, getrocknet|getrocknete Paradeiser
+169384	Sun-dried tomatoes in oil	Getrocknete Tomaten in Öl	VEGLH	sun-dried tomatoes in oil, drained|eingelegte getrocknete Tomaten
+170545	Tomato juice	Tomatensaft	VEGLH	Paradeisersaft
+168566	Tomatillo	Tomatillo	VEGLH	tomatillos
+170108	Bell pepper, red	Paprika, rot	VEGLH	red pepper|red peppers|red bell pepper|red capsicum|bell pepper|bell peppers|capsicum|sweet pepper|Paprikaschote|Paprikaschoten|roter Paprika|rote Paprika|Spitzpaprika
+169383	Bell pepper, yellow	Paprika, gelb	VEGLH	yellow pepper|yellow bell pepper|yellow capsicum|orange bell pepper|gelber Paprika|gelbe Paprika|oranger Paprika
+170427	Bell pepper, green	Paprika, grün	VEGLH	green pepper|green bell pepper|green capsicum|grüner Paprika|grüne Paprika
+168546	Roasted red peppers, jarred	Paprika, geröstet, im Glas	VEGLH	roasted red peppers|jarred red peppers|piquillo peppers|Grillpaprika|Paprika aus dem Glas
+168578	Pfefferoni (Hungarian wax pepper)	Pfefferoni	VEGLH	Hungarian wax pepper|banana pepper|banana peppers|Pfefferonis|Peperoni|Pfefferonen
+169766	Pickled hot peppers	Pfefferoni, eingelegt	VEGLH	pickled chilies|pickled peppers|Peperoni, eingelegt|eingelegte Pfefferoni
+170106	Chili pepper, red	Chili, rot	VEGLH	chili|chilli|chile|chilies|chillies|red chili|red chilli|chili pepper|chili peppers|Chilischote|Chilischoten|rote Chili|rote Chilis|Peperoncino|bird's eye chili|Thai chili
+170497	Chili pepper, green	Chili, grün	VEGLH	green chili|green chilli|green chillies|green chilies|grüne Chili|grüne Chilis|grüne Chilischote
+168576	Jalapeño	Jalapeño	VEGLH	jalapeno|jalapenos|jalapeños
+170080	Jalapeños, pickled	Jalapeños, eingelegt	VEGLH	pickled jalapenos|canned jalapenos|jalapeño slices
+169395	Serrano chili	Serrano-Chili	VEGLH	serrano|serrano pepper|serranos
+168577	Green chilies, canned	Grüne Chilis, Dose	VEGLH	canned green chiles|diced green chiles
+168570	Chili peppers, dried	Chilischoten, getrocknet	VEGLH	dried chilies|dried chillies|dried chili|red pepper flakes|chili flakes|crushed red pepper|getrocknete Chilis|Chiliflocken|Chili, geschrotet
+169396	Ancho chili, dried	Ancho-Chili, getrocknet	VEGLH	ancho|ancho chile|dried poblano|chipotle
+169228	Aubergine	Aubergine	VEGLH	eggplant|eggplants|aubergines|brinjal|Melanzani|Auberginen|Melanzane
+169291	Zucchini	Zucchini	VEGLH	courgette|courgettes|zucchinis|Zucchino
+170487	Yellow squash	Zucchini, gelb	VEGLH	summer squash|yellow summer squash|crookneck squash|gelbe Zucchini|Patisson
+168448	Pumpkin	Kürbis	VEGLH	pumpkins|Kürbisse|Gartenkürbis|Kürbisfleisch
+170489	Hokkaido squash	Hokkaido-Kürbis	VEGLH	red kuri squash|kabocha|winter squash|Hokkaido|Hokkaidokürbis|Speisekürbis
+169295	Butternut squash	Butternusskürbis	VEGLH	butternut|Butternutkürbis|Butternut-Kürbis
+169298	Spaghetti squash	Spaghettikürbis	VEGLH	spaghetti marrow
+168450	Pumpkin purée, canned	Kürbispüree, Dose	VEGLH	canned pumpkin|pumpkin puree|Kürbismus
+168409	Cucumber	Gurke	VEGLH	cucumbers|Gurken|Salatgurke|Salatgurken|Schlangengurke|English cucumber
+169225	Cucumber, peeled	Gurke, geschält	VEGLH	peeled cucumber
+169232	Bottle gourd	Flaschenkürbis	VEGLH	lauki|calabash|dudhi|opo squash
+168393	Bitter melon	Bittermelone	VEGLH	bitter gourd|karela|Bittergurke|balsam pear
+170402	Chayote	Chayote	VEGLH	choko|Christophine|Chayote-Kürbis
+169975	Cabbage, white	Weißkraut	VEGLH	cabbage|white cabbage|green cabbage|pointed cabbage|sweetheart cabbage|Weißkohl|Kraut|Spitzkraut|Spitzkohl
+169977	Red cabbage	Rotkraut	VEGLH	purple cabbage|Rotkohl|Blaukraut|Rotkabis
+170388	Savoy cabbage	Wirsing	VEGLH	savoy|Kohl|Wirsingkohl|Welschkraut
+169979	Napa cabbage	Chinakohl	VEGLH	Chinese cabbage|nappa cabbage|wombok|Chinakraut|Pekingkohl
+170390	Bok choy	Pak Choi	VEGLH	bok choi|pak choy|Pak-Choi|Baby Pak Choi
+170392	Kimchi	Kimchi	GLH	kimchee|kim chi
+169279	Sauerkraut	Sauerkraut	VEGLH	sour cabbage|Sauerkraut, abgetropft
+170383	Brussels sprouts	Rosenkohl	VEGLH	brussels sprout|sprouts|Kohlsprossen|Rosenkohlröschen
+169972	Brussels sprouts, frozen	Rosenkohl, tiefgekühlt	VEGLH	frozen brussels sprouts|Kohlsprossen, tiefgekühlt
+168421	Kale	Grünkohl	VEGLH	curly kale|Lacinato kale|cavolo nero|Federkohl|Braunkohl|Palmkohl
+169239	Kale, frozen	Grünkohl, tiefgekühlt	VEGLH	frozen kale
+170406	Collard greens	Blattkohl	VEGLH	collards|Kohlblätter
+169256	Mustard greens	Senfblätter	VEGLH	gai choy|Senfgrün|Blattsenf|Sareptasenf
+170379	Broccoli	Brokkoli	VEGLH	broccoli florets|Brokkoliröschen|Romanesco
+169968	Broccoli, frozen	Brokkoli, tiefgekühlt	VEGLH	frozen broccoli|Broccoli, tiefgekühlt
+170381	Broccoli rabe	Cime di rapa	VEGLH	rapini|broccoli raab|Stängelkohl|Rübstängel
+169404	Chinese broccoli	Chinesischer Brokkoli	VEGLH	gai lan|kai lan|Chinese kale
+169986	Cauliflower	Blumenkohl	VEGLH	cauliflower florets|Karfiol|Blumenkohlröschen|Karfiolröschen
+170398	Cauliflower, frozen	Blumenkohl, tiefgekühlt	VEGLH	frozen cauliflower|Karfiol, tiefgekühlt
+168424	Kohlrabi	Kohlrabi	VEGLH	kohlrabies|Kohlrabis|Rübkohl
+169385	Fennel	Fenchel	VEGLH	fennel bulb|Fenchelknolle|finocchio|Florence fennel
+169205	Artichoke	Artischocke	VEGLH	artichokes|globe artichoke|Artischocken
+168387	Artichoke hearts, frozen	Artischockenherzen, tiefgekühlt	VEGLH	artichoke hearts|frozen artichoke hearts|Artischockenherzen|Artischockenböden
+168389	Asparagus	Spargel	VEGLH	green asparagus|white asparagus|asparagus spears|Grünspargel|Weißspargel|Spargelstangen|Bleichspargel
+169207	Asparagus, canned, drained	Spargel, Dose, abgetropft	VEGLH	canned asparagus|Spargel aus dem Glas|Spargelspitzen
+169961	Green beans	Grüne Bohnen	VEGLH	green bean|string beans|snap beans|French beans|haricots verts|Fisolen|Prinzessbohnen|Brechbohnen|Buschbohnen|Stangenbohnen
+169962	Green beans, frozen	Grüne Bohnen, tiefgekühlt	VEGLH	frozen green beans|Fisolen, tiefgekühlt
+169143	Green beans, canned, drained	Grüne Bohnen, Dose, abgetropft	VEGLH	canned green beans|Fisolen aus der Dose
+169320	Wax beans	Gelbe Bohnen	VEGLH	yellow beans|yellow wax beans|Wachsbohnen|gelbe Fisolen
+170377	Broad beans, fresh	Dicke Bohnen	VEGLH	fava beans fresh|fresh fava beans|broad beans|Saubohnen|Ackerbohnen|Puffbohnen|Favabohnen
+169222	Long beans	Spargelbohnen	VEGLH	yardlong beans|snake beans|Chinese long beans|asparagus beans
+168410	Edamame	Edamame	VEGLH	edamame beans|green soybeans|grüne Sojabohnen|Edamame-Bohnen
+170419	Peas	Erbsen	VEGLH	green peas|garden peas|fresh peas|grüne Erbsen|Erbsen, frisch|Gartenerbsen|Markerbsen
+170016	Peas, frozen	Erbsen, tiefgekühlt	VEGLH	frozen peas|TK-Erbsen|Tiefkühlerbsen
+170013	Peas, canned, drained	Erbsen, Dose, abgetropft	VEGLH	canned peas|Dosenerbsen
+170425	Peas and carrots, frozen	Erbsen und Karotten, tiefgekühlt	VEGLH	peas & carrots|Erbsen-Karotten|Erbsen mit Karotten|Erbsen und Möhren
+170010	Snow peas	Zuckerschoten	VEGLH	mangetout|sugar snap peas|sugar snaps|snap peas|Kaiserschoten|Zuckererbsen|Zuckererbsenschoten
+169998	Sweet corn	Mais	VEGLH	corn|corn kernels|corn on the cob|sweetcorn|Zuckermais|Maiskolben|Maiskörner|Kukuruz|Kukuruzkolben
+169214	Sweet corn, canned, drained	Mais, Dose, abgetropft	VEGLH	canned corn|tinned sweetcorn|Dosenmais|Kukuruz aus der Dose
+168398	Sweet corn, frozen	Mais, tiefgekühlt	VEGLH	frozen corn|TK-Mais
+170471	Mixed vegetables, frozen	Gemüsemischung, tiefgekühlt	VEGLH	frozen mixed vegetables|mixed veg|Mischgemüse|TK-Gemüse|Gemüse, gemischt
+169260	Okra	Okra	VEGLH	okra pods|lady's fingers|ladies fingers|bhindi|Gombo|Okraschoten
+168462	Spinach	Spinat	VEGLH	baby spinach|spinach leaves|Blattspinat|Babyspinat|Spinatblätter|Jungspinat
+169287	Spinach, frozen	Spinat, tiefgekühlt	VEGLH	frozen spinach|TK-Spinat|Blattspinat, tiefgekühlt|Spinat, passiert
+169991	Swiss chard	Mangold	VEGLH	chard|silverbeet|rainbow chard|Krautstiel|Mangoldblätter
+169301	Water spinach	Wasserspinat	VEGLH	kangkong|morning glory|ong choy|Wasserwinde
+168385	Amaranth leaves	Amarantblätter	VEGLH	callaloo|Chinese spinach|Amaranth-Blätter
+168416	Moringa leaves	Moringablätter	VEGLH	moringa|drumstick leaves
+169387	Rocket	Rucola	VEGLH	arugula|roquette|Rauke|Ruccola|Rukola
+169219	Lamb's lettuce	Feldsalat	VEGLH	corn salad|mâche|Vogerlsalat|Rapunzel|Nüsslisalat|Ackersalat
+168429	Butterhead lettuce	Kopfsalat	VEGLH	lettuce|butter lettuce|Boston lettuce|bibb lettuce|Häuptelsalat|grüner Salat|Buttersalat|Salatkopf
+169247	Romaine lettuce	Römersalat	VEGLH	romaine|cos lettuce|little gem|Romanasalat|Bindesalat|Lattich|Mini-Romana
+169249	Leaf lettuce, green	Blattsalat, grün	VEGLH	green leaf lettuce|leaf lettuce|salad leaves|mixed salad leaves|Lollo Bianco|Pflücksalat|Blattsalate|Salatmischung
+168431	Leaf lettuce, red	Blattsalat, rot	VEGLH	red leaf lettuce|Lollo Rosso|Eichblattsalat|oak leaf lettuce
+169248	Iceberg lettuce	Eisbergsalat	VEGLH	iceberg|crisphead lettuce|Eissalat|Eisberg
+168412	Endive (frisée)	Endivie	VEGLH	curly endive|frisée|escarole|Endiviensalat|Friseesalat
+170404	Belgian endive	Chicorée	VEGLH	chicory|witloof|Chicoree|Brüsseler Endivie
+168564	Radicchio	Radicchio	VEGLH	red chicory|treviso|Radicchio rosso
+169226	Dandelion greens	Löwenzahn	VEGLH	dandelion|dandelion leaves|Löwenzahnblätter|Röhrlsalat
+169274	Purslane	Portulak	VEGLH	Postelein|Burzelkraut
+168407	Garden cress	Gartenkresse	VEGLH	cress|Kresse
+170068	Watercress	Brunnenkresse	VEGLH	Wasserkresse
+168384	Alfalfa sprouts	Alfalfasprossen	VEGLH	alfalfa|Luzernesprossen
+169957	Mung bean sprouts	Mungbohnensprossen	VEGLH	bean sprouts|beansprouts|mung bean sprout|Sojasprossen|Sojabohnensprossen|Keimlinge
+169210	Bamboo shoots	Bambussprossen	VEGLH	bamboo shoot|Bambusschösslinge
+169212	Bamboo shoots, canned, drained	Bambussprossen, Dose, abgetropft	VEGLH	canned bamboo shoots
+170067	Water chestnuts, canned	Wasserkastanien, Dose	VEGLH	water chestnut|Wasserkastanie
+168569	Hearts of palm, canned	Palmherzen, Dose	VEGLH	palm hearts|hearts of palm|Palmenherzen
+169393	Vine leaves, preserved	Weinblätter, eingelegt	VEGLH	grape leaves|vine leaves|Weinblätter|Weinlaub
+169251	Mushrooms, white	Champignons	VEGLH	mushrooms|button mushrooms|white mushrooms|Champignon|Pilze|Schwammerl|Schwammerln|weiße Champignons
+168434	Mushrooms, brown	Champignons, braun	VEGLH	cremini|crimini|chestnut mushrooms|brown mushrooms|baby bella|Egerlinge|braune Champignons
+169255	Portobello mushroom	Portobello-Pilz	VEGLH	portobello|portabella|portobellos|Riesenchampignon
+169254	Mushrooms, canned, drained	Champignons, Dose, abgetropft	VEGLH	canned mushrooms|Dosenchampignons
+168422	Chanterelles	Pfifferlinge	VEGLH	chanterelle|girolles|Eierschwammerl|Eierschwammerln|Reherl|Pfifferling
+169242	Shiitake	Shiitake	VEGLH	shiitake mushrooms|shiitake mushroom|Shiitake-Pilze|Shiitakepilze
+168436	Shiitake, dried	Shiitake, getrocknet	VEGLH	dried shiitake|dried shiitake mushrooms|getrocknete Shiitake|Shiitake-Pilze, getrocknet
+168580	Oyster mushrooms	Austernpilze	VEGLH	oyster mushroom|king oyster mushroom|Austernseitlinge|Kräuterseitlinge|Kalbfleischpilz|Seitlinge
+169382	Enoki mushrooms	Enoki-Pilze	VEGLH	enoki|enokitake
+169403	Maitake	Maitake	VEGLH	hen of the woods|maitake mushrooms|Klapperschwamm
+168423	Morels	Morcheln	VEGLH	morel|morel mushrooms|Morchel
+168582	Straw mushrooms, canned	Strohpilze, Dose	VEGLH	straw mushrooms|Reisstrohpilze
+168581	Wood ear mushrooms, dried	Mu-Err-Pilze, getrocknet	VEGLH	wood ear|cloud ear|black fungus|Mu Err|Mu-Err|Judasohr|Wolkenohrpilze
+168457	Kelp (kombu)	Kombu	VEGLH	kelp|kombu seaweed|Kombu-Alge|Seetang|Braunalge
+168458	Nori	Nori	VEGLH	nori sheets|laver|seaweed sheets|Noriblätter|Nori-Algen|Sushi-Algen
+170496	Wakame	Wakame	VEGLH	wakame seaweed|Wakame-Algen
+170090	Agar-agar	Agar-Agar	VEGLH	agar|agar agar|agar powder|Agartine
+170495	Spirulina powder	Spirulina-Pulver	VEGLH	spirulina
+171688	Apple	Apfel	VEGLH	apples|Äpfel|Apfel, mit Schale|Granny Smith|Gala apple|Braeburn|Elstar|Boskoop
+171689	Apple, peeled	Apfel, geschält	VEGLH	peeled apple|geschälte Äpfel
+171691	Apples, dried	Äpfel, getrocknet	VEGLH	dried apple|dried apples|apple rings|Apfelringe|Dörräpfel|Trockenäpfel
+171695	Applesauce, unsweetened	Apfelmus, ungesüßt	VEGLH	applesauce|apple puree|Apfelmus|Apfelmark|Apfelmus ohne Zucker
+171696	Applesauce, sweetened	Apfelmus, gesüßt	VEGLH	sweetened applesauce|Apfelkompott
+173933	Apple juice	Apfelsaft	VEGLH	apple juice unsweetened|Apfelsaft naturtrüb|Apfeldirektsaft
+171697	Apricot	Aprikose	VEGLH	apricots|Aprikosen|Marille|Marillen
+173941	Apricots, dried	Aprikosen, getrocknet	VEGLH	dried apricots|Trockenaprikosen|Marillen, getrocknet|getrocknete Marillen|Dörrmarillen
+171705	Avocado	Avocado	VEGLH	avocados|Hass avocado
+173944	Banana	Banane	VEGLH	bananas|Bananen
+168849	Banana chips	Bananenchips	VEGLH	dried banana chips
+173946	Blackberries	Brombeeren	VEGLH	blackberry|Brombeere|Brombeeren, frisch
+171710	Blackberries, frozen	Brombeeren, tiefgekühlt	VEGLH	frozen blackberries
+171711	Blueberries	Heidelbeeren	VEGLH	blueberry|bilberries|Blaubeeren|Heidelbeere|Schwarzbeeren|Blaubeere
+173950	Blueberries, frozen	Heidelbeeren, tiefgekühlt	VEGLH	frozen blueberries|Blaubeeren, tiefgekühlt
+168158	Blueberries, dried	Heidelbeeren, getrocknet	VEGLH	dried blueberries|getrocknete Blaubeeren
+171719	Cherries	Kirschen	VEGLH	sweet cherries|cherry|Süßkirschen|Kirsche|Herzkirschen
+173954	Sour cherries	Sauerkirschen	VEGLH	sour cherry|morello cherries|tart cherries|Weichseln|Weichsel|Sauerkirsche|Schattenmorellen
+171718	Sour cherries, frozen	Sauerkirschen, tiefgekühlt	VEGLH	frozen sour cherries|Weichseln, tiefgekühlt
+171708	Cherries, dried	Kirschen, getrocknet	VEGLH	dried cherries|dried tart cherries|getrocknete Kirschen
+171722	Cranberries	Cranberrys	VEGLH	cranberry|fresh cranberries|lingonberries|Moosbeeren|Kranbeeren|Preiselbeeren
+171723	Cranberries, dried	Cranberrys, getrocknet	VEGLH	dried cranberries|craisins|sweetened dried cranberries|getrocknete Cranberrys|Cranberries, getrocknet
+168117	Cranberry juice, unsweetened	Cranberrysaft, ungesüßt	VEGLH	cranberry juice|Cranberrysaft
+173963	Blackcurrants	Schwarze Johannisbeeren	VEGLH	black currants|blackcurrant|Cassis|schwarze Ribisel|Schwarze Ribiseln
+173964	Redcurrants	Rote Johannisbeeren	VEGLH	red currants|redcurrant|white currants|Ribisel|Ribiseln|rote Ribisel|Johannisbeeren
+171724	Currants, dried	Korinthen	VEGLH	zante currants|dried currants|Korinthen, getrocknet
+173030	Gooseberries	Stachelbeeren	VEGLH	gooseberry|Agrasel|Stachelbeere
+171727	Elderberries	Holunderbeeren	VEGLH	elderberry|Hollerbeeren|Holler|Fliederbeeren
+167755	Raspberries	Himbeeren	VEGLH	raspberry|Himbeere
+168209	Raspberries, frozen	Himbeeren, tiefgekühlt	VEGLH	frozen raspberries
+167762	Strawberries	Erdbeeren	VEGLH	strawberry|Erdbeere
+168173	Strawberries, frozen	Erdbeeren, tiefgekühlt	VEGLH	frozen strawberries
+169913	Mulberries	Maulbeeren	VEGLH	mulberry
+173032	Goji berries	Goji-Beeren	VEGLH	goji|wolfberries|Gojibeeren
+173043	Physalis	Physalis	VEGLH	cape gooseberry|cape gooseberries|groundcherry|golden berries|Kapstachelbeere|Andenbeere
+174683	Grapes	Weintrauben	VEGLH	grape|green grapes|red grapes|seedless grapes|Trauben|Weintraube|Tafeltrauben
+173041	Grape juice	Traubensaft	VEGLH	Traubensaft, rot|Traubensaft, weiß
+168165	Raisins	Rosinen	VEGLH	raisin|Rosine|Weinbeeren|Zibeben
+168164	Sultanas	Sultaninen	VEGLH	golden raisins|sultana|Sultanine
+171726	Dates	Datteln	VEGLH	date|dried dates|Dattel|deglet noor|getrocknete Datteln
+168191	Medjool dates	Medjool-Datteln	VEGLH	medjool|medjool date|Medjooldatteln
+173021	Fig	Feige	VEGLH	figs|fresh figs|Feigen|frische Feigen
+174665	Figs, dried	Feigen, getrocknet	VEGLH	dried figs|getrocknete Feigen|Trockenfeigen
+167746	Lemon	Zitrone	VEGLH	lemons|Zitronen|Zitronenfruchtfleisch
+167747	Lemon juice	Zitronensaft	VEGLH	fresh lemon juice|juice of lemon|Saft einer Zitrone|frisch gepresster Zitronensaft
+167748	Lemon juice, bottled	Zitronensaft, Flasche	VEGLH	bottled lemon juice|Zitronensaftkonzentrat|Zitronensaft aus Konzentrat
+167749	Lemon zest	Zitronenschale	VEGLH	lemon peel|lemon rind|grated lemon zest|Zitronenabrieb|Zitronenzeste|Zitronenzesten|abgeriebene Zitronenschale
+168155	Lime	Limette	VEGLH	limes|Limetten
+168156	Lime juice	Limettensaft	VEGLH	fresh lime juice|juice of lime|Saft einer Limette
+168157	Lime juice, bottled	Limettensaft, Flasche	VEGLH	bottled lime juice
+169097	Orange	Orange	VEGLH	oranges|Orangen|Apfelsine|Apfelsinen|navel orange|blood orange|Blutorange
+169098	Orange juice, fresh	Orangensaft, frisch gepresst	VEGLH	freshly squeezed orange juice|fresh orange juice|frisch gepresster Orangensaft
+169100	Orange juice	Orangensaft	VEGLH	OJ|Orangensaft aus Konzentrat|Orangendirektsaft
+169103	Orange zest	Orangenschale	VEGLH	orange peel|orange rind|grated orange zest|Orangenabrieb|Orangenzeste|abgeriebene Orangenschale
+169105	Mandarin	Mandarine	VEGLH	mandarins|tangerine|tangerines|satsuma|Mandarinen
+168195	Clementine	Clementine	VEGLH	clementines|Clementinen|Klementine|Klementinen
+168184	Mandarin oranges, canned, drained	Mandarinen, Dose, abgetropft	VEGLH	canned mandarin oranges|Mandarinorangen|Dosenmandarinen
+173033	Grapefruit	Grapefruit	VEGLH	grapefruits|pink grapefruit
+174678	Grapefruit juice	Grapefruitsaft	VEGLH	grapefruit juice unsweetened
+167754	Pomelo	Pomelo	VEGLH	pummelo|shaddock|Pampelmuse
+168154	Kumquat	Kumquat	VEGLH	kumquats|Zwergorange
+169928	Peach	Pfirsich	VEGLH	peaches|Pfirsiche|flat peach|Weinbergpfirsich
+169914	Nectarine	Nektarine	VEGLH	nectarines|Nektarinen
+169930	Peaches, canned in juice	Pfirsiche, Dose	VEGLH	canned peaches|Dosenpfirsiche|Pfirsichhälften
+169118	Pear	Birne	VEGLH	pears|Birnen
+168177	Asian pear	Nashi-Birne	VEGLH	nashi|nashi pear|Nashibirne
+169121	Pears, dried	Birnen, getrocknet	VEGLH	dried pears|Kletzen|Dörrbirnen|Trockenbirnen
+168163	Quince	Quitte	VEGLH	quinces|Quitten
+169949	Plum	Pflaume	VEGLH	plums|Pflaumen|Zwetschke|Zwetschken|Zwetschge|Zwetschgen|Zwetsche|damson
+168162	Prunes	Pflaumen, getrocknet	VEGLH	prune|dried plums|Dörrpflaumen|Dörrzwetschken|Trockenpflaumen|Backpflaumen
+169124	Pineapple	Ananas	VEGLH	pineapples|fresh pineapple
+167767	Pineapple, canned, drained	Ananas, Dose, abgetropft	VEGLH	canned pineapple|pineapple chunks|pineapple rings|Ananasstücke|Ananasringe|Dosenananas
+169947	Pineapple juice	Ananassaft	VEGLH	pineapple juice unsweetened
+169910	Mango	Mango	VEGLH	mangos|mangoes
+169091	Mango, dried	Mango, getrocknet	VEGLH	dried mango|Trockenmango|getrocknete Mango
+169926	Papaya	Papaya	VEGLH	papayas|pawpaw
+169108	Passion fruit	Passionsfrucht	VEGLH	passionfruit|maracuja|granadilla|Passionsfrüchte
+168153	Kiwi	Kiwi	VEGLH	kiwifruit|kiwi fruit|kiwis
+169086	Lychees	Litschis	VEGLH	lychee|litchi|litchis|Litschi
+174687	Jackfruit	Jackfrucht	VEGLH	Jakobsfrucht|ripe jackfruit
+173044	Guava	Guave	VEGLH	guavas|Guaven|Guajave
+171715	Star fruit	Sternfrucht	VEGLH	carambola|Karambole|starfruit
+173953	Cherimoya	Cherimoya	VEGLH	custard apple|Cherimoyas|Zimtapfel
+169941	Persimmon	Kaki	VEGLH	persimmons|sharon fruit|Sharonfrucht|Khaki|Kakis
+169134	Pomegranate	Granatapfel	VEGLH	pomegranates|pomegranate seeds|pomegranate arils|Granatapfelkerne|Granatäpfel
+167787	Pomegranate juice	Granatapfelsaft	VEGLH	Granatapfel-Saft
+167750	Prickly pear	Kaktusfeige	VEGLH	cactus pear|cactus pears|Kaktusfeigen
+167763	Tamarind	Tamarinde	VEGLH	tamarind pulp|tamarind paste|Tamarindenpaste|Tamarindenmark|imli
+167758	Rhubarb	Rhabarber	VEGLH	rhubarb stalks|Rhabarberstangen|Rhabarberstange
+169092	Cantaloupe melon	Cantaloupe-Melone	VEGLH	cantaloupe|rock melon|muskmelon|Zuckermelone|Charentais-Melone|Netzmelone
+169911	Honeydew melon	Honigmelone	VEGLH	honeydew|galia melon|melon|Galiamelone|Melone
+167765	Watermelon	Wassermelone	VEGLH	watermelons|Wassermelonen
+168215	Plantain, green	Kochbanane, grün	VEGLH	green plantain|plantain|plantains|Kochbananen|Mehlbanane
+169130	Plantain, ripe	Kochbanane, reif	VEGLH	ripe plantain|yellow plantain|maduro
+169096	Olives, green	Oliven, grün	VEGLH	green olives|olives|grüne Oliven|Oliven
+169094	Olives, black	Oliven, schwarz	VEGLH	black olives|kalamata olives|schwarze Oliven|Kalamata-Oliven
+170416	Parsley	Petersilie	VEGLH	flat-leaf parsley|curly parsley|Italian parsley|parsley leaves|fresh parsley|Petersil|Blattpetersilie|glatte Petersilie|krause Petersilie
+169997	Cilantro	Koriandergrün	VEGLH	coriander leaves|fresh coriander|coriander|Koriander|Koriander, frisch|Korianderblätter
+172232	Basil	Basilikum	VEGLH	fresh basil|basil leaves|Thai basil|sweet basil|Basilikum, frisch|Basilikumblätter|Thai-Basilikum
+172233	Dill	Dill	VEGLH	dill weed|fresh dill|Dille|Dill, frisch|Dillspitzen
+173475	Mint	Minze	VEGLH	fresh mint|mint leaves|spearmint|Minze, frisch|Minzblätter|Nanaminze|Krauseminze
+173474	Peppermint	Pfefferminze	VEGLH	peppermint leaves|Pfefferminzblätter
+173473	Rosemary	Rosmarin	VEGLH	fresh rosemary|rosemary sprig|rosemary sprigs|Rosmarin, frisch|Rosmarinzweig|Rosmarinnadeln
+173470	Thyme	Thymian	VEGLH	fresh thyme|thyme sprig|thyme sprigs|Thymian, frisch|Thymianzweig|Thymianblättchen
+171317	Basil, dried	Basilikum, getrocknet	VEGLH	dried basil|Basilikum, gerebelt
+171322	Dill, dried	Dill, getrocknet	VEGLH	dried dill|Dille, getrocknet
+172239	Mint, dried	Minze, getrocknet	VEGLH	dried mint|dried spearmint|getrocknete Minze
+171333	Rosemary, dried	Rosmarin, getrocknet	VEGLH	dried rosemary|Rosmarin, gerebelt
+170938	Thyme, dried	Thymian, getrocknet	VEGLH	dried thyme|Thymian, gerebelt
+171328	Oregano, dried	Oregano	VEGLH	dried oregano|Oregano, getrocknet|Origano|Dost
+170928	Marjoram, dried	Majoran	VEGLH	marjoram|dried marjoram|Majoran, getrocknet|Majoran, gerebelt
+170935	Sage, dried	Salbei, getrocknet	VEGLH	dried sage|ground sage|rubbed sage|Salbei, gerebelt
+170937	Tarragon, dried	Estragon	VEGLH	tarragon|dried tarragon|Estragon, getrocknet
+170936	Savory, dried	Bohnenkraut	VEGLH	savory|summer savory|ground savory|Bohnenkraut, getrocknet|Pfefferkraut
+171318	Chervil, dried	Kerbel	VEGLH	chervil|dried chervil|Kerbel, getrocknet
+170921	Coriander leaves, dried	Korianderblätter, getrocknet	VEGLH	dried cilantro|dried coriander leaves
+170930	Parsley, dried	Petersilie, getrocknet	VEGLH	dried parsley|parsley flakes|Petersil, getrocknet
+170917	Bay leaf	Lorbeerblatt	VEGLH	bay leaves|bay|laurel|Lorbeer|Lorbeerblätter
+170922	Coriander seed	Koriandersamen	VEGLH	coriander seeds|ground coriander|dhania powder|Koriander, gemahlen|Koriandersaat|Korianderkörner
+170923	Cumin	Kreuzkümmel	VEGLH	cumin seed|cumin seeds|ground cumin|jeera|Kumin|Kreuzkümmel, gemahlen
+170918	Caraway seed	Kümmel	VEGLH	caraway|caraway seeds|Kümmelsamen|Kümmel, ganz|Kümmel, gemahlen
+171323	Fennel seed	Fenchelsamen	VEGLH	fennel seeds|saunf|Fenchelsaat|Fenchel, gemahlen
+171316	Anise seed	Anis	VEGLH	aniseed|anise|star anise|Anissamen|Sternanis
+171324	Fenugreek seed	Bockshornklee	VEGLH	fenugreek|fenugreek seeds|methi seeds|Bockshornkleesamen
+170920	Celery seed	Selleriesamen	VEGLH	celery seeds|Selleriesaat
+170925	Dill seed	Dillsamen	VEGLH	dill seeds
+170929	Mustard seed	Senfsamen	VEGLH	mustard seeds|mustard powder|ground mustard|brown mustard seeds|yellow mustard seeds|Senfkörner|Senfpulver|Senfmehl
+171330	Poppy seed	Mohn	VEGLH	poppy seeds|Mohnsamen|Graumohn|Blaumohn|Mohn, gemahlen
+170919	Cardamom	Kardamom	VEGLH	cardamom pods|ground cardamom|green cardamom|elaichi|Kardamomkapseln|Kardamom, gemahlen
+171320	Cinnamon	Zimt	VEGLH	ground cinnamon|cinnamon stick|cinnamon sticks|Zimtstange|Zimtstangen|Zimt, gemahlen|Kaneel
+171321	Cloves	Gewürznelken	VEGLH	ground cloves|whole cloves|Nelken|Gewürznelke|Nelkenpulver
+171315	Allspice	Piment	VEGLH	allspice berries|pimento|Neugewürz|Nelkenpfeffer|Jamaikapfeffer
+171326	Nutmeg	Muskatnuss	VEGLH	ground nutmeg|Muskat|Muskatnuss, gerieben|Muskatnuß
+170927	Mace	Muskatblüte	VEGLH	ground mace|Macis
+170926	Ginger, ground	Ingwer, gemahlen	VEGLH	ground ginger|ginger powder|Ingwerpulver
+172231	Turmeric	Kurkuma	VEGLH	ground turmeric|turmeric powder|haldi|Gelbwurz|Kurkumapulver
+171329	Paprika	Paprikapulver	VEGLH	sweet paprika|smoked paprika|hot paprika|pimentón|Paprika edelsüß|Paprika, edelsüß|Paprika, geräuchert|Paprika rosenscharf|Rosenpaprika|Paprika, gemahlen
+170932	Cayenne pepper	Cayennepfeffer	VEGLH	cayenne|chili powder|chilli powder|ground chili|Kashmiri chili powder|Chilipulver|Chili, gemahlen
+171319	Chili powder (US blend)	Chili-Gewürzmischung	VEgLH	chili seasoning|chili powder blend|Chiligewürz
+170931	Black pepper	Pfeffer, schwarz	VEGLH	pepper|ground black pepper|black peppercorns|peppercorns|Pfeffer|schwarzer Pfeffer|Pfefferkörner|Pfeffer, gemahlen
+170933	White pepper	Pfeffer, weiß	VEGLH	ground white pepper|weißer Pfeffer
+170924	Curry powder	Currypulver	VEgLH	curry|madras curry powder|garam masala|Currypulver, mild|Currypulver, scharf
+171332	Pumpkin pie spice	Lebkuchengewürz	VEGLH	mixed spice|apple pie spice|pumpkin spice|Spekulatiusgewürz
+171331	Poultry seasoning	Geflügelgewürz	VEgLH	poultry spice|Hendlgewürz
+172243	Taco seasoning	Taco-Gewürzmischung	VEgLH	taco spice mix|fajita seasoning|Fajita-Gewürz|Tacogewürz
+171325	Garlic powder	Knoblauchpulver	VEGLH	garlic granules|granulated garlic|Knoblauchgranulat
+171327	Onion powder	Zwiebelpulver	VEGLH	onion granules|Zwiebelgranulat
+170934	Saffron	Safran	VEGLH	saffron threads|Safranfäden
+173468	Salt	Salz	VEGLH	table salt|sea salt|kosher salt|flaky salt|fleur de sel|Himalayan salt|Speisesalz|Meersalz|Tafelsalz|Kochsalz|Steinsalz|Jodsalz|Salzflocken
+172238	Capers	Kapern	VEGLH	caper|capers in brine|Kapernbeeren
+172234	Mustard	Senf	VEGLH	prepared mustard|yellow mustard|Dijon mustard|wholegrain mustard|grainy mustard|Dijon-Senf|Dijonsenf|mittelscharfer Senf|Estragonsenf|Kremser Senf|grober Senf
+173472	Horseradish, prepared	Meerrettich	VEGLH	horseradish|prepared horseradish|Kren|Kren, gerieben|Tafelkren|Meerrettich, gerieben
+173471	Vanilla extract	Vanilleextrakt	VEGL	vanilla essence|pure vanilla extract|Vanilleessenz|Vanille-Extrakt
+172236	Vanilla flavouring, alcohol-free	Vanillearoma, alkoholfrei	VEGLH	vanilla bean|vanilla beans|vanilla pod|vanilla paste|vanilla flavoring|Vanilleschote|Vanilleschoten|Vanillemark|Vanillepaste|Vanillearoma
+172241	Balsamic vinegar	Balsamico	VEGLH	balsamic|Aceto Balsamico|Balsamessig|Balsamico-Essig|Balsamicoessig|balsamic glaze
+173469	Cider vinegar	Apfelessig	VEGLH	apple cider vinegar|ACV|Obstessig|Mostessig
+172237	Vinegar, white	Essig	VEGLH	vinegar|white vinegar|distilled vinegar|spirit vinegar|rice vinegar|rice wine vinegar|Branntweinessig|Tafelessig|Reisessig|Haushaltsessig
+172240	Wine vinegar	Weinessig	VEGLH	red wine vinegar|white wine vinegar|sherry vinegar|Rotweinessig|Weißweinessig|Sherryessig
+173800	Chickpeas, canned, drained	Kichererbsen, Dose, abgetropft	VEGLH	chickpeas|garbanzo beans|garbanzos|canned chickpeas|Kichererbsen|Kichererbsen aus der Dose|Kichererbsen, abgetropft
+173757	Chickpeas, cooked	Kichererbsen, gekocht	VEGLH	cooked chickpeas|boiled chickpeas|gekochte Kichererbsen
+173756	Chickpeas, dry	Kichererbsen, getrocknet	VEGLH	dried chickpeas|dry chickpeas|chana|kabuli chana|chana dal|Kichererbsen, trocken|getrocknete Kichererbsen
+174288	Chickpea flour	Kichererbsenmehl	VEGLH	besan|gram flour|garbanzo flour
+172420	Lentils, dry	Linsen, getrocknet	VEGLH	lentils|brown lentils|green lentils|Puy lentils|beluga lentils|black lentils|Linsen|braune Linsen|grüne Linsen|Berglinsen|Tellerlinsen|Belugalinsen|Puy-Linsen
+172421	Lentils, cooked	Linsen, gekocht	VEGLH	cooked lentils|canned lentils|boiled lentils|Linsen aus der Dose|Linsen, Dose|gekochte Linsen
+174284	Red lentils	Rote Linsen	VEGLH	split red lentils|pink lentils|masoor dal|Linsen, rot|rote Linsen, getrocknet
+174259	Urad dal	Urdbohnen	VEGLH	urad|black gram|urad beans|mungo beans|Urid
+172436	Toor dal	Straucherbsen	VEGLH	pigeon peas|tuvar dal|arhar dal|Taubenerbsen
+174256	Mung beans, dry	Mungbohnen, getrocknet	VEGLH	mung beans|moong dal|green gram|Mungbohnen|Mungobohnen
+172428	Split peas, dry	Schälerbsen	VEGLH	split peas|green split peas|yellow split peas|Spalterbsen|Erbsen, geschält|gelbe Erbsen|Trockenerbsen
+173734	Black beans, dry	Schwarze Bohnen, getrocknet	VEGLH	dried black beans|black turtle beans|frijoles negros|schwarze Bohnen, trocken
+173735	Black beans, cooked/canned	Schwarze Bohnen, gekocht	VEGLH	black beans|canned black beans|black beans, canned, drained|cooked black beans|schwarze Bohnen|Schwarze Bohnen, Dose|schwarze Bohnen aus der Dose
+175193	Kidney beans, dry	Kidneybohnen, getrocknet	VEGLH	dried kidney beans|red kidney beans, dry|rajma|Kidneybohnen, trocken
+175194	Kidney beans, cooked	Kidneybohnen, gekocht	VEGLH	cooked kidney beans|boiled kidney beans
+174285	Kidney beans, canned, drained	Kidneybohnen, Dose, abgetropft	VEGLH	kidney beans|red kidney beans|canned kidney beans|Kidneybohnen|rote Bohnen|Kidneybohnen aus der Dose|rote Bohnen aus der Dose
+175202	White beans, dry	Weiße Bohnen, getrocknet	VEGLH	dried white beans|dried cannellini beans|great northern beans|Bohnenkerne, weiß|weiße Bohnen, trocken|Cannellini, getrocknet
+175203	White beans, cooked/canned	Weiße Bohnen, gekocht	VEGLH	white beans|cannellini beans|canned white beans|canned cannellini|butter beans|weiße Bohnen|Cannellini-Bohnen|Cannellini|weiße Bohnen, Dose|weiße Bohnen aus der Dose|Riesenbohnen
+173745	Navy beans, dry	Perlbohnen, getrocknet	VEGLH	haricot beans|pea beans|navy beans|Perlbohnen
+175199	Pinto beans, dry	Wachtelbohnen, getrocknet	VEGLH	dried pinto beans|Pintobohnen, getrocknet|Wachtelbohnen
+174286	Pinto beans, canned, drained	Pintobohnen, Dose, abgetropft	VEGLH	pinto beans|canned pinto beans|Pintobohnen|Wachtelbohnen, Dose
+175189	Borlotti beans, dry	Borlottibohnen, getrocknet	VEGLH	cranberry beans|roman beans|dried borlotti beans
+173736	Borlotti beans, cooked/canned	Borlottibohnen, gekocht	VEGLH	borlotti beans|canned borlotti beans|Borlottibohnen|Borlotti, Dose
+173758	Black-eyed peas, dry	Augenbohnen, getrocknet	VEGLH	black-eyed beans|cowpeas|lobia|Schwarzaugenbohnen
+173759	Black-eyed peas, cooked/canned	Augenbohnen, gekocht	VEGLH	black-eyed peas|canned black-eyed peas|Augenbohnen|Augenbohnen, Dose
+173727	Adzuki beans, dry	Adzukibohnen, getrocknet	VEGLH	adzuki|azuki beans|Azukibohnen|rote Bohnen, japanisch
+175205	Fava beans, dry	Favabohnen, getrocknet	VEGLH	dried fava beans|dried broad beans|Saubohnen, getrocknet|Dicke Bohnen, getrocknet
+173753	Fava beans, cooked/canned	Favabohnen, gekocht	VEGLH	ful medames|foul|canned fava beans|Favabohnen, Dose|Ful
+172423	Lupin beans	Lupinen	VEGLH	lupini|lupini beans|Süßlupinen|Lupinenkerne
+174270	Soybeans, dry	Sojabohnen, getrocknet	VEGLH	soybeans|soya beans|dried soybeans|Sojabohnen
+172441	Soy nuts	Sojabohnen, geröstet	VEGLH	roasted soybeans|soynuts|Sojanüsse
+174273	Soy flour	Sojamehl	VEGLH	soya flour|full-fat soy flour|Sojamehl, vollfett
+174275	Textured vegetable protein (TVP)	Sojagranulat	VEGLH	TVP|soy mince|dried soy mince|soy chunks|defatted soy flour|Sojaschnetzel|Sojafleisch|Sojawürfel|Soja-Granulat|Sojabrocken|Sojahack
+174276	Soy protein isolate	Sojaproteinisolat	VEGLH	soy protein powder|soy protein|Sojaprotein|Sojaproteinpulver
+172475	Tofu, firm	Tofu, fest	VEGLH	tofu|firm tofu|bean curd|Naturtofu|Tofu natur|Tofu, natur
+174291	Tofu, extra firm	Tofu, extrafest	VEGLH	extra firm tofu|extra-firm tofu|smoked tofu|pressed tofu|Räuchertofu|Tofu, geräuchert
+172476	Tofu, medium-firm	Tofu, mittelfest	VEGLH	medium tofu|regular tofu|Tofu, mittel
+172449	Silken tofu	Seidentofu	VEGLH	soft tofu|Tofu, weich|Seiden-Tofu|Tofu, seidig
+172451	Tofu, fried	Tofu, frittiert	VEGLH	fried tofu|deep-fried tofu|tofu puffs|aburaage|Tofu-Puffs|gebratener Tofu
+174272	Tempeh	Tempeh	VEGLH	tempe
+172443	Natto	Natto	VEGLH	nattō
+172442	Miso	Miso	VEgLH	miso paste|white miso|red miso|shiro miso|Misopaste|Miso-Paste
+175215	Soy milk, unsweetened	Sojadrink, ungesüßt	VEGLH	soy milk|soya milk|unsweetened soy milk|Sojamilch|Sojadrink|Soja-Drink|Sojamilch, ungesüßt
+172456	Soy milk, sweetened	Sojadrink, gesüßt	VEGLH	sweetened soy milk|vanilla soy milk|soy milk original|Sojamilch, gesüßt|Sojadrink Vanille
+174832	Almond milk, unsweetened	Mandeldrink, ungesüßt	VEGLH	almond milk|almond drink|Mandelmilch|Mandeldrink
+171942	Rice milk	Reisdrink	VEGLH	rice drink|oat milk|oat drink|Reismilch|Hafermilch|Haferdrink|Hafer-Drink
+174116	Coconut milk drink	Kokosdrink	VEGLH	coconut beverage|coconut milk beverage|Kokosnussdrink|Kokosmilchdrink
+174289	Hummus	Hummus	VEGLH	houmous|hommus|Humus|Kichererbsenpüree
+174296	Refried beans	Refried Beans	VEGLH	frijoles refritos|Bohnenmus|vegetarian refried beans
+175182	Baked beans	Baked Beans	VEgLH	baked beans in tomato sauce|Bohnen in Tomatensauce|weiße Bohnen in Tomatensauce
+174258	Glass noodles	Glasnudeln	VEGLH	cellophane noodles|bean thread noodles|mung bean noodles|mung bean vermicelli|Glasnudeln, trocken
+173755	Carob powder	Carobpulver	VEGLH	carob flour|carob|Johannisbrotpulver
+174287	Veggie burger patty	Veggie-Burger-Patty	VEgLH	veggie burger|soy burger|vegetarian burger patty|vegan burger patty|Gemüselaibchen|Sojalaibchen|Veggie-Burger
+174269	Vegetarian sausage	Vegetarische Wurst	EgLH	veggie sausage|meatless sausage|vegetarische Würstchen|Veggie-Wurst
+172430	Peanuts	Erdnüsse	VEGLH	peanut|groundnuts|raw peanuts|Erdnuss|Erdnusskerne|Erdnüsse, roh
+173806	Peanuts, roasted	Erdnüsse, geröstet	VEGLH	roasted peanuts|dry-roasted peanuts|unsalted peanuts|Erdnüsse, geröstet, ungesalzen
+174262	Peanuts, salted	Erdnüsse, gesalzen	VEGLH	salted peanuts|Salzerdnüsse|Erdnüsse, geröstet und gesalzen
+174294	Peanut butter	Erdnussbutter	VEGLH	smooth peanut butter|creamy peanut butter|Erdnusscreme|Erdnussbutter, cremig
+172469	Peanut butter, crunchy	Erdnussbutter, crunchy	VEGLH	crunchy peanut butter|chunky peanut butter|Erdnussbutter mit Stückchen
+172470	Peanut butter, unsalted	Erdnussmus	VEGLH	natural peanut butter|100% peanut butter|unsalted peanut butter|Erdnussmus, ungesalzen|Erdnussmark
+170567	Almonds	Mandeln	VEGLH	almond|whole almonds|raw almonds|natural almonds|Mandelkerne|Mandeln, ganz|Mandeln, ungeschält
+170568	Almonds, blanched	Mandeln, blanchiert	VEGLH	blanched almonds|ground almonds|almond flour|almond meal|flaked almonds|sliced almonds|slivered almonds|Mandeln, gemahlen|gemahlene Mandeln|Mandelmehl|Mandelblättchen|Mandelstifte|Mandeln, geschält|geriebene Mandeln
+170158	Almonds, roasted	Mandeln, geröstet	VEGLH	roasted almonds|toasted almonds|geröstete Mandeln
+168588	Almond butter	Mandelmus	VEGLH	almond paste (nut butter)|Mandelbutter|Mandelcreme|weißes Mandelmus
+170160	Almond paste	Marzipanrohmasse	VEGLH	marzipan|Mandelpaste
+170569	Brazil nuts	Paranüsse	VEGLH	brazil nut|Paranuss|Paranusskerne
+170162	Cashews	Cashewkerne	VEGLH	cashew|cashew nuts|raw cashews|Cashewnüsse|Kaschunüsse|Cashewnuss
+170571	Cashews, roasted	Cashewkerne, geröstet	VEGLH	roasted cashews|geröstete Cashews
+169421	Cashews, salted	Cashewkerne, gesalzen	VEGLH	salted cashews|gesalzene Cashews
+170163	Cashew butter	Cashewmus	VEGLH	cashew paste|Cashewbutter|Cashewcreme
+170581	Hazelnuts	Haselnüsse	VEGLH	hazelnut|filberts|ground hazelnuts|Haselnuss|Haselnusskerne|Haselnüsse, gemahlen|gemahlene Haselnüsse|geriebene Haselnüsse
+170583	Hazelnuts, roasted	Haselnüsse, geröstet	VEGLH	roasted hazelnuts|toasted hazelnuts|geröstete Haselnüsse
+170178	Macadamia nuts	Macadamianüsse	VEGLH	macadamia|macadamias|Macadamia-Nüsse
+170182	Pecans	Pekannüsse	VEGLH	pecan|pecan halves|pecan nuts|Pecannüsse|Pekannusskerne
+170591	Pine nuts	Pinienkerne	VEGLH	pine nut|pignoli|pinoli|Pinienkern
+170184	Pistachios	Pistazien	VEGLH	pistachio|pistachio nuts|shelled pistachios|Pistazienkerne|Pistazie
+169426	Pistachios, roasted, salted	Pistazien, geröstet, gesalzen	VEGLH	salted pistachios|gesalzene Pistazien
+170187	Walnuts	Walnüsse	VEGLH	walnut|walnut halves|walnut pieces|chopped walnuts|Walnusskerne|Baumnüsse|Nüsse|geriebene Nüsse|Nüsse, gerieben|Walnuss
+169427	Mixed nuts, salted	Nussmischung, gesalzen	VEGLH	mixed nuts|salted mixed nuts|Nussmix|gemischte Nüsse
+167561	Trail mix	Studentenfutter	VEGLH	student mix|nuts and raisins|Nuss-Frucht-Mischung
+170575	Chestnuts, raw	Esskastanien, roh	VEGLH	chestnuts|sweet chestnuts|Edelkastanien|Kastanien|Maroni, roh|Maroni
+170168	Chestnuts, cooked	Maroni, gekocht	VEGLH	cooked chestnuts|vacuum-packed chestnuts|peeled cooked chestnuts|Esskastanien, gekocht|Kastanien, vorgegart|Maroni, vorgegart
+170190	Chestnuts, roasted	Maroni, geröstet	VEGLH	roasted chestnuts|heiße Maroni|Esskastanien, geröstet|gebratene Maroni
+170167	Chestnuts, dried	Kastanien, getrocknet	VEGLH	dried chestnuts|chestnut flour|Kastanienmehl|Maronimehl
+170169	Coconut, fresh	Kokosnuss, frisch	VEGLH	coconut|fresh coconut|coconut meat|Kokosnuss|Kokosfleisch
+170170	Desiccated coconut	Kokosraspel	VEGLH	shredded coconut|unsweetened coconut|coconut flakes|dried coconut|Kokosflocken|Kokosraspeln|Kokoschips
+168586	Coconut, sweetened shredded	Kokosraspel, gesüßt	VEGLH	sweetened coconut|sweetened shredded coconut|sweetened coconut flakes
+170173	Coconut milk, canned	Kokosmilch	VEGLH	coconut milk|full-fat coconut milk|tinned coconut milk|Kokosmilch, Dose|Kokosnussmilch
+170580	Coconut cream	Kokoscreme	VEGLH	coconut cream unsweetened|thick coconut milk|Kokossahne|Kokosnusscreme|Kokosrahm
+170171	Cream of coconut, sweetened	Kokoscreme, gesüßt	VEGLH	cream of coconut|sweetened coconut cream|Coco Lopez
+170174	Coconut water	Kokoswasser	VEGLH	Kokosnusswasser
+170554	Chia seeds	Chiasamen	VEGLH	chia|chia seed|Chia-Samen
+169414	Flaxseed	Leinsamen	VEGLH	flax|flaxseeds|flax seeds|linseed|linseeds|ground flaxseed|flax meal|Leinsamen, geschrotet|Leinsamen, gemahlen|Leinsaat
+170148	Hemp seeds	Hanfsamen	VEGLH	hemp hearts|hulled hemp seeds|Hanfsamen, geschält|Hanfnüsse
+170556	Pumpkin seeds	Kürbiskerne	VEGLH	pepitas|pumpkin seed kernels|Kürbiskern|steirische Kürbiskerne
+170557	Pumpkin seeds, roasted	Kürbiskerne, geröstet	VEGLH	roasted pumpkin seeds|roasted pepitas|geröstete Kürbiskerne
+170150	Sesame seeds	Sesam	VEGLH	sesame|white sesame|black sesame|Sesamsamen|Sesamkörner|schwarzer Sesam|weißer Sesam
+170151	Sesame seeds, toasted	Sesam, geröstet	VEGLH	toasted sesame seeds|roasted sesame seeds|gerösteter Sesam
+170189	Tahini	Tahini	VEGLH	tahina|sesame paste|sesame butter|Sesampaste|Sesammus|Tahin
+170562	Sunflower seeds	Sonnenblumenkerne	VEGLH	sunflower seed kernels|sunflower kernels|Sonnenblumenkern
+170563	Sunflower seeds, roasted	Sonnenblumenkerne, geröstet	VEGLH	roasted sunflower seeds|geröstete Sonnenblumenkerne
+170155	Sunflower seed butter	Sonnenblumenkernmus	VEGLH	sunbutter|sunflower butter|Sonnenblumenmus
+169756	Rice, white	Reis, weiß	VEGLH	rice|white rice|long-grain rice|basmati|basmati rice|jasmine rice|Reis|Langkornreis|Basmatireis|Jasminreis|Duftreis|Patnareis
+169757	Rice, white, cooked	Reis, weiß, gekocht	VEGLH	cooked rice|steamed rice|boiled rice|cooked basmati rice|cooked jasmine rice|gekochter Reis|Reis, gekocht|gekochter Basmatireis
+169760	Rice, medium-grain	Mittelkornreis	VEGLH	risotto rice|arborio|arborio rice|carnaroli|paella rice|bomba rice|Risottoreis|Arborio-Reis|Paellareis
+168931	Rice, short-grain	Rundkornreis	VEGLH	sushi rice|pudding rice|Japanese rice|calrose rice|Milchreis|Sushireis|Rundkorn-Reis
+168932	Rice, short-grain, cooked	Rundkornreis, gekocht	VEGLH	cooked sushi rice|cooked short-grain rice|gekochter Sushireis
+168883	Glutinous rice	Klebreis	VEGLH	sticky rice|sweet rice|Thai sticky rice|mochigome|Klebereis
+169711	Glutinous rice, cooked	Klebreis, gekocht	VEGLH	cooked sticky rice|gekochter Klebreis
+169758	Rice, parboiled	Parboiled-Reis	VEGLH	parboiled rice|converted rice|Parboiled Reis
+169703	Brown rice	Naturreis	VEGLH	wholegrain rice|whole grain rice|brown basmati|Vollkornreis|brauner Reis|Naturreis, Langkorn
+169704	Brown rice, cooked	Naturreis, gekocht	VEGLH	cooked brown rice|gekochter Vollkornreis|Vollkornreis, gekocht
+169726	Wild rice	Wildreis	VEGLH	Wasserreis
+169714	Rice flour	Reismehl	VEGLH	white rice flour|Reismehl, weiß
+168898	Brown rice flour	Vollkornreismehl	VEGLH	wholegrain rice flour|Naturreismehl
+169742	Rice noodles	Reisnudeln	VEGLH	rice vermicelli|rice sticks|pad thai noodles|pho noodles|bun noodles|Reisbandnudeln|Reisvermicelli|Reisnudeln, trocken
+168914	Rice noodles, cooked	Reisnudeln, gekocht	VEGLH	cooked rice noodles|gekochte Reisnudeln
+169761	Wheat flour, white	Weizenmehl, glatt/Type 480	VELH	flour|all-purpose flour|plain flour|white flour|cake flour|pastry flour|tipo 00|Mehl|Weizenmehl|Weizenmehl glatt|Weizenmehl universal|Weizenmehl griffig|glattes Mehl|griffiges Mehl|Universalmehl|Weißmehl|Type 480|Type 405|W480|Doppelgriffiges Mehl|Spätzlemehl
+168913	Wheat flour, bread	Weizenmehl, Type 700	VELH	bread flour|strong flour|strong white flour|pizza flour|Brotmehl|Type 550|W700|Pizzamehl|Weizenmehl Type 550
+168893	Wheat flour, whole-grain	Weizenvollkornmehl	VELH	whole wheat flour|wholemeal flour|whole grain flour|Vollkornmehl|Weizenvollmehl|Type 1700|Weizenmehl, Vollkorn
+168895	Self-raising flour	Mehl mit Backpulver	VELH	self-rising flour|selbsttreibendes Mehl|Backmehl mit Triebmittel
+173916	Wheat semolina (farina)	Weizengrieß	VELH	farina|cream of wheat|soft wheat semolina|Grieß|Gries|Weichweizengrieß|Weizengries
+168933	Semolina, durum	Hartweizengrieß	VELH	durum semolina|semolina|semola|semolina flour|semola rimacinata|Hartweizengries|Hartweizenmehl
+170688	Bulgur	Bulgur	VELH	bulghur|burghul|bulgur wheat|cracked wheat|Weizengrütze|Bulgur, trocken
+170287	Bulgur, cooked	Bulgur, gekocht	VELH	cooked bulgur|gekochter Bulgur
+169699	Couscous	Couscous	VELH	cous cous|pearl couscous|Israeli couscous|ptitim|Kuskus|Couscous, trocken
+169700	Couscous, cooked	Couscous, gekocht	VELH	cooked couscous|gekochter Couscous
+169745	Spelt	Dinkel	VELH	spelt grain|spelt flour|whole spelt flour|farro|Dinkelkörner|Dinkelmehl|Dinkelvollkornmehl|Grünkern|Dinkelreis
+169746	Spelt, cooked	Dinkel, gekocht	VELH	cooked spelt|cooked farro|gekochter Dinkel
+169743	Khorasan wheat	Khorasan-Weizen	VELH	Kamut|khorasan|Kamut-Weizen
+168890	Wheat berries	Weizenkörner	VELH	wheat kernels|whole wheat grain|Weizen|Weizen, ganzes Korn
+169722	Wheat bran	Weizenkleie	VELH	bran|Kleie
+168892	Wheat germ	Weizenkeime	VELH	Weizenkeimlinge
+168147	Vital wheat gluten	Weizengluten	VELH	wheat gluten|gluten flour|seitan powder|seitan flour|Seitanpulver|Glutenpulver|Weizenkleber|Seitan-Fix
+173904	Rolled oats	Haferflocken	VEgLH	oats|oat flakes|porridge oats|quick oats|old-fashioned oats|instant oats|oatmeal (dry)|Haferflocken, kernig|Haferflocken, zart|Hafer|Feinblatt-Haferflocken|Großblatt-Haferflocken
+169705	Oat groats	Haferkörner	VEgLH	whole oats|steel-cut oats|oat kernels|Hafer, ganzes Korn|Nackthafer
+173905	Oatmeal, cooked	Haferbrei, mit Wasser	VEgLH	porridge|cooked oatmeal|oat porridge|Haferbrei|Haferschleim
+168872	Oat bran	Haferkleie	VEgLH	Haferkleie-Flocken
+169741	Oat flour	Hafermehl	VEgLH	ground oats|Hafermehl, fein
+170284	Pearl barley	Rollgerste	VELH	barley|pot barley|Gerste|Perlgraupen|Graupen|Rollgerstl|Gerstengraupen
+170285	Pearl barley, cooked	Rollgerste, gekocht	VELH	cooked barley|cooked pearl barley|gekochte Graupen
+169739	Barley flour	Gerstenmehl	VELH	Gerstenschrot
+168884	Rye berries	Roggenkörner	VELH	rye grain|whole rye|Roggen
+168886	Rye flour	Roggenmehl	VELH	Roggenmehl Type 960|Roggenmehl Type 1150|Type 960|Type 1150|R960|light rye flour|medium rye flour
+168885	Rye flour, wholemeal	Roggenvollkornmehl	VELH	dark rye flour|whole rye flour|Roggenmehl, dunkel|Type 1800|Roggenschrot
+170286	Buckwheat	Buchweizen	VEGLH	buckwheat groats|Buchweizenkörner|Heiden|Hadn
+170685	Kasha (roasted buckwheat)	Buchweizen, geröstet	VEGLH	kasha|roasted buckwheat|gerösteter Buchweizen
+170687	Buckwheat flour	Buchweizenmehl	VEGLH	Heidenmehl
+169702	Millet	Hirse	VEGLH	millet grain|proso millet|Goldhirse|Hirsekörner|Braunhirse
+168871	Millet, cooked	Hirse, gekocht	VEGLH	cooked millet|gekochte Hirse
+172023	Millet flour	Hirsemehl	VEGLH	Hirsemehl, fein
+168874	Quinoa	Quinoa	VEGLH	white quinoa|red quinoa|black quinoa|Quinoasamen|Quinoa, trocken
+168917	Quinoa, cooked	Quinoa, gekocht	VEGLH	cooked quinoa|gekochte Quinoa
+170682	Amaranth	Amaranth	VEGLH	amaranth grain|Amarant|Amaranth, trocken
+169747	Teff	Teff	VEGLH	teff flour|Zwerghirse|Teffmehl
+169716	Sorghum	Sorghumhirse	VEGLH	jowar|milo|Mohrenhirse
+168943	Sorghum flour	Sorghummehl	VEGLH	jowar flour|Sorghum-Mehl
+168929	Polenta	Polenta	VEGLH	cornmeal|corn grits|grits|Maisgrieß|Polentagrieß|Kukuruzgrieß|Maisgries
+169697	Cornmeal, whole-grain	Maismehl, Vollkorn	VEGLH	stone-ground cornmeal|whole grain cornmeal|Vollkornmaismehl
+169695	Corn flour	Maismehl	VEGLH	fine cornmeal|maize flour|Maismehl, fein
+169696	Masa harina	Masa Harina	VEGLH	masa|corn masa flour|nixtamalized corn flour|Maismehl für Tortillas
+169698	Cornstarch	Maisstärke	VEGLH	cornflour|corn starch|Maizena|Speisestärke|Stärke|Stärkemehl|Maisstärkemehl
+170684	Potato starch	Kartoffelstärke	VEGLH	arrowroot|arrowroot flour|arrowroot starch|tapioca starch|tapioca flour|Pfeilwurzelmehl|Kartoffelmehl|Tapiokastärke|Tapiokamehl
+169717	Tapioca pearls	Tapiokaperlen	VEGLH	tapioca|sago|sago pearls|boba|Tapioka|Tapiokaperlen, trocken
+168927	Pasta, dry	Nudeln, trocken	VELH	pasta|dried pasta|spaghetti|penne|fusilli|macaroni|linguine|rigatoni|farfalle|orzo|risoni|lasagne sheets|lasagna noodles|Nudeln|Teigwaren|Makkaroni|Maccheroni|Hörnchen|Spiralen|Hartweizennudeln|Lasagneblätter|Lasagnenudeln
+168928	Pasta, cooked	Nudeln, gekocht	VELH	cooked pasta|cooked spaghetti|cooked macaroni|gekochte Nudeln|Spaghetti, gekocht|Pasta, gekocht
+169755	Egg noodles, dry	Eiernudeln, trocken	ELH	egg noodles|egg pasta|tagliatelle|fettuccine|pappardelle|Chinese egg noodles|mie noodles|lo mein noodles|Eiernudeln|Eierteigwaren|Bandnudeln|Suppennudeln|Fadennudeln|Fleckerl|Spätzle|Eierspätzle|Mie-Nudeln|Mienudeln
+168926	Egg noodles, cooked	Eiernudeln, gekocht	ELH	cooked egg noodles|gekochte Eiernudeln|Spätzle, gekocht|gekochte Bandnudeln
+169738	Pasta, whole-wheat, dry	Vollkornnudeln, trocken	VELH	whole wheat pasta|wholemeal pasta|whole grain pasta|Vollkornnudeln|Vollkornspaghetti|Vollkornteigwaren
+168910	Pasta, whole-wheat, cooked	Vollkornnudeln, gekocht	VELH	cooked whole wheat pasta|gekochte Vollkornnudeln
+169727	Pasta, fresh	Frische Nudeln	ELH	fresh pasta|fresh egg pasta|frische Pasta|Frischnudeln|Frischeinudeln
+168899	Pasta, gluten-free, dry	Glutenfreie Nudeln, trocken	VEGLH	gluten-free pasta|corn pasta|glutenfreie Nudeln|Maisnudeln|Maisnudeln, trocken
+168906	Soba noodles	Soba-Nudeln	VELH	soba|buckwheat noodles|Buchweizennudeln
+168907	Soba noodles, cooked	Soba-Nudeln, gekocht	VELH	cooked soba|gekochte Soba
+168908	Wheat noodles (udon/somen)	Weizennudeln (Udon/Somen)	VELH	udon|udon noodles|somen|somen noodles|wheat noodles|ramen noodles|Udon-Nudeln|Weizennudeln|Ramen-Nudeln
+168909	Wheat noodles, cooked	Weizennudeln, gekocht	VELH	cooked udon|cooked somen|cooked ramen noodles|gekochte Udon
+171646	Granola	Knuspermüsli	EgLH	granola clusters|crunchy muesli|Crunchy-Müsli|Knuspermüsli, selbstgemacht
+173912	Puffed rice	Puffreis	VEGLH	rice puffs|Reis, gepufft|gepuffter Reis|Reispops
+174924	Bread, white	Weißbrot	VELH	white bread|toast bread|sandwich bread|toast|Toastbrot|Kastenweißbrot|Weißbrot, Toast|Sandwichbrot
+172688	Bread, whole-wheat	Vollkornbrot	VELH	wholemeal bread|whole wheat bread|whole grain bread|Weizenvollkornbrot|Vollkorntoast|Vollkornbrot, Weizen
+168013	Bread, multigrain	Mehrkornbrot	VELH	multigrain bread|seeded bread|Körnerbrot|Mehrkorntoast|Fitnessbrot
+172684	Bread, rye	Roggenbrot	VELH	rye bread|mixed rye bread|Roggenmischbrot|Bauernbrot|Schwarzbrot|Hausbrot|Mischbrot|Sauerteigbrot
+174918	Pumpernickel	Pumpernickel	VELH	dark rye bread|Vollkorn-Roggenbrot|Schwarzbrot, Vollkorn
+172675	Baguette	Baguette	VELH	French bread|French baguette|sourdough bread|Vienna bread|ciabatta|Italian bread|Pariser Brot|Stangenbrot|Pariser Wecken|Weißbrot, Baguette
+175031	Bread roll	Semmel	VELH	kaiser roll|kaiser rolls|bread rolls|hard roll|crusty roll|Kaisersemmel|Kaisersemmeln|Semmeln|Brötchen|Schrippe|Weckerl|Weckle|Handsemmel|Salzstangerl
+172794	Bread roll, whole-wheat	Vollkornweckerl	VELH	wholemeal roll|whole wheat roll|Vollkornbrötchen|Vollkornsemmel|Vollkornweckerln
+172796	Burger bun	Burgerbrötchen	VELH	hamburger bun|hamburger buns|hot dog bun|burger buns|Burgerbrot|Hamburgerbrötchen|Burger-Bun|Hot-Dog-Brötchen
+172816	Pita bread	Pitabrot	VELH	pita|pitta|pitta bread|pita pocket|Fladenbrot
+174916	Pita bread, whole-wheat	Vollkorn-Pitabrot	VELH	whole wheat pita|wholemeal pitta|Vollkornpita
+171845	Naan	Naan-Brot	ELH	nan|naan bread|Naanbrot|Nan-Brot
+171844	Chapati	Chapati	VELH	roti|chapatti|phulka|Chapatis
+175037	Tortilla, wheat	Weizentortilla	VELH	flour tortilla|flour tortillas|wrap|wraps|burrito tortilla|tortilla wraps|Tortilla-Wraps|Weizentortillas
+174081	Tortilla, whole-wheat	Vollkorntortilla	VELH	whole wheat tortilla|whole wheat wraps|Vollkornwraps|Vollkorn-Wraps
+175036	Tortilla, corn	Maistortilla	VEGLH	corn tortilla|corn tortillas|Maistortillas|Maisfladen
+172800	Taco shells	Taco-Schalen	VEGLH	hard taco shells|Tacoschalen
+175051	Bagel	Bagel	VELH	bagels|plain bagel
+173238	English muffin	English Muffin	VELH	english muffins
+174987	Croissant	Croissant	EH	croissants|butter croissant|Buttercroissant|Butterkipferl
+172751	Croutons	Croutons	VELH	Brotwürfel, geröstet|Brotcroutons
+174928	Breadcrumbs	Paniermehl	VELH	bread crumbs|dried breadcrumbs|panko|Semmelbrösel|Brösel|Semmelbrösel, gerieben|Weckmehl
+172739	Crispbread	Knäckebrot	VELH	rye crispbread|crispbreads|Knäcke|Ryvita|Wasa
+172746	Crackers, saltine	Salzcracker	VELH	saltines|saltine crackers|soda crackers|crackers|Cracker|Soda-Cracker
+174981	Rusks	Zwieback	ELH	rusk|rusk toast|Zwiebäcke
+172740	Matzo	Matze	VELH	matzah|matza|matzos|Mazzen|Matzen|Matzot
+172791	Filo pastry	Filoteig	VELH	phyllo|filo|phyllo dough|filo dough|Strudelteig|Yufka|Yufkateig|Filo-Teig
+172790	Puff pastry	Blätterteig	VELH	puff pastry dough|ready-rolled puff pastry|Blätterteig, Fertigteig|Butterblätterteig
+172814	Pie crust dough	Mürbteig	VELH	shortcrust pastry|pie dough|pastry dough|tart crust|Mürbeteig|Mürbteig, Fertigteig
+172802	Wonton wrappers	Wan-Tan-Blätter	ELH	wonton skins|egg roll wrappers|dumpling wrappers|gyoza wrappers|spring roll wrappers|Wontonblätter|Teigblätter|Frühlingsrollenteig|Gyoza-Teig|Dumpling-Teig
+175043	Yeast, dry	Trockenhefe	VEGLH	active dry yeast|instant yeast|dried yeast|nutritional yeast|yeast flakes|Trockengerm|Hefeflocken|Edelhefeflocken|Germ, getrocknet
+175042	Yeast, fresh	Hefe	VEGLH	fresh yeast|compressed yeast|cake yeast|yeast|Germ|Frischhefe|Frischgerm|Hefewürfel|Germwürfel
+172804	Baking powder	Backpulver	VEgLH	Weinsteinbackpulver|Backpulver, glutenfrei
+175040	Baking soda	Natron	VEGLH	bicarbonate of soda|bicarb|bicarb soda|sodium bicarbonate|Speisenatron|Backsoda|Kaiser-Natron
+175041	Cream of tartar	Weinstein	VEGLH	Weinsteinpulver|potassium bitartrate
+167717	Yeast extract spread	Hefeextrakt	VEgLH	yeast extract|Marmite|Vegemite|Vitam-R|Hefeextrakt-Aufstrich|Hefepaste
+172821	Ladyfingers	Biskotten	ELH	savoiardi|sponge fingers|ladyfinger biscuits|Löffelbiskuits|Biskuitkekse
+172819	Butter biscuits	Butterkekse	ELH	butter cookies|tea biscuits|petit beurre|Butterkeks|Leibniz-Kekse|Kekse
+174957	Graham crackers	Vollkornkekse	ELH	graham cracker|digestive biscuits|digestives|Digestive-Kekse|Graham-Cracker
+169677	Potato chips	Kartoffelchips	VEGLH	crisps|potato crisps|Chips|Kartoffelchips, gesalzen
+167558	Tortilla chips	Tortilla-Chips	VEGLH	corn chips|nachos|Tortillachips|Maischips
+167959	Popcorn	Popcorn	VEGLH	air-popped popcorn|popcorn kernels|Popcornmais|Puffmais|Popcorn, ungesalzen
+167555	Pretzels	Salzbrezeln	VELH	pretzel sticks|mini pretzels|hard pretzels|Salzstangen|Knabberbrezeln|Brezeln, hart
+170250	Rice cakes	Reiswaffeln	VEGLH	rice cake|puffed rice cakes|Reiswaffel|Reiskräcker
+171413	Olive oil	Olivenöl	VEGLH	extra virgin olive oil|EVOO|light olive oil|Olivenöl extra vergine|natives Olivenöl|Olivenöl nativ extra
+171025	Sunflower oil	Sonnenblumenöl	VEGLH	vegetable oil|cooking oil|neutral oil|oil|Pflanzenöl|Speiseöl|neutrales Öl|Öl
+172338	Sunflower oil, high oleic	Sonnenblumenöl, high oleic	VEGLH	high oleic sunflower oil|frying oil|Bratöl|High-Oleic-Öl|Brat- und Frittieröl
+172336	Canola oil	Rapsöl	VEGLH	rapeseed oil|canola|Rapsöl, raffiniert|Rapskernöl
+171411	Soybean oil	Sojaöl	VEGLH	soya oil|soy oil
+171410	Peanut oil	Erdnussöl	VEGLH	groundnut oil
+171016	Sesame oil	Sesamöl	VEGLH	toasted sesame oil|geröstetes Sesamöl|pumpkin seed oil|Kürbiskernöl|Kernöl|steirisches Kürbiskernöl
+171412	Coconut oil	Kokosöl	VEGLH	coconut fat|Kokosfett|Kokosnussöl|Palmin
+171015	Palm oil	Palmöl	VEGLH	Palmfett|red palm oil
+171028	Grapeseed oil	Traubenkernöl	VEGLH	grape seed oil
+171030	Walnut oil	Walnussöl	VEGLH	Nussöl
+171427	Hazelnut oil	Haselnussöl	VEGLH	hazelnut oil cold-pressed
+167702	Flaxseed oil	Leinöl	VEGLH	linseed oil|flax oil|Leinsamenöl
+173573	Avocado oil	Avocadoöl	VEGLH	Avocado-Öl
+172337	Mustard oil	Senföl	VEGLH	sarson ka tel|mustard seed oil
+171421	Cocoa butter	Kakaobutter	VEGLH	cacao butter
+171401	Lard	Schweineschmalz	GL	pork lard|pork fat|Schmalz|Schweinefett
+171400	Beef tallow	Rindertalg	GLh	tallow|beef dripping|dripping|Rinderfett|Talg
+173564	Chicken fat	Hühnerfett	GLh	schmaltz|chicken schmaltz|Hühnerschmalz|Hendlfett
+173572	Goose fat	Gänseschmalz	GLh	Gänsefett|duck fat|Entenschmalz|Entenfett
+172345	Bacon fat	Speckfett	GL	bacon grease|bacon drippings|Speckschmalz
+172349	Margarine	Margarine	VEGLH	vegan butter|plant butter|vegetable spread|Pflanzenmargarine|Pflanzenbutter|vegane Butter|Backmargarine|Thea|Rama|Alsan
+171009	Mayonnaise	Mayonnaise	EGLH	mayo|Majonäse|Mayonnaise 80%
+173594	Mayonnaise, light	Mayonnaise, fettreduziert	EGLH	light mayo|light mayonnaise|reduced fat mayonnaise|Salatmayonnaise|Mayo light|leichte Mayonnaise
+167695	Vegan mayonnaise	Vegane Mayonnaise	VEGLH	eggless mayonnaise|vegan mayo|tofu mayonnaise|Veganaise|vegane Mayo|Tofu-Mayonnaise
+171417	Vinaigrette	Vinaigrette	VEGLH	oil and vinegar dressing|French vinaigrette|Essig-Öl-Dressing|Essig und Öl|Marinade (Essig-Öl)
+173592	Ranch dressing	Ranch-Dressing	EgH	ranch
+169055	Caesar dressing	Caesar-Dressing	gH	caesar salad dressing
+171402	Thousand Island dressing	Thousand-Island-Dressing	EgLH	thousand island|1000 Island|Cocktailsauce (Dressing)
+171043	Honey mustard dressing	Honig-Senf-Dressing	EgLH	honey mustard|Honig-Senf-Sauce
+171287	Egg	Ei	EGLH	eggs|whole egg|whole eggs|medium egg|large egg|Eier|Vollei|Hühnerei|Hühnereier
+172183	Egg white	Eiklar	EGLH	egg whites|Eiweiß|Hühnereiweiß|Eischnee|Klar
+172184	Egg yolk	Eigelb	EGLH	egg yolks|yolk|yolks|Dotter|Eidotter
+173424	Egg, hard-boiled	Ei, hart gekocht	EGLH	hard-boiled egg|hard-boiled eggs|boiled egg|boiled eggs|hartes Ei|gekochtes Ei|hart gekochte Eier
+172188	Egg powder	Volleipulver	EGLH	dried egg|powdered egg|whole egg powder|Eipulver|Trockenvollei
+172204	Egg white powder	Eiklarpulver	EGLH	dried egg white|meringue powder|Trockeneiweiß|Hühnereiweißpulver
+172189	Duck egg	Entenei	EGLH	duck eggs|Enteneier
+172191	Quail egg	Wachtelei	EGLH	quail eggs|Wachteleier
+172217	Milk, whole	Vollmilch	EGH	milk|whole milk|full-fat milk|full cream milk|cow's milk|Milch|Kuhmilch|Frischmilch|Vollmilch 3,5%|Heumilch|Bergbauernmilch
+171266	Milk, lactose-free	Milch, laktosefrei	EGLH	lactose-free milk|laktosefreie Milch|laktosefreie Vollmilch|lactose free milk
+172205	Milk, semi-skimmed	Milch, fettarm	EGH	semi-skimmed milk|2% milk|reduced-fat milk|low-fat milk|fettarme Milch|Halbfettmilch|teilentrahmte Milch|Milch 1,5%
+173441	Milk, 1% fat	Leichtmilch	EGH	1% milk|light milk|Milch 1%|Leichtmilch 0,9%
+173432	Milk, skimmed	Magermilch	EGH	skim milk|skimmed milk|fat-free milk|nonfat milk|Magermilch 0,1%|entrahmte Milch
+171278	Goat milk	Ziegenmilch	EGH	goat's milk
+170874	Buttermilk	Buttermilch	EGH	cultured buttermilk|Buttermilch natur
+170904	Kefir	Kefir	EGH	milk kefir|Milchkefir|Kefir natur
+171276	Evaporated milk	Kondensmilch, ungezuckert	EGH	evaporated whole milk|unsweetened condensed milk|Kondensmilch|Dosenmilch|Kaffeemilch|Kondensmilch 7,5%|Kondensmilch 10%
+171275	Sweetened condensed milk	Kondensmilch, gezuckert	EGH	condensed milk|gezuckerte Kondensmilch|Milchmädchen|Kondensmilch gesüßt
+173461	Dulce de leche	Dulce de Leche	EGH	milk caramel|cajeta|Milchkaramell|Milchkaramellcreme
+170876	Milk powder, whole	Vollmilchpulver	EGH	powdered milk|dried milk|whole milk powder|dry milk|Milchpulver|Trockenmilch
+170877	Milk powder, skimmed	Magermilchpulver	EGH	nonfat dry milk|skim milk powder|skimmed milk powder
+170859	Cream, heavy (36%)	Schlagobers (36 %)	EGH	cream|heavy cream|heavy whipping cream|double cream|whipping cream|Schlagobers|Obers|Schlagrahm|Sahne 36%|Schlagsahne 36%|Rahm
+170858	Cream, whipping (30%)	Schlagsahne (30 %)	EGH	light whipping cream|crème fraîche|creme fraiche|Sahne|Schlagsahne|Sahne 30%|Crème double
+170857	Single cream (18–20%)	Kochobers (15–20 %)	EGH	single cream|light cream|table cream|coffee cream|cooking cream|Kochsahne|Kochrahm|Kochobers|Rahm 20%|Cremefine
+171255	Half-and-half	Kaffeeobers (10 %)	EGH	half and half|half & half|Kaffeesahne|Kaffeerahm|Kaffeeobers|Obers 10%|Kaffeesahne 10%
+171257	Sour cream	Sauerrahm	EGH	soured cream|smetana|Saure Sahne|Schmand|Sauerrahm 15%|Rahm, sauer|Schmetten
+171256	Sour cream, light	Sauerrahm, leicht	EGH	light sour cream|reduced-fat sour cream|Sauerrahm 10%|saure Sahne 10%|Sauerrahm, fettarm
+170860	Whipped cream (aerosol)	Sprühsahne	EGH	aerosol whipped cream|squirty cream|whipped cream|Sprühobers|Schlagobers aus der Dose|Schlagsahne aus der Dose|geschlagenes Obers
+173430	Butter	Butter	EGH	unsalted butter|sweet butter|Butter, ungesalzen|Süßrahmbutter|Sauerrahmbutter|Teebutter|Kochbutter|Butterflocken
+173410	Butter, salted	Butter, gesalzen	EGH	salted butter|Salzbutter|gesalzene Butter|Meersalzbutter
+171314	Ghee	Ghee	EGLH	clarified butter|ghi|Butterschmalz|Butterreinfett|Rindschmalz|geklärte Butter
+171284	Yogurt, plain	Joghurt, natur	EGH	yoghurt|plain yogurt|natural yogurt|whole milk yogurt|Naturjoghurt|Joghurt|Jogurt|Joghurt 3,6%|Vollmilchjoghurt|Naturjogurt
+170886	Yogurt, low-fat	Joghurt, fettarm	EGH	low-fat yogurt|fettarmer Joghurt|Joghurt 1%|Joghurt 1,5%|Joghurt light
+170887	Yogurt, fat-free	Magerjoghurt	EGH	nonfat yogurt|skim yogurt|fat-free yoghurt|Joghurt 0,1%|Magerjogurt
+171304	Greek yogurt	Griechisches Joghurt	EGH	Greek yoghurt|Greek-style yogurt|strained yogurt|Griechischer Joghurt|Joghurt griechischer Art|Griechisch Joghurt|labneh
+170903	Greek yogurt, low-fat	Griechisches Joghurt, fettarm	EGH	low-fat Greek yogurt|2% Greek yogurt
+170894	Greek yogurt, fat-free	Griechisches Joghurt, mager	EGH	nonfat Greek yogurt|fat-free Greek yogurt|skyr|Isländisches Skyr
+170888	Yogurt, vanilla	Vanillejoghurt	EGH	vanilla yoghurt|Joghurt Vanille
+170889	Yogurt, fruit	Fruchtjoghurt	EGH	fruit yoghurt|strawberry yogurt|flavoured yogurt|Erdbeerjoghurt|Fruchtjogurt
+172181	Quark, low-fat	Magerquark	EGH	quark|Topfen|Magertopfen|Speisequark|Speisequark mager|Topfen 0,1%|Quark mager|farmer's cheese|fromage frais|tvorog
+172179	Cottage cheese	Hüttenkäse	EGH	körniger Frischkäse|Topfen 20%|Speisetopfen|Quark 20%|Speisequark 20%
+173417	Cottage cheese, low-fat	Hüttenkäse, fettarm	EGH	low-fat cottage cheese|1% cottage cheese|körniger Frischkäse, fettarm
+167703	Cottage cheese, lactose-free	Hüttenkäse, laktosefrei	EGLH	lactose-free cottage cheese|laktosefreier Hüttenkäse
+173418	Cream cheese	Frischkäse	EGH	Philadelphia|Doppelrahmfrischkäse|Rahmfrischkäse|Frischkäse natur|Gervais|cream cheese spread
+169079	Cream cheese, light	Frischkäse, light	EGH	light cream cheese|reduced-fat cream cheese|Frischkäse, fettarm|Philadelphia light
+170851	Ricotta	Ricotta	EGH	ricotta cheese|Ricotta-Käse|whole milk ricotta
+171248	Ricotta, part-skim	Ricotta, mager	EGH	part-skim ricotta|light ricotta|Ricotta light
+170845	Mozzarella	Mozzarella	EGH	fresh mozzarella|buffalo mozzarella|mozzarella di bufala|Büffelmozzarella|Mozzarella, frisch|Mozzarellakugel
+170846	Mozzarella, low-moisture	Mozzarella, schnittfest	EGH	pizza cheese|shredded mozzarella|grated mozzarella|low-moisture mozzarella|Pizzakäse|geriebener Mozzarella|Mozzarella, gerieben|Pizzamozzarella
+173414	Cheddar	Cheddar	EGLH	cheddar cheese|mature cheddar|sharp cheddar|Cheddarkäse
+171251	Emmental	Emmentaler	EGLH	Swiss cheese|emmental cheese|Jarlsberg|Leerdammer|Maasdamer|Schweizer Käse|Emmentaler, gerieben|Reibkäse
+171242	Gruyère	Gruyère	EGLH	gruyere|comté|alpine cheese|mountain cheese|Greyerzer|Bergkäse|Appenzeller|Vorarlberger Bergkäse|Raclettekäse|raclette
+171241	Gouda	Gouda	EGLH	gouda cheese|young gouda|aged gouda|Goudakäse|Schnittkäse|alter Gouda|junger Gouda
+173419	Edam	Edamer	EGLH	edam cheese|Edamer Käse|Trappistenkäse|Trappist
+170852	Tilsit	Tilsiter	EGLH	tilsit cheese|Tilsiter Käse
+170850	Provolone	Provolone	EGLH	provolone cheese|Provolone dolce
+170843	Fontina	Fontina	EGLH	fontina cheese|Fontal
+170844	Monterey Jack	Monterey Jack	EGLH	jack cheese|pepper jack
+170848	Parmesan	Parmesan	EGLH	parmigiano|parmigiano reggiano|grana padano|Parmesankäse|Hartkäse
+171247	Parmesan, grated	Parmesan, gerieben	EGLH	grated parmesan|geriebener Parmesan|Parmesan aus der Dose|parmesan topping
+171249	Pecorino Romano	Pecorino	EGLH	romano|Pecorino sardo|Schafhartkäse
+173420	Feta	Feta	EGH	feta cheese|Fetakäse|Schafkäse|Hirtenkäse|Weißkäse|Salzlakenkäse|sheep's cheese|white cheese|Balkankäse
+172177	Brie	Brie	EGH	brie cheese|Briekäse
+172178	Camembert	Camembert	EGH	camembert cheese|Camembertkäse
+172175	Blue cheese	Blauschimmelkäse	EGH	gorgonzola|stilton|Danish blue|roquefort|Edelpilzkäse|Bergader|Dolcelatte
+173435	Goat cheese, soft	Ziegenfrischkäse	EGH	goat cheese|goat's cheese|chèvre|fresh goat cheese|goat cheese log|Ziegenkäse|Ziegenkäse, weich|Ziegenkäserolle
+172197	Goat cheese, hard	Ziegenhartkäse	EGLH	aged goat cheese|hard goat cheese|Ziegengouda|Ziegenkäse, hart
+171243	Limburger	Limburger	EGH	Romadur|Weinkäse|Rotschmierkäse
+172223	Queso fresco	Queso Fresco	EGH	paneer|panir|fresh white cheese
+172224	Halloumi	Halloumi	EGH	queso blanco|grilling cheese|Grillkäse|Hellim|Bratkäse|Halloumi-Käse
+171290	Processed cheese slices	Schmelzkäse	EGH	American cheese|cheese slices|processed cheese|burger cheese|Schmelzkäsescheiben|Scheiblettenkäse|Toastkäse|Cheddarscheiben (Schmelzkäse)
+171254	Cheese spread	Streichkäse	EGH	processed cheese spread|Streichschmelzkäse|Schmelzkäse, streichfähig|Käseaufstrich
+167575	Ice cream, vanilla	Vanilleeis	EGH	vanilla ice cream|ice cream|Eis|Speiseeis|Eiscreme|Milcheis|Vanilleeiscreme
+168809	Ice cream, chocolate	Schokoladeeis	EGH	chocolate ice cream|Schokoeis|Schokoladeneis
+173180	Whey protein powder	Molkenprotein	EGH	whey protein|whey|protein powder|Proteinpulver|Eiweißpulver|Molkeneiweiß|Whey-Protein
+171796	Ground beef	Rinderhackfleisch	GLh	minced beef|beef mince|mince|ground meat|hamburger meat|Rinderfaschiertes|Faschiertes vom Rind|Rinderhack|Hackfleisch vom Rind|Faschiertes|Hackfleisch|Hack
+174036	Ground beef, 20% fat	Rinderhackfleisch, 20 % Fett	GLh	80/20 ground beef|ground chuck|Rinderfaschiertes, 20 % Fett
+174030	Ground beef, lean	Rinderhackfleisch, mager	GLh	lean ground beef|lean mince|90/10 ground beef|Rinderfaschiertes, mager
+171790	Ground beef, extra lean	Rinderhackfleisch, extra mager	GLh	extra lean mince|95/5 ground beef|steak tartare meat|Beefsteak Tatar|Tatar|Tatarfleisch
+171206	Beef stew meat	Rindergulaschfleisch	GLh	stewing beef|braising beef|diced beef|beef chuck|chuck|Gulaschfleisch|Rindsgulasch|Rindfleisch zum Schmoren|Schmorfleisch|Rindfleisch|beef
+169493	Beef chuck roast	Rinderhals	GLh	chuck roast|chuck steak|blade roast|Rindernacken|Rindskamm|Kamm|Hals vom Rind
+173349	Beef shoulder	Rinderschulter	GLh	shoulder clod|beef shoulder roast|pot roast|Schulterscherzel|Rindsschulter|Bug|Dicke Schulter|Schaufelstück|Schulterspitz
+169441	Beef shank	Wadschinken	GLh	beef shin|shank crosscuts|osso buco (beef)|Rinderbeinscheibe|Beinscheibe|Rinderhesse|Hesse|Wadschunken|Rindswadschinken
+173988	Beef tenderloin	Rinderfilet	GLh	fillet steak|filet mignon|beef fillet|tenderloin steak|Lungenbraten|Rindslungenbraten|Filetsteak|Rinderlende|Rindsfilet
+173402	Beef ribeye	Rib-Eye-Steak	GLh	ribeye steak|rib eye|ribeye|entrecôte|Entrecote|Rostbraten|Hohe Rippe|Zwischenrippenstück
+171750	Beef striploin	Rumpsteak	GLh	strip steak|New York strip|striploin|sirloin steak|Beiried|Lende (Rind)|Rinderrücken|Hochrippe
+174706	Beef rump cap (picanha)	Tafelspitz	GLh	picanha|rump cap|top sirloin cap|Hüferschwanzl|Huftdeckel|Tafelspitz vom Rind
+168734	Beef tri-tip	Bürgermeisterstück	GLh	tri-tip|tri tip|Pastorenstück|Hüferscherzel
+168714	Beef brisket	Rinderbrust	GLh	brisket|Brustkern|Rindsbrust|Brust vom Rind|Beinfleisch
+170826	Beef short ribs	Rinder-Short-Ribs	GLh	short ribs|boneless short ribs|Querrippe|Leiterl|Rippe vom Rind
+169563	Beef flank steak	Flanksteak	GLh	flank|bavette|Dünnung|Flanke|Rinderbauchlappen
+173400	Beef skirt steak	Skirt-Steak	GLh	skirt|outside skirt|Saumfleisch|Kronfleisch|Nierenzapfen|hanger steak
+171745	Beef eye of round	Schwanzrolle	GLh	eye of round|Weißes Scherzel|Rinderrolle|Rolle
+173982	Beef topside	Rinderoberschale	GLh	topside|top round|beef for rouladen|beef schnitzel|Oberschale|Rindsschale|Schale|Rouladenfleisch|Rindsrouladen|Rinderrouladen|Rindsschnitzel|Minutensteak
+173371	Beef silverside	Rinderunterschale	GLh	silverside|bottom round|outside round|Unterschale|Schwanzstück|Tafelstück
+173369	Beef knuckle	Rindernuss	GLh	thick flank|sirloin tip|knuckle|Kugel|Nuss|Maus|Rindsnuss
+170602	Corned beef, canned	Corned Beef	GLh	canned corned beef|Cornedbeef
+170204	Pastrami	Pastrami	gLh	beef pastrami|pastrami slices
+170604	Bresaola (air-dried beef)	Bündnerfleisch	GLh	bresaola|dried beef|air-dried beef|Rinderschinken|Trockenfleisch
+174570	Roast beef, sliced	Roastbeef, Aufschnitt	gLh	deli roast beef|Roastbeef|Roastbeef aufgeschnitten
+169451	Beef liver	Rinderleber	GLh	ox liver|Rindsleber
+168625	Beef heart	Rinderherz	GLh	Rindsherz
+169449	Beef kidney	Rinderniere	GLh	ox kidney|Rindsnieren|Rinderniere, roh
+170196	Beef tongue	Rinderzunge	GLh	ox tongue|Rindszunge|Zunge
+170599	Beef tripe	Kutteln	GLh	tripe|Kuttelfleck|Pansen|Flecke|Rindermagen
+170193	Beef suet	Rindernierenfett	GLh	suet|Nierenfett|Rindertalg, roh
+175290	Ground veal	Kalbshackfleisch	GLh	minced veal|veal mince|Kalbsfaschiertes|Kalbfleisch, faschiert|Kalbsbrät
+172643	Veal cutlet	Kalbsschnitzel	GLh	veal escalope|veal scallopini|veal schnitzel|Kalbsschale|Kalbsoberschale|Schnitzelfleisch vom Kalb|Wiener Schnitzel|Kalbfleisch
+173823	Veal loin	Kalbsrücken	GLh	veal chops|veal loin chops|Kalbskotelett|Kalbslende|Kalbsnierenbraten|Kalbsrückensteak
+175277	Veal shoulder	Kalbsschulter	GLh	veal stew meat|diced veal|Kalbsgulasch|Kalbsragout|Kalbsvögerl|Kalbsbraten|Kalbsbrust
+172568	Veal shank	Kalbsstelze	GLh	veal shanks|osso buco|ossobuco|Kalbshaxe|Kalbshaxen|Kalbsbeinscheibe
+172534	Calf's liver	Kalbsleber	GLh	veal liver|calf liver
+174356	Veal kidney	Kalbsniere	GLh	calf kidney|Kalbsnieren|Kalbsnierndl
+172542	Veal sweetbreads	Kalbsbries	GLh	sweetbreads|Bries|Kalbsmilch|Milken
+174370	Ground lamb	Lammhackfleisch	GLh	minced lamb|lamb mince|Lammfaschiertes|Lammhack|Lammfleisch, faschiert
+174311	Lamb leg	Lammkeule	GLh	leg of lamb|lamb leg steaks|Lammschlögel|Lammkeule mit Knochen|Lammkeule, ausgelöst
+174319	Lamb loin	Lammrücken	GLh	lamb loin chops|lamb chops|lamb fillet|Lammkoteletts|Lammlachse|Lammrückenfilet|Lammfilet|Lammlachs
+174321	Lamb rack	Lammkarree	GLh	rack of lamb|lamb cutlets|lamb rib chops|Lammrippchen|Lammkrone|Lammkotelett
+172496	Lamb shoulder	Lammschulter	GLh	shoulder of lamb|lamb stew meat|diced lamb|lamb|mutton|Lammgulasch|Lammragout|Lammbug|Lammfleisch|Hammelfleisch|Schaffleisch|Hammel
+172481	Lamb shank	Lammstelze	GLh	lamb shanks|Lammhaxe|Lammhaxen|Lammhaxerl
+172531	Lamb liver	Lammleber	GLh	lambs liver
+174354	Lamb kidney	Lammniere	GLh	lamb kidneys|Lammnieren
+175303	Goat meat	Ziegenfleisch	GLh	goat|mutton (goat)|chevon|Ziege|Kitz|Kitzfleisch|Ziegenkitz
+173855	Venison	Hirschfleisch	GLh	deer meat|deer|venison steak|Hirsch|Reh|Rehfleisch|Wild|Wildfleisch|Rehrücken|Hirschrücken|Hirschgulasch|Rehkeule
+172602	Ground venison	Hirschhackfleisch	GLh	venison mince|Wildfaschiertes|Hirschfaschiertes|Wildhackfleisch
+175297	Wild boar	Wildschwein	GL	boar|wild boar meat|Wildschweinfleisch|Wildsau|Wildschweinrücken|Wildschweinkeule
+172521	Rabbit	Kaninchen	GLh	rabbit meat|hare|Kaninchenfleisch|Hase|Hasenfleisch|Hasenrücken|Kaninchenkeule|Hasenkeule
+173851	Bison	Bison	GLh	buffalo meat|bison meat|Bisonfleisch|Büffelfleisch
+175086	Horse meat	Pferdefleisch	GLh	horse|Pferd|Rossfleisch
+167902	Ground pork	Schweinehackfleisch	GL	pork mince|minced pork|mixed mince|beef and pork mince|Schweinefaschiertes|Schweinehack|gemischtes Faschiertes|Hackfleisch gemischt|gemischtes Hackfleisch|Faschiertes gemischt|Mett|Schweinemett
+168312	Pork tenderloin	Schweinefilet	GL	pork fillet|Schweinslungenbraten|Schweinelende|Schweinsfilet|Lungenbraten vom Schwein|Schweinemedaillons
+168286	Pork loin	Schweinerücken	GL	pork chops|boneless pork chops|pork loin chops|pork loin roast|Schweinskotelett|Schweinekotelett|Kotelett|Karree|Schweinskarree|Schweinsrücken|Kasseler (roh)
+167849	Pork neck (Boston butt)	Schweinenacken	GL	pork butt|Boston butt|pork collar|pork neck|pork for pulled pork|Schopf|Schweinsschopf|Schopfbraten|Schweinekamm|Halsgrat|Karreerose|Nackensteak|Schweinsnacken|Schopfsteak
+168255	Pork shoulder	Schweineschulter	GL	picnic shoulder|pork shoulder roast|pork stew meat|diced pork|Schweinsschulter|Schulter vom Schwein|Schweinsbraten|Schweinsgulasch|Schweinegulasch|Schweinefleisch|pork
+168224	Pork leg (schnitzel meat)	Schweineschnitzel	GL	pork leg|pork cutlet|pork schnitzel|pork escalope|fresh ham|Schweinsschnitzel|Schweinsschlögel|Schlögel|Kaiserteil|Schweinsschale|Frikandeau|Schweinekeule|Schnitzelfleisch
+167812	Pork belly	Schweinebauch	GL	pork belly slices|Schweinsbauch|Bauchfleisch|Bauchfleisch, frisch|Schweinebauch, frisch
+167853	Pork spareribs	Spareribs	GL	spare ribs|pork ribs|baby back ribs|Schweinsripperl|Ripperl|Rippchen|Schälrippchen|Schweinerippchen
+167862	Pork liver	Schweineleber	GL	Schweinsleber
+168269	Pork jowl	Schweinebacke	GL	guanciale|jowl|Schweinsbackerl|Schweinebäckchen|Backerl
+167811	Pork back fat	Rückenspeck	GL	fatback|lardo|grüner Speck|weißer Speck|Speck, grün|Rückenfett
+168277	Bacon	Frühstücksspeck	GL	streaky bacon|bacon rashers|bacon slices|bacon strips|pancetta|Speck|Bauchspeck|Bauchspeck, geräuchert|Speckwürfel|Speckwürferl|Frühstücksspeck in Scheiben|Wammerl
+167869	Back bacon (cured pork loin)	Kasseler	GL	Canadian bacon|back bacon|peameal bacon|cured pork loin|Kassler|Selchkarree|Geselchtes|Selchfleisch|Kaiserfleisch
+173864	Ham, cooked	Kochschinken	GL	ham|cooked ham|boiled ham|deli ham|sliced ham|prosciutto cotto|Schinken|Beinschinken|Toastschinken|Pressschinken|Schinkenwürfel|Schinkenwürferl|Schinken, gekocht
+168282	Prosciutto (dry-cured ham)	Rohschinken	GL	prosciutto|prosciutto crudo|Parma ham|serrano ham|jamón serrano|cured ham|Parmaschinken|Serranoschinken|Tiroler Speck|Südtiroler Speck|Schwarzwälder Schinken|Karreespeck|Rohschinken, luftgetrocknet
+172968	Frankfurter	Frankfurter Würstel	gL	frankfurters|hot dog|hot dogs|wiener|wieners|vienna sausage|Würstel|Wiener Würstchen|Frankfurter Würstchen|Burenwurst|Knacker|Sacherwürstel|Würstchen
+173862	Beef frankfurter	Rindswürstel	gLh	beef hot dog|all-beef frank|beef sausage|Rinderwürstchen|Rindswurst|Rindfleischwürstchen
+171624	Chicken frankfurter	Geflügelwürstel	gLh	chicken hot dog|chicken sausage|chicken sausages|Hühnerwürstel|Geflügelwürstchen|Hühnerwurst|Hühnerfrankfurter
+171625	Turkey frankfurter	Putenwürstel	gLh	turkey hot dog|turkey sausage|Putenwürstchen|Truthahnwürstel
+171622	Bratwurst	Bratwurst	gL	brats|bratwurst sausage|Bratwürstel|Rostbratwurst|Nürnberger|Grillwurst|Bratwürstchen
+171623	Cheese sausage (Käsekrainer)	Käsekrainer	g	cheese-filled sausage|cheesefurter|cheese smokie|Käsewurst|Käsegriller
+174577	Kielbasa	Krakauer	gL	Polish sausage|smoked sausage|Polnische Wurst|Krakauer Wurst|Debreziner|Kolbász|Selchwurst|Knackwurst
+171631	Italian sausage	Salsiccia	gL	Italian sausage meat|sausage meat|fresh sausage|pork sausage|Salsiccia, roh|Bratwurstbrät|Brät
+173859	Chorizo	Chorizo	gL	chorizo sausage|Mexican chorizo|Spanish chorizo|Chorizowurst|Paprikawurst
+174575	Pepperoni	Pepperoni-Salami	gL	pizza salami|Pizzasalami|pepperoni slices
+174582	Salami	Salami	gL	hard salami|Milano salami|Genoa salami|Hartwurst|Dauerwurst|Ungarische Salami|Kantwurst|Salamischeiben
+172940	Cervelat	Zervelatwurst	gL	summer sausage|Cervelatwurst|Zervelat|Servela|Thüringer
+174573	Mortadella	Mortadella	gL	bologna|baloney|Lyoner|Extrawurst|Fleischwurst|Pariser|Fleischkäse|Leberkäse|Leberkas
+171618	Blood sausage	Blutwurst	gL	black pudding|morcilla|Blunzen|Blunze|Blutwurst, Blunzen
+173870	Liver sausage	Leberwurst	gL	liverwurst|Braunschweiger|Leberstreichwurst|Leberaufstrich|Kalbsleberwurst|Streichwurst
+172930	Liver pâté	Leberpastete	gL	pâté|pate|liver pate|Pastete|Leberpastete, Dose|Leberparfait
+171630	Head cheese	Presswurst	gL	brawn|Sulz|Schwartenmagen|Sülze|Presssack
+172941	Turkey breast, sliced	Putenbrust, Aufschnitt	gLh	sliced turkey|deli turkey|turkey ham|Putenschinken|Truthahnschinken|Putenbrust in Scheiben|Truthahnbrust, Aufschnitt
+173874	Chicken breast, sliced	Hühnerbrust, Aufschnitt	gLh	deli chicken|chicken ham|Hühnerschinken|Geflügelaufschnitt|Hühnerbrustaufschnitt|Hähnchenbrustaufschnitt
+171077	Chicken breast	Hühnerbrust	GLh	chicken breasts|chicken breast fillet|chicken breast fillets|chicken fillet|boneless skinless chicken breast|Hähnchenbrust|Hähnchenbrustfilet|Hühnerbrustfilet|Hendlbrust|Hühnerfilet|Hühnerbrüstchen|Pouletbrust|Hühnerbrust ohne Haut
+171474	Chicken breast, with skin	Hühnerbrust mit Haut	GLh	skin-on chicken breast|bone-in chicken breast|Hähnchenbrust mit Haut|Hendlbrust mit Haut
+171477	Chicken breast, cooked	Hühnerbrust, gegart	GLh	cooked chicken breast|roasted chicken breast|rotisserie chicken|shredded chicken|leftover chicken|cooked chicken|gegarte Hähnchenbrust|gebratene Hühnerbrust|Grillhendl
+173627	Chicken thigh, skinless	Hühneroberkeule ohne Haut	GLh	chicken thigh|chicken thighs|boneless chicken thighs|skinless chicken thighs|chicken thigh fillets|Hühneroberkeule|Hähnchenoberkeule|Hähnchenoberschenkel|Hühneroberschenkel|Hähnchenschenkelfilet|Hühnerschenkelfilet
+172385	Chicken thigh, with skin	Hühneroberkeule mit Haut	GLh	skin-on chicken thighs|bone-in chicken thighs|Hähnchenoberschenkel mit Haut
+172378	Chicken leg	Hühnerkeule	GLh	chicken legs|chicken leg quarters|whole chicken legs|Hühnerkeulen|Hähnchenkeule|Hähnchenkeulen|Hähnchenschenkel|Hühnerschenkel|Hendlkeule|Hendlhaxen|Hühnerhaxen
+172373	Chicken drumstick	Hühnerunterschenkel	GLh	drumsticks|chicken drumsticks|drumstick|Hendlhaxerl|Hühnerhaxerl|Hähnchenunterschenkel|Unterschenkel
+172390	Chicken wings	Hühnerflügel	GLh	chicken wing|wings|Hähnchenflügel|Hendlflügerl|Hühnerflügerl|Flügerl|Flügel
+171447	Chicken, whole	Huhn, ganz	GLh	whole chicken|chicken|roasting chicken|roast chicken|Brathähnchen|Brathendl|Hendl|Hähnchen|Huhn|Hühnchen|Poulet|Suppenhuhn|Hühnerfleisch mit Haut
+171052	Chicken meat, skinless	Hühnerfleisch	GLh	chicken meat|diced chicken|chicken pieces|Hähnchenfleisch|Hühnerfleisch ohne Haut|Hühnergeschnetzeltes|Hähnchengeschnetzeltes|Geschnetzeltes vom Huhn
+171116	Ground chicken	Hühnerhackfleisch	GLh	chicken mince|minced chicken|Hühnerfaschiertes|Hähnchenhack|Hühnerhack
+171060	Chicken liver	Hühnerleber	GLh	chicken livers|Geflügelleber|Hendlleber|Hühnerleber, roh
+171458	Chicken hearts	Hühnerherzen	GLh	chicken heart|Hühnerherz|Geflügelherzen
+171456	Chicken gizzards	Hühnermägen	GLh	gizzards|chicken gizzard|Hühnermagen|Geflügelmägen
+174515	Turkey breast	Putenbrust	GLh	turkey breast fillet|turkey cutlet|turkey escalope|turkey steak|Truthahnbrust|Putenschnitzel|Truthahnschnitzel|Putenbrustfilet|Putengeschnetzeltes|Truthahngeschnetzeltes|Putenfleisch
+174518	Turkey thigh	Putenoberkeule	GLh	turkey leg meat|dark turkey meat|turkey leg|Truthahnkeule|Putenkeule|Putenschenkel|Truthahnoberkeule
+171081	Turkey, whole	Truthahn, ganz	GLh	whole turkey|turkey|Truthahn|Pute|Puter|Truthahnfleisch
+174493	Ground turkey	Putenhackfleisch	GLh	turkey mince|minced turkey|Putenfaschiertes|Truthahnfaschiertes|Putenhack
+172850	Ground turkey, lean	Putenhackfleisch, mager	GLh	lean ground turkey|lean turkey mince|93% lean ground turkey
+172408	Duck	Ente	GLh	whole duck|duck with skin|duck legs|duck leg|Ente, ganz|Entenkeule|Entenkeulen|Entenhaxerl|Bauernente|Barbarie-Ente|Entenfleisch mit Haut
+172410	Duck meat, skinless	Entenfleisch ohne Haut	GLh	duck breast|skinless duck|magret|Entenbrust|Entenbrustfilet|Entenfleisch
+174470	Goose	Gans	GLh	whole goose|goose legs|goose meat|Gänsefleisch|Gansl|Martinigansl|Gänsekeule|Ganslkeule|Gänsebrust
+172415	Goose liver	Gänseleber	GLh	foie gras|Stopfleber|Gansleber
+172416	Guinea fowl	Perlhuhn	GLh	guinea hen|Perlhendl|Perlhuhnbrust
+174472	Pheasant	Fasan	GLh	pheasant breast|Fasanenbrust
+172418	Quail	Wachtel	GLh	quails|Wachteln
+175167	Salmon	Lachs	GLH	salmon fillet|salmon fillets|salmon steak|Atlantic salmon|farmed salmon|Lachsfilet|Lachssteak|Zuchtlachs|Lachs, frisch
+173686	Salmon, wild	Wildlachs	GLH	wild salmon|wild Atlantic salmon|Wildlachsfilet
+173691	Sockeye salmon	Rotlachs	GLH	red salmon|sockeye|Sockeye-Lachs|Pazifik-Lachs|Alaska-Wildlachs
+171985	Smoked salmon	Räucherlachs	GLH	lox|smoked salmon slices|gravlax|Lachs, geräuchert|geräucherter Lachs|Graved Lachs|Räucherlachsscheiben
+173693	Salmon, canned	Lachs, Dose	GLH	canned salmon|tinned salmon|Dosenlachs
+175153	Trout	Forelle	GLH	trout fillet|trout fillets|char|Arctic char|Forellenfilet|Bachforelle|Lachsforelle|Saibling|Seesaibling|Bachsaibling|Saiblingsfilet
+173717	Rainbow trout	Regenbogenforelle	GLH	rainbow trout fillet|Regenbogenforellenfilet
+171955	Cod	Kabeljau	GLH	cod fillet|cod fillets|Atlantic cod|codfish|cod loin|Dorsch|Kabeljaufilet|Skrei|Kabeljau-Loin
+174190	Salt cod	Stockfisch	GLH	bacalao|bacalhau|baccalà|dried salted cod|Klippfisch
+173725	Pollock	Alaska-Seelachs	GLH	Alaska pollock|pollack|coley|saithe|white fish|fish fillet|white fish fillet|Seelachs|Seelachsfilet|Fischfilet|Weißfischfilet
+171964	Haddock	Schellfisch	GLH	haddock fillet|Schellfischfilet
+174200	Halibut	Heilbutt	GLH	halibut fillet|Heilbuttfilet
+174196	Flounder	Scholle	GLH	sole|plaice|flatfish|lemon sole|Seezunge|Flunder|Rotzunge|Schollenfilet|Seezungenfilet
+173710	Turbot	Steinbutt	GLH	turbot fillet|Steinbuttfilet
+175176	Tilapia	Tilapia	GLH	tilapia fillet|Buntbarsch|Tilapiafilet
+174186	Catfish	Wels	GLH	pangasius|basa|channel catfish|Waller|Pangasiusfilet|Welsfilet
+171952	Carp	Karpfen	GLH	carp fillet|Karpfenfilet|Weihnachtskarpfen
+173680	Pike	Hecht	GLH	northern pike|Hechtfilet
+175128	Zander	Zander	GLH	pikeperch|pike-perch|walleye|Fogosch|Zanderfilet|Schill
+173678	Perch	Barsch	GLH	perch fillet|Flussbarsch|Egli|Barschfilet|Victoriabarsch
+175142	Sea bass	Wolfsbarsch	GLH	branzino|seabass|European sea bass|Loup de Mer|Seebarsch|Branzinofilet
+175141	Sea bream	Dorade	GLH	gilt-head bream|porgy|scup|Goldbrasse|Dorade Royal|Brasse|Orata
+173698	Snapper	Schnapper	GLH	red snapper
+171959	Mahi-mahi	Goldmakrele	GLH	dorado|mahi mahi
+173703	Swordfish	Schwertfisch	GLH	swordfish steak|Schwertfischsteak
+173676	Monkfish	Seeteufel	GLH	anglerfish|monkfish tail|Lotte
+175163	Yellowtail	Gelbschwanzmakrele	GLH	hamachi|amberjack
+175159	Tuna	Thunfisch	GLH	tuna steak|fresh tuna|yellowfin tuna|ahi|sashimi tuna|Thunfischsteak|Thunfisch, frisch|Gelbflossenthun
+173709	Tuna, canned in water	Thunfisch, Dose, im eigenen Saft	GLH	canned tuna|tinned tuna|tuna in water|tuna in brine|Thunfisch, Dose|Thunfisch im eigenen Saft|Thunfisch natur|Dosenthunfisch
+173708	Tuna, canned in oil	Thunfisch in Öl	GLH	tuna in oil|tuna in olive oil|Thunfisch in Olivenöl|Thunfisch in Öl, abgetropft
+175119	Mackerel	Makrele	GLH	Atlantic mackerel|mackerel fillets|Makrelenfilet|Makrelen
+175121	Mackerel, canned	Makrele, Dose	GLH	canned mackerel|tinned mackerel|Makrelenfilets in der Dose
+175116	Herring	Hering	GLH	herring fillets|Heringsfilet|Matjes|Matjeshering|Grüner Hering
+175118	Herring, pickled	Hering, eingelegt	GLH	pickled herring|rollmops|Bismarckhering|Brathering|Heringe in Essig
+174182	Anchovies, fresh	Sardellen, frisch	GLH	fresh anchovies|boquerones
+174183	Anchovies in oil	Sardellen in Öl	GLH	anchovies|anchovy|anchovy fillets|Sardellen|Sardellenfilets|Anchovis
+175139	Sardines in oil	Sardinen in Öl	GLH	sardines|tinned sardines|canned sardines|pilchards|Ölsardinen|Sardinen, Dose|Sardinen
+175132	Fish roe	Fischrogen	GLH	roe|caviar|salmon roe|ikura|tobiko|Kaviar|Lachskaviar|Forellenkaviar|Rogen
+174193	Eel	Aal	GLH	unagi|eel fillet|Aal, frisch
+175179	Shrimp	Garnelen	GLH	prawns|prawn|shrimps|king prawns|tiger prawns|Garnele|Crevetten|Scampi|Riesengarnelen|Gambas|Riesencrevetten|Black Tiger Garnelen
+174208	Lobster	Hummer	GLH	lobster tail|lobster meat|Hummerschwanz|Hummerfleisch
+174211	Spiny lobster	Languste	GLH	rock lobster|crayfish tail (marine)|Langusten
+174204	Crab	Krabbe	GLH	crab meat|crabmeat|blue crab|Krebsfleisch|Taschenkrebs|Krabbenfleisch|Krabben
+175164	King crab	Königskrabbe	GLH	Alaska king crab|king crab legs|Kamtschatkakrabbe
+171966	Crab meat, canned	Krabbenfleisch, Dose	GLH	canned crab|tinned crabmeat|Krebsfleisch, Dose
+174206	Crayfish	Flusskrebse	GLH	crawfish|crawdads|Flusskrebs|Edelkrebs|Signalkrebs|Flusskrebsschwänze
+174216	Mussels	Miesmuscheln	GLH	blue mussels|mussel|moules|Muscheln|Pfahlmuscheln|Miesmuschel
+174214	Clams	Venusmuscheln	GLH	clam|vongole|littleneck clams|Herzmuscheln|Venusmuschel
+171976	Clams, canned	Muscheln, Dose	GLH	canned clams|Vongole, Dose|Venusmuscheln, Dose
+174219	Oysters	Austern	GLH	oyster|Pacific oysters|Auster
+174220	Scallops	Jakobsmuscheln	GLH	scallop|sea scallops|Kammmuscheln|Jakobsmuschel|Coquilles Saint-Jacques|Jakobsmuschelfleisch
+174223	Squid	Tintenfisch	GLH	calamari|squid rings|Kalmar|Kalmare|Tintenfischringe|Tintenfischtuben
+174218	Octopus	Oktopus	GLH	octopus tentacles|Krake|Pulpo|Polpo
+174215	Cuttlefish	Sepia	GLH	Sepien|Tintenfisch (Sepia)
+167744	Snails	Weinbergschnecken	GL	escargot|escargots|Schnecken
+174277	Soy sauce	Sojasauce	VEgLH	shoyu|soya sauce|light soy sauce|dark soy sauce|Sojasoße|Sojasauce hell|Sojasauce dunkel
+174278	Tamari	Tamari	VEGLH	tamari soy sauce|gluten-free soy sauce|glutenfreie Sojasauce
+174531	Fish sauce	Fischsauce	GLH	nam pla|nuoc mam|Fischsoße
+174529	Oyster sauce	Austernsauce	gLH	Austernsoße
+172886	Hoisin sauce	Hoisinsauce	VEgLH	hoisin|Hoisin-Sauce|Hoisinsoße
+171167	Teriyaki sauce	Teriyakisauce	VEgLh	teriyaki|Teriyaki-Sauce
+171610	Worcestershire sauce	Worcestershiresauce	gLH	worcester sauce|Worcestersauce|Worcestershire-Sauce
+168556	Ketchup	Ketchup	VEGLH	catsup|tomato ketchup|Tomatenketchup
+174523	Barbecue sauce	Barbecuesauce	VEgLH	BBQ sauce|Grillsauce|BBQ-Sauce
+174524	Salsa	Salsa	VEGLH	tomato salsa|salsa sauce|Tomatensalsa
+174066	Sweet and sour sauce	Süßsauer-Sauce	VEgLH	sweet sour sauce|Sauce süßsauer
+171186	Sriracha	Sriracha	VEGLH	sriracha sauce|chili sauce|Chilisauce|Srirachasauce
+174527	Hot sauce	Scharfe Sauce	VEGLH	Tabasco|hot pepper sauce|pepper sauce|Tabascosauce
+171579	Pesto	Pesto	EGh	basil pesto|pesto genovese|Basilikumpesto|Pesto alla genovese
+171831	Wasabi	Wasabi	VEGLH	wasabi paste|Wasabipaste
+168558	Dill pickles	Essiggurken	VEGLH	pickles|gherkins|pickled cucumbers|cornichons|Gewürzgurken|Salzgurken
+169655	Sugar	Zucker	VEGLH	white sugar|granulated sugar|caster sugar|Kristallzucker|Feinkristallzucker|Haushaltszucker|weißer Zucker
+168833	Brown sugar	Brauner Zucker	VEGLH	cane sugar|demerara sugar|muscovado|Rohrzucker|Vollrohrzucker|Muscovado-Zucker
+169656	Powdered sugar	Staubzucker	VEGLH	icing sugar|confectioners' sugar|Puderzucker
+169661	Maple syrup	Ahornsirup	VEGLH	Ahornsyrup
+170277	Agave syrup	Agavendicksaft	VEGLH	agave nectar|agave|Agavensirup
+168820	Molasses	Melasse	VEGLH	treacle|black treacle|Zuckerrohrmelasse
+169640	Honey	Honig	EGLH	Bienenhonig|Blütenhonig
+170272	Dark chocolate	Zartbitterschokolade	EGH	bittersweet chocolate|semisweet chocolate|plain chocolate|Bitterschokolade|dunkle Schokolade|Kochschokolade
+169593	Cocoa powder	Kakaopulver	VEGLH	cocoa|unsweetened cocoa|cacao powder|Kakao|Backkakao
+169599	Gelatin	Gelatine	GLh	gelatin powder|gelatine sheets|Blattgelatine|Gelatinepulver
+171583	Vegetable stock	Gemüsebrühe	VEGLH	vegetable broth|vegetable bouillon|Gemüsesuppe|Gemüsefond|Gemüsebouillon|Gemüsesuppe (Brühe)
+172884	Chicken stock	Hühnerbrühe	GLh	chicken broth|Hühnersuppe|Hühnerfond|Geflügelbrühe|Geflügelfond
+172883	Beef stock	Rindsuppe	GLh	beef broth|Rinderbrühe|Rindssuppe|Rinderfond|Fleischbrühe|Kalbsfond
+172885	Fish stock	Fischfond	GLH	fish broth|Fischbrühe|Fischsud
+171563	Stock cube	Suppenwürfel	gLh	bouillon cube|chicken bouillon cube|Brühwürfel|Hühnerbrühwürfel|Suppenpulver
+173190	Red wine	Rotwein	EGL	wine, red|dry red wine|Rotwein trocken
+174837	White wine	Weißwein	EGL	wine, white|dry white wine|Weißwein trocken
+168746	Beer	Bier	VEL	lager|ale|pale ale|Lagerbier|Helles|Märzen
+174815	Spirits (rum, vodka, gin)	Spirituosen (Rum, Wodka, Gin)	VEGL	rum|vodka|gin|whiskey|whisky|brandy|Wodka|Schnaps|Weinbrand
+167723	Sake	Sake	VEGL	rice wine|Reiswein

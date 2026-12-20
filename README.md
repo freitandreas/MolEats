@@ -20,6 +20,7 @@ Restaurant and recipe recommendations shared within a group: a map with filters 
    - When an update needs new permissions (Phase 2: sending email, creating Drive files), run `setup()` again *before* updating the deployment. Until the new access is approved, the web app can't run.
    - Phase 3 needs no new permissions. Running `setup()` again is optional: it marks the starting restaurants as being in Austria (the app assumes that anyway) and adds the new sheet columns (`Places.country`, `Users.saved`), which the backend also adds by itself on first use.
    - Phase 4 (menus, restaurant import, pictures from the web) needs one new permission: *Connect to an external service* (`script.external_request`), used only to fetch pictures from restaurant websites and Wikipedia. Run `setup()` again and allow it **before** updating the deployment. The new columns (`Dishes.key`, `Dishes.image`, `Places.hours`, `Places.wiki`, `Photos.source`, `Photos.hash`) are added by the backend on first use.
+   - Phase 5 (recipes, nutrition, own foods, drawn avatars) needs no new permissions and no `setup()` run: the new columns (`Recipes.course`, `Recipes.image`, `CustomFoods.gml`, `CustomFoods.diet`, `Users.avatar`) are added by the backend on first use.
 3. **Web app access:** Deploy → Manage deployments → the web app must run as *Me* with access *Anyone*.
 4. **GitHub Pages:** repo Settings → Pages → Source: *GitHub Actions*.
 
@@ -51,6 +52,8 @@ clasp update-deployment <deploymentId>   # publish it at the same web app URL
 Update the backend deployment *before* pushing a frontend that uses new actions; otherwise the app shows "The server doesn't support this yet".
 
 The admin signs in like everyone else (with the `ADMIN_EMAIL` address). Join requests arrive by email with a review link; the members page in the app (profile → Manage members) lists requests and members too.
+
+Nutrition catalog: edit `data/nutrition/foods.tsv` (USDA FoodData Central id, English and German name, diet letters, synonyms) → `node tools/build-nutrition.mjs` (downloads the USDA SR Legacy data once into `data/nutrition/.cache/`, checks the list and writes `frontend/public/nutrition/foods.json`; `--portions` shows which USDA portion each unit weight came from).
 
 Starting data: `data/seed/places.json` → `node tools/geocode-seed.mjs` (adds coordinates) → `node tools/build-seed.mjs` (writes `backend/SeedData.js` and the fallback `frontend/public/snapshot.json`).
 

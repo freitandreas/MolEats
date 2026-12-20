@@ -351,16 +351,18 @@ There are two kinds of request:
 
 ### Content
 
-- title, short description, servings (adjustable), prep and cook time
-- cuisine, tags, dish concept, photos, source URL
-- ingredient groups ("for the sauce") with amount, unit, name and note. Each ingredient links to the nutrition catalog and the glossary.
+- title, short description, course (breakfast, starter, main, side, dessert, snack, drink, basic), servings (the page scales the amounts), prep and cook time
+- up to 3 cuisines, tags (one pot, meal prep, budget, spicy, baking, for guests, comfort food, kid-friendly), dish concept (English Wikipedia title: gives a picture until members add photos), photos, source URL
+- ingredient groups ("for the sauce") with amount, unit, name and note. Each ingredient links to a food of the nutrition catalog (or a member's own food) and, if known, its Wikipedia article (thumbnail and link on the recipe page).
 - steps
-- diet flags, calculated from the ingredients (editable)
+- diet flags per diet: ✓ yes, (✓) with a suitable product (vegan cheese, gluten-free pasta, halal meat), ✗ no, ? unsure. They follow the ingredients' foods; the author can set any flag, and the editor then shows what the ingredients say.
+- The recipe list (the **Recipes** tab: bottom switch on phones, top bar on desktop, where recipes use the full width instead of the map) has search, diet, "quick" (≤ 30 min), saved and course filters.
 
 ### Versions and variations
 
-- Only the author (and the admin) can edit a recipe. Each save creates a new version, and the history is visible.
-- Other members tap **Make my version**. The editor opens with the recipe filled in. When saved, it becomes its own recipe, marked "Based on <recipe> by <author>".
+- Only the author (and the admin) can edit a recipe. Each save creates a new version with an optional change note, and the history is visible: every version can be opened (`#/recipe/<id>/v/<n>`) and lists what changed against the one before. If the author saved on another device meanwhile, the app says so and can save this one as the newest.
+- The editor keeps an unsaved draft on the device (members switch to an assistant app and back).
+- Other members tap **My version**. The editor opens with the recipe filled in. When saved, it becomes its own recipe, marked "Based on <recipe> by <author>".
 - The original gets an automatic comment listing the changes and the note from the person who made the variation, for example:
 
   > Anna made a variation: **Spicy Mapo Tofu** – "less oil, more heat"
@@ -371,14 +373,14 @@ There are two kinds of request:
 
 ### Recipe import (LLM)
 
-1. The member copies the prompt, which is in the UI language.
-2. They give it to their LLM together with a URL, screenshot, photo or text.
-3. They paste the answer. The app checks it and opens the filled-in editor for review. Nothing is saved before they confirm.
+1. The member enters the recipe's web address (optional) and copies the prompt (in English, like the menu prompts; the answer carries both languages).
+2. They give it to their assistant; without a web address they attach photos of a cookbook page or paste the text.
+3. They paste the answer. The app checks it and fills in the editor for review, with a box listing what to check (the matched foods; units it didn't know, which go into the ingredient's note; missing servings or steps). Nothing is saved before they confirm.
 
 The prompt asks the LLM for:
 
 - the recipe in German and English
-- per ingredient: a gram estimate and a generic English name (for nutrition matching), plus Wikipedia titles
+- per ingredient: amount and unit from a fixed list, a gram estimate for the whole recipe and a generic English database name (for nutrition matching), plus the Wikipedia title
 - steps reworded rather than copied from the source: ingredient lists can be reused freely, instruction text is copyrighted
 
 The source URL is stored with the recipe.
@@ -386,15 +388,14 @@ The source URL is stored with the recipe.
 ### Nutrition table
 
 - **Data:**
-  - A catalog of roughly 1,000–1,500 common ingredients, built once by a script in `tools/` from USDA FoodData Central (public domain).
-  - Each entry has German and English names and typical portion weights ("1 medium onion = 110 g").
-  - It is a static file, loaded when a recipe is opened.
-  - Members can add their own foods with values from a package label (e.g. a specific fortified soy milk) in the CustomFoods tab.
+  - A catalog of about 860 common ingredients (vegetables, fruit, herbs and spices, legumes, nuts, grains, dairy, meat, fish, sauces, sweeteners, stocks, drinks), each with 33 nutrients per 100 g, German and English names with synonyms, diet letters and typical portion weights ("1 medium onion = 110 g", "1 clove garlic = 3 g", g/ml for liquids).
+  - The curated list `data/nutrition/foods.tsv` (USDA id, names, diet letters, synonyms) plus USDA FoodData Central SR Legacy (public domain) → `node tools/build-nutrition.mjs` → `frontend/public/nutrition/foods.json` (about 87 KB gzipped). The USDA download is cached in `data/nutrition/.cache/` (not in git).
+  - It loads when a recipe is opened and the service worker keeps it for offline use.
+  - Members can add their own foods with values from a package label (e.g. a specific fortified soy milk): energy is required; fat, saturates, carbohydrates, sugars, fibre, protein, salt, B12, iron, calcium and vitamin D are optional, plus a piece weight, density and diet flags (CustomFoods tab).
 - **Matching:**
-  - Imported ingredients are matched by their generic English name.
-  - The editor suggests catalog entries in both languages as you type.
-  - The review screen shows each match, and you can change it.
-- **Units:** g, kg, ml, l, tsp, tbsp, cup, pinch, and piece/clove/can via the portion weights.
+  - Each ingredient in the editor shows its food. Imported ingredients are matched by the assistant's database name, typed ones by their name in either language (with synonyms; "red onion" finds Onion, "onion powder" its own food).
+  - Tapping it opens a search over the catalog and the members' foods, with "no nutrition data" and "add own food".
+- **Units:** g, kg, ml, l, tsp, tbsp, cup, pinch, and piece/clove/slice/can/bunch/stalk/leaf/sprig/cup via the portion weights. Where neither tells the weight (a handful, a pack), the editor asks for grams.
 - **Display:** per portion and per 100 g, with % of the EU daily reference intake where one exists.
   - **Main values:** energy (kcal/kJ), fat, saturated fat, carbohydrates, sugars, fibre, protein, salt, vitamin B12, iron
   - **Expandable section:**
@@ -402,7 +403,8 @@ The source URL is stored with the recipe.
     - minerals: calcium, magnesium, zinc, potassium, phosphorus, selenium, …
     - fatty acids: omega-3 (ALA, EPA, DHA), omega-6, mono- and polyunsaturated
     - cholesterol
-- **Coverage note:** shown when ingredients couldn't be matched or have no amount ("salt to taste").
+- **Coverage note:** shown when ingredients couldn't be matched or have no amount ("salt to taste"). Values where some foods lack data are shown as "≥".
+- Diet letters of a food: V vegan, E vegetarian, G gluten-free, L lactose-free, H halal; lower-case g/h mean "with a suitable product" (soy sauce → tamari, chicken → halal chicken).
 
 ## 8. LLM import: format and error feedback
 
@@ -448,7 +450,7 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 ## 10. Accounts and profile
 
 - The email address is the account id. It cannot be changed and is never shown to other members.
-- **Profile settings:** display name (unique), profile picture (uploaded and cropped square, initials if none), language, notification settings, my contributions, sign out here or everywhere.
+- **Profile settings:** display name (unique), profile picture (uploaded and cropped square, or drawn with the avatar maker: 12 food characters – tomato, avocado, dumpling, onigiri, egg, broccoli, pizza, cupcake, ice cream, strawberry, mushroom, tofu – with faces, colours, accessories and backgrounds, stored as five numbers and drawn as SVG; initials if neither), language, notification settings, my contributions, sign out here or everywhere.
 - **Public profile:** name, picture, contributions.
 - **Admin screen:** pending requests, members (block/unblock), and editing or deleting any content. The sheet remains available for manual fixes.
 
@@ -475,15 +477,15 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 
 | Tab | Main columns |
 |---|---|
-| Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
+| Users | email, name, avatarPhotoId, avatar (drawn avatar, public: {char, tint, face, acc, bg}), lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
 | AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
 | Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, hours {de,en}, wiki (English Wikipedia title), priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
 | Menus | placeId, method (photo/web/manual), sources ([{url, date, note}]), menuDate (YYYY, YYYY-MM or YYYY-MM-DD), currency (ISO 4217) |
 | Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title), image (Wikipedia picture of the concept, `upload.wikimedia.org` only) |
-| Recipes | title {de,en}, lang, description, conceptKey, cuisine, tags, servings, prepMin, cookMin, diet, parentId, parentVersion, version, sourceUrl |
-| RecipeVersions | recipeId, version, data (ingredients, steps, servings, times), changeNote |
+| Recipes | title {de,en}, lang, description {de,en}, conceptKey, cuisines (keys), tags (keys), course, servings, prepMin, cookMin, diet ({vegan: yes/no/on_request, …}), parentId, parentVersion, version (current), sourceUrl, image (Wikipedia picture of the concept) |
+| RecipeVersions | recipeId, version, data ({servings, prepMin, cookMin, groups: [{title, items: [{name, amount, unit, note, food, grams, wiki}]}], steps}), changeNote |
 | Glossary | key (English Wikipedia title or slug), type (dish/ingredient), name {de,en}, wiki {de,en}, foodId |
-| CustomFoods | name {de,en}, nutrients per 100 g, portion weights |
+| CustomFoods | name {de,en}, nutrients (per 100 g, same keys as the catalog), portions ({piece: g, …}), gml (g/ml), diet (letters) |
 | Photos | targetType, targetId, conceptKey, driveFileId, width, height, caption, source (page a web picture came from; empty for member photos), hash (content hash of a web picture, to skip duplicates) |
 | Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
@@ -503,7 +505,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
   - **Writing (Phase 3):** `place.create/update/delete`, `rating.set/delete`, `comment.create/update/delete`, `photo.add/delete`, `save.set`. Each returns `{rev, epoch, tables}` with the rows it changed; `place.create`, `comment.create` and `photo.add` also return the new `id`.
   - **Phase 4:** `menu.import` (returns the new menu `id`). Ratings, comments and photos also accept `targetType: 'dish'`.
   - **Phase 4b:** `place.importPictures({placeId, pictures?: [{url, dish?}], wiki?, scan?})` downloads, checks and stores pictures for the place and its dishes and returns `{added, found}` with the new Photos rows (section 4, Photos). `place.create`/`place.update` also accept `hours`, `wiki` and `dietEstimate`, and `note`/`hours` as `{de, en}` (the assistant's text) as well as plain text.
-  - **Writing (later):** `dish.update`, `recipe.create/update/createVariation`, `notifications.markRead`
+  - **Phase 5:** `recipe.create({clientId, lang, recipe, data, variation?: {parentId, parentVersion, note}})` (a variation also adds the "variation" comment to the original), `recipe.update({id, baseVersion, clientId, lang, recipe, data, changeNote?})` (author or admin; a stale `baseVersion` gives `conflict` with the current version), `recipe.delete`, `food.create/update/delete` (own foods; creator or admin). Ratings (details `taste`, `ease`), comments, photos and saves accept `targetType: 'recipe'`. `profile.update` accepts `avatar` (a drawn avatar retires the uploaded photo and vice versa).
+  - **Writing (later):** `dish.update`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
   - Use LockService.

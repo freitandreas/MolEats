@@ -59,7 +59,7 @@ function canModerate_(user, row) {
 }
 
 /** Targets for ratings, comments and photos. Dishes are addressed as "<placeId>.<key>" (see Menus.js). */
-var TARGET_TABLES = { place: 'Places', comment: 'Comments' };
+var TARGET_TABLES = { place: 'Places', comment: 'Comments', recipe: 'Recipes' };
 
 function liveTarget_(snap, targetType, targetId, allowed) {
   if (allowed.indexOf(targetType) === -1) throw apiError_('invalid_input', 'Unsupported target.');

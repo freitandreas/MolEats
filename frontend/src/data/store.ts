@@ -2,7 +2,8 @@ import { computed, effect, signal } from '@preact/signals';
 import { dishScores } from '../domain/dishes';
 import { buildPlaceInfos } from '../domain/places';
 import { emptyFilters, type Filters, type SortMode } from '../domain/filters';
-import type { Comment, Diet, Dish, HistoryEntry, Menu, Photo, Place, Rating, Row, User } from '../types';
+import { buildRecipeInfos } from '../domain/recipes';
+import type { Comment, CustomFood, Diet, Dish, HistoryEntry, Menu, Photo, Place, Rating, Recipe, RecipeVersion, Row, User } from '../types';
 import { emptyReplica, type Replica } from './replica';
 
 /* ---------- data ---------- */
@@ -25,6 +26,9 @@ export const ratings = table<Rating>('Ratings');
 export const photos = table<Photo>('Photos');
 export const comments = table<Comment>('Comments');
 export const history = table<HistoryEntry>('History');
+export const recipes = table<Recipe>('Recipes');
+export const recipeVersions = table<RecipeVersion>('RecipeVersions');
+export const customFoods = table<CustomFood>('CustomFoods');
 
 /** Rows grouped by "<targetType>:<targetId>". */
 function byTarget<T extends Row & { targetType: string; targetId?: string }>(rows: T[]): Map<string, T[]> {
@@ -49,6 +53,10 @@ export const placeInfos = computed(() =>
   buildPlaceInfos({ places: places.value, menus: menus.value, dishes: dishes.value, ratings: ratings.value }),
 );
 export const placeInfoById = computed(() => new Map(placeInfos.value.map((i) => [i.place.id, i])));
+export const recipeInfos = computed(() => buildRecipeInfos({ recipes: recipes.value, versions: recipeVersions.value, ratings: ratings.value }));
+export const recipeInfoById = computed(() => new Map(recipeInfos.value.map((i) => [i.recipe.id, i])));
+/** Members' foods by id (live ones). */
+export const customFoodById = computed(() => new Map(customFoods.value.filter((f) => !f.deleted).map((f) => [f.id, f])));
 /** Member ratings per dish, by "<placeId>.<key>". */
 export const dishScoreByRef = computed(() => dishScores(ratings.value));
 

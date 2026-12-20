@@ -76,3 +76,8 @@ export function formatRelative(ms: number): string {
 export function formatNumber(n: number, digits = 1): string {
   return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
+
+/** Up to `digits` decimals, without trailing zeros ("203", "0.034"). */
+export function formatDecimal(n: number, digits = 3): string {
+  return new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(n);
+}

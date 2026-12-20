@@ -1,18 +1,17 @@
 import { useState } from 'preact/hooks';
 import { me } from '../../data/session';
-import { placeInfoById, ratingsByTarget } from '../../data/store';
+import { placeInfoById, ratingsByTarget, recipeInfoById } from '../../data/store';
 import { newClientId, optimistic, write } from '../../data/write';
 import { DIET_LABELS } from '../../domain/labels';
 import { errorText } from '../../errors';
-import { label, t } from '../../i18n';
+import { label, lt, t } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Diet, type Rating } from '../../types';
 import { Sheet } from '../common';
 import { StarInput } from '../StarInput';
 import { showNotice } from '../notice';
+import { RATING_DETAILS } from '../place/Ratings';
 import { ratingTarget } from '../place/state';
-
-const DETAILS = ['food', 'value', 'service', 'ambience'] as const;
 
 /** Rendered by App while ratingTarget is set. */
 export function RatingSheet() {
@@ -20,11 +19,13 @@ export function RatingSheet() {
   const m = me.value;
   if (!target || !m) return null;
   const mine = (ratingsByTarget.value.get(`${target.targetType}:${target.targetId}`) ?? []).find((r) => r.userId === m.id);
-  const name = placeInfoById.value.get(target.targetId)?.place.name ?? '';
-  return <RatingForm key={`${target.targetId}`} targetId={target.targetId} name={name} mine={mine} userId={m.id} />;
+  const name =
+    target.targetType === 'recipe' ? lt(recipeInfoById.value.get(target.targetId)?.recipe.title) : (placeInfoById.value.get(target.targetId)?.place.name ?? '');
+  return <RatingForm key={`${target.targetType}:${target.targetId}`} targetType={target.targetType} targetId={target.targetId} name={name} mine={mine} userId={m.id} />;
 }
 
-function RatingForm({ targetId, name, mine, userId }: { targetId: string; name: string; mine?: Rating; userId: string }) {
+function RatingForm({ targetType, targetId, name, mine, userId }: { targetType: 'place' | 'recipe'; targetId: string; name: string; mine?: Rating; userId: string }) {
+  const DETAILS = RATING_DETAILS[targetType];
   const [overall, setOverall] = useState<number | null>(mine?.overall ?? null);
   const [details, setDetails] = useState<Record<string, number>>({ ...(mine?.details ?? {}) });
   const [diets, setDiets] = useState<Partial<Record<Diet, number>>>({ ...(mine?.diets ?? {}) });
@@ -45,18 +46,18 @@ function RatingForm({ targetId, name, mine, userId }: { targetId: string; name: 
     const now = new Date().toISOString();
     const row: Rating = {
       ...(mine ?? { id: `r${clientId.slice(0, 16)}`, createdAt: now, createdBy: userId }),
-      targetType: 'place',
+      targetType,
       targetId,
       userId,
       overall,
       details: Object.keys(details).length ? details : undefined,
-      diets: Object.keys(diets).length ? diets : undefined,
+      diets: targetType === 'place' && Object.keys(diets).length ? diets : undefined,
       updatedAt: now,
     };
     const undo = optimistic('Ratings', [{ ...row, pending: true } as Rating]);
     close();
     try {
-      await write('rating.set', { targetType: 'place', targetId, overall, details, diets, clientId });
+      await write('rating.set', { targetType, targetId, overall, details, ...(targetType === 'place' ? { diets } : {}), clientId });
     } catch (e) {
       undo();
       showNotice(errorText(e), 'error');
@@ -68,7 +69,7 @@ function RatingForm({ targetId, name, mine, userId }: { targetId: string; name: 
     const undo = optimistic('Ratings', [{ id: mine.id, deleted: true }]);
     close();
     try {
-      await write('rating.delete', { targetType: 'place', targetId });
+      await write('rating.delete', { targetType, targetId });
     } catch (e) {
       undo();
       showNotice(errorText(e), 'error');
@@ -120,9 +121,9 @@ function RatingForm({ targetId, name, mine, userId }: { targetId: string; name: 
                 <StarInput optional value={details[k] ?? null} onChange={(v) => setDetails(setScore(details, k, v))} label={t(`rating.detail.${k}` as MessageKey)} />
               </div>
             ))}
-            <h3 class="sub-head">{t('rating.dietsHead')}</h3>
-            <p class="muted small">{t('rating.dietsHint')}</p>
-            {DIETS.map((k) => (
+            {targetType === 'place' && <h3 class="sub-head">{t('rating.dietsHead')}</h3>}
+            {targetType === 'place' && <p class="muted small">{t('rating.dietsHint')}</p>}
+            {(targetType === 'place' ? DIETS : []).map((k) => (
               <div class="rating-row" key={k}>
                 <span>{label(DIET_LABELS, k)}</span>
                 <StarInput optional value={diets[k] ?? null} onChange={(v) => setDiets(setScore(diets as Record<string, number>, k, v))} label={label(DIET_LABELS, k)} />

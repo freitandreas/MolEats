@@ -1,6 +1,6 @@
 # Tests
 
-Unit tests of the pure frontend logic live in `frontend/src/logic.test.ts` (`npm test` in `frontend/`).
+Unit tests of the pure frontend logic live in `frontend/src/*.test.ts` (`logic`, `recipes`, and `catalog`, which checks the real nutrition catalog; `npm test` in `frontend/`).
 This folder holds the slower end-to-end checks. Nothing here is pushed to Apps Script (clasp only
 pushes `backend/`).
 
@@ -21,6 +21,7 @@ node tests/backend/pictures.mjs     # one suite
 | `contrib` | places, ratings, comments, photos, saves, history |
 | `menu` | menu import, dish keys, price level, dish targets |
 | `pictures` | `place.importPictures` (website scan, Wikipedia, AI links, checks, limits, URL safety), place texts |
+| `recipes` | recipe create/update/delete, versions and conflicts, variations and their comment, recipe ratings/comments/photos/saves, own foods, drawn avatars |
 
 ## Browser (`tests/browser/`)
 
@@ -33,4 +34,4 @@ node tests/browser/restaurant.mjs http://localhost:4173/MolEats/ /tmp/shots
 ```
 
 `CHROME_PATH` selects the browser (default `/snap/bin/chromium`). Suites: `account`, `contrib`,
-`menu`, `restaurant`; each prints `ok`/`FAIL` per check and writes screenshots to the folder given (default `tests/browser/.screenshots/`, gitignored).
+`menu`, `restaurant`, `recipes` (recipe list and page, nutrition table, AI import, own food, edit with conflict, my version, avatar maker); each prints `ok`/`FAIL` per check and writes screenshots to the folder given (default `tests/browser/.screenshots/`, gitignored).

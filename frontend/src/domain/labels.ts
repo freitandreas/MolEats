@@ -64,6 +64,51 @@ export const TAGS: Labels = {
   all_you_can_eat: { en: 'All you can eat', de: 'All you can eat' },
 };
 
+/** Recipe tags (keys stored in Recipes.tags). */
+export const RECIPE_TAGS: Labels = {
+  one_pot: { en: 'One pot', de: 'Ein Topf' },
+  meal_prep: { en: 'Meal prep', de: 'Zum Vorkochen' },
+  budget: { en: 'Budget', de: 'Günstig' },
+  spicy: { en: 'Spicy', de: 'Scharf' },
+  baking: { en: 'Baking', de: 'Backen' },
+  party: { en: 'For guests', de: 'Für Gäste' },
+  comfort: { en: 'Comfort food', de: 'Soulfood' },
+  kid_friendly: { en: 'Kid-friendly', de: 'Kinderfreundlich' },
+};
+
+export const RECIPE_COURSE_LABELS: Labels = {
+  breakfast: { en: 'Breakfast', de: 'Frühstück' },
+  starter: { en: 'Starter', de: 'Vorspeise' },
+  main: { en: 'Main', de: 'Hauptspeise' },
+  side: { en: 'Side', de: 'Beilage' },
+  dessert: { en: 'Dessert', de: 'Dessert' },
+  snack: { en: 'Snack', de: 'Snack' },
+  drink: { en: 'Drink', de: 'Getränk' },
+  basic: { en: 'Basics (sauces, doughs)', de: 'Grundrezept (Saucen, Teige)' },
+};
+
+/** Units: short label after an amount, singular/plural where it matters. */
+export const UNIT_LABELS: Record<string, { en: string; de: string; enPl?: string; dePl?: string }> = {
+  g: { en: 'g', de: 'g' },
+  kg: { en: 'kg', de: 'kg' },
+  ml: { en: 'ml', de: 'ml' },
+  l: { en: 'l', de: 'l' },
+  tsp: { en: 'tsp', de: 'TL' },
+  tbsp: { en: 'tbsp', de: 'EL' },
+  cup: { en: 'cup', de: 'Tasse', enPl: 'cups', dePl: 'Tassen' },
+  pinch: { en: 'pinch', de: 'Prise', enPl: 'pinches', dePl: 'Prisen' },
+  piece: { en: '', de: '' },
+  clove: { en: 'clove', de: 'Zehe', enPl: 'cloves', dePl: 'Zehen' },
+  slice: { en: 'slice', de: 'Scheibe', enPl: 'slices', dePl: 'Scheiben' },
+  can: { en: 'can', de: 'Dose', enPl: 'cans', dePl: 'Dosen' },
+  bunch: { en: 'bunch', de: 'Bund', enPl: 'bunches', dePl: 'Bund' },
+  stalk: { en: 'stalk', de: 'Stange', enPl: 'stalks', dePl: 'Stangen' },
+  leaf: { en: 'leaf', de: 'Blatt', enPl: 'leaves', dePl: 'Blätter' },
+  sprig: { en: 'sprig', de: 'Zweig', enPl: 'sprigs', dePl: 'Zweige' },
+  handful: { en: 'handful', de: 'Handvoll', enPl: 'handfuls', dePl: 'Handvoll' },
+  pack: { en: 'pack', de: 'Packung', enPl: 'packs', dePl: 'Packungen' },
+};
+
 export const DIET_LABELS: Labels = {
   vegan: { en: 'Vegan', de: 'Vegan' },
   vegetarian: { en: 'Vegetarian', de: 'Vegetarisch' },

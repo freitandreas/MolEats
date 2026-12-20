@@ -35,7 +35,13 @@ function actions_() {
     'photo.delete': { fn: actionPhotoDelete_ },
     'save.set': { fn: actionSaveSet_ },
     'place.importPictures': { fn: actionPlaceImportPictures_ },
-    'menu.import': { fn: actionMenuImport_ }
+    'menu.import': { fn: actionMenuImport_ },
+    'recipe.create': { fn: actionRecipeCreate_ },
+    'recipe.update': { fn: actionRecipeUpdate_ },
+    'recipe.delete': { fn: actionRecipeDelete_ },
+    'food.create': { fn: actionFoodCreate_ },
+    'food.update': { fn: actionFoodUpdate_ },
+    'food.delete': { fn: actionFoodDelete_ }
   };
 }
 

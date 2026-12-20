@@ -10,11 +10,12 @@ import { MapView } from './MapView';
 import { MoreSheet } from './MoreSheet';
 import { PlaceDetail } from './PlaceDetail';
 import { PlaceList } from './PlaceList';
-import { go, route } from './router';
+import { go, RECIPE_ROUTES, route } from './router';
 import { Avatar } from './account/Avatar';
 import { accountPages } from './account/lazy';
 import { contrib } from './contrib/lazy';
 import { dishChunk } from './dish/lazy';
+import { recipeChunk } from './recipe/lazy';
 import { ratingTarget } from './place/state';
 import { notice, showNotice } from './notice';
 
@@ -24,6 +25,7 @@ export function App() {
   const r = route.value;
   const nFilters = activeFilterCount(filters.value);
   const browsing = r.name === 'map' || r.name === 'list';
+  const recipes = RECIPE_ROUTES.has(r.name);
 
   useEffect(() => {
     if (sessionEnded.value) {
@@ -39,6 +41,14 @@ export function App() {
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
           <span class="brand-name">MolEats</span>
         </a>
+        <nav class="sections" aria-label={t('sections.label')}>
+          <a href="#/list" class={recipes ? '' : 'active'} aria-current={recipes ? undefined : 'page'}>
+            {t('sections.places')}
+          </a>
+          <a href="#/recipes" class={recipes ? 'active' : ''} aria-current={recipes ? 'page' : undefined}>
+            {t('view.recipes')}
+          </a>
+        </nav>
         <div class="searchbox">
           <Icon name="search" size={18} />
           <input
@@ -46,38 +56,46 @@ export function App() {
             value={search.value}
             onInput={(e) => {
               search.value = e.currentTarget.value;
-              if (route.value.name !== 'map' && route.value.name !== 'list') go('#/list');
+              const now = route.value.name;
+              if (RECIPE_ROUTES.has(now)) {
+                if (now !== 'recipes') go('#/recipes');
+              } else if (now !== 'map' && now !== 'list') go('#/list');
             }}
-            placeholder={t('search.placeholder')}
-            aria-label={t('search.placeholder')}
+            placeholder={t(recipes ? 'search.placeholderRecipes' : 'search.placeholder')}
+            aria-label={t(recipes ? 'search.placeholderRecipes' : 'search.placeholder')}
             enterKeyHint="search"
             autoComplete="off"
           />
         </div>
-        <button type="button" class="icon-btn" onClick={() => setFiltersOpen(true)} aria-label={t('filters.open')}>
-          <Icon name="filter" />
-          {nFilters > 0 && <span class="dot-count">{nFilters}</span>}
-        </button>
+        {!recipes && (
+          <button type="button" class="icon-btn" onClick={() => setFiltersOpen(true)} aria-label={t('filters.open')}>
+            <Icon name="filter" />
+            {nFilters > 0 && <span class="dot-count">{nFilters}</span>}
+          </button>
+        )}
         <button type="button" class="icon-btn" onClick={() => setMoreOpen(true)} aria-label={t('more.open')}>
           <Icon name="more" />
         </button>
         <AccountButton />
       </header>
 
-      <main class={`main view-${r.name}`}>
-        <section class="panel" aria-label={browsing ? t('view.list') : undefined}>
+      <main class={`main view-${r.name}${recipes ? ' is-recipes' : ''}`}>
+        <section class="panel" aria-label={browsing ? t('view.list') : r.name === 'recipes' ? t('view.recipes') : undefined}>
           <Panel />
         </section>
         <MapView />
       </main>
 
-      {browsing && (
-        <nav class="viewswitch" aria-label="View">
+      {(browsing || r.name === 'recipes') && (
+        <nav class="viewswitch" aria-label={t('sections.label')}>
           <a href="#/" class={r.name === 'map' ? 'active' : ''} aria-current={r.name === 'map' ? 'page' : undefined}>
             <Icon name="map" size={18} /> {t('view.map')}
           </a>
           <a href="#/list" class={r.name === 'list' ? 'active' : ''} aria-current={r.name === 'list' ? 'page' : undefined}>
             <Icon name="list" size={18} /> {t('view.list')}
+          </a>
+          <a href="#/recipes" class={r.name === 'recipes' ? 'active' : ''} aria-current={r.name === 'recipes' ? 'page' : undefined}>
+            <Icon name="dish" size={18} /> {t('view.recipes')}
           </a>
         </nav>
       )}
@@ -124,6 +142,16 @@ function Panel() {
       return <accountPages.With render={(p) => <p.SignInLinkPage token={r.token} />} />;
     case 'review':
       return <accountPages.With render={(p) => <p.ReviewPage token={r.token} />} />;
+    case 'recipes':
+      return <recipeChunk.With render={(m) => <m.RecipeList />} />;
+    case 'recipe':
+      return <recipeChunk.With render={(m) => <m.RecipePage id={r.id} version={r.version} />} />;
+    case 'recipeNew':
+      return <contrib.With render={(c) => <c.RecipeEditorPage mode="new" />} />;
+    case 'recipeEdit':
+      return <contrib.With render={(c) => <c.RecipeEditorPage mode="edit" id={r.id} />} />;
+    case 'recipeVary':
+      return <contrib.With render={(c) => <c.RecipeEditorPage mode="vary" id={r.id} />} />;
     default:
       return <PlaceList />;
   }

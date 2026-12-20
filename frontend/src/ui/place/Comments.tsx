@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { me, requireSignIn } from '../../data/session';
 import { commentsByTarget, photosByTarget, userById } from '../../data/store';
@@ -55,7 +56,11 @@ function threadsOf(list: Comment[]): Thread[] {
   return threads.sort((a, b) => latest(b).localeCompare(latest(a)));
 }
 
-export function CommentsSection({ targetType, targetId, focusable = true }: { targetType: 'place' | 'dish'; targetId: string; focusable?: boolean }) {
+type Target = 'place' | 'dish' | 'recipe';
+/** Draws comments the app wrote itself (e.g. "variation"); null falls back to the plain text. */
+export type SpecialComment = (c: Comment) => ComponentChildren | null;
+
+export function CommentsSection({ targetType, targetId, focusable = true, special }: { targetType: Target; targetId: string; focusable?: boolean; special?: SpecialComment }) {
   const key = `${targetType}:${targetId}`;
   const list = commentsByTarget.value.get(key) ?? [];
   const threads = useMemo(() => threadsOf(list), [list]);
@@ -70,12 +75,12 @@ export function CommentsSection({ targetType, targetId, focusable = true }: { ta
         <ul class="thread-list">
           {threads.map((th) => (
             <li key={th.rootId} class="thread">
-              {th.root ? <CommentItem c={th.root} onReply={() => setReplyTo(th.rootId)} /> : <p class="comment-gone muted">{t('comments.deleted')}</p>}
+              {th.root ? <CommentItem c={th.root} special={special} onReply={() => setReplyTo(th.rootId)} /> : <p class="comment-gone muted">{t('comments.deleted')}</p>}
               {(th.replies.length > 0 || replyTo === th.rootId) && (
                 <ul class="replies">
                   {th.replies.map((r) => (
                     <li key={r.id}>
-                      <CommentItem c={r} onReply={() => setReplyTo(th.rootId)} />
+                      <CommentItem c={r} special={special} onReply={() => setReplyTo(th.rootId)} />
                     </li>
                   ))}
                   {replyTo === th.rootId && (
@@ -93,7 +98,7 @@ export function CommentsSection({ targetType, targetId, focusable = true }: { ta
   );
 }
 
-function CommentItem({ c, onReply }: { c: Comment; onReply: () => void }) {
+function CommentItem({ c, onReply, special }: { c: Comment; onReply: () => void; special?: SpecialComment }) {
   const u = c.createdBy ? userById.value.get(c.createdBy) : undefined;
   const m = me.value;
   const mine = !!m && m.id === c.createdBy;
@@ -133,7 +138,7 @@ function CommentItem({ c, onReply }: { c: Comment; onReply: () => void }) {
         {editing ? (
           <EditBox c={c} onDone={() => setEditing(false)} />
         ) : (
-          <p class="comment-text">{c.text}</p>
+          ((c.kind && c.kind !== 'comment' ? special?.(c) : null) ?? <p class="comment-text">{c.text}</p>)
         )}
         <PhotoGrid photos={photos} uploadKey={`comment:${c.id}`} size="sm" />
         {!editing && !c.pending && (
@@ -141,7 +146,7 @@ function CommentItem({ c, onReply }: { c: Comment; onReply: () => void }) {
             <button type="button" class="link-btn" onClick={() => requireSignIn('signin.reason.comment') && onReply()}>
               {t('comments.reply')}
             </button>
-            {mine && c.kind !== 'system' && (
+            {mine && (!c.kind || c.kind === 'comment') && (
               <button type="button" class="link-btn" onClick={() => setEditing(true)}>
                 {t('comments.edit')}
               </button>
@@ -191,7 +196,7 @@ function EditBox({ c, onDone }: { c: Comment; onDone: () => void }) {
   );
 }
 
-function Composer(props: { targetType: 'place' | 'dish'; targetId: string; parentId?: string; onDone?: () => void; autoFocusSignal?: boolean }) {
+function Composer(props: { targetType: Target; targetId: string; parentId?: string; onDone?: () => void; autoFocusSignal?: boolean }) {
   const targetKey = `${props.targetType}:${props.targetId}`;
   const storageKey = draftKey(targetKey, props.parentId);
   const [text, setText] = useState(() => readDraft(storageKey));

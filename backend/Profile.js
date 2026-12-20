@@ -1,24 +1,63 @@
 /** MolEats backend – the signed-in user's own profile. */
 
-/** {name?, lang?} → me */
+/** Parts of a drawn avatar (see the app's avatar maker): small numbers that pick from the app's own drawings. */
+var AVATAR_PARTS = ['char', 'tint', 'face', 'acc', 'bg'];
+
+/** {name?, lang?, avatar?: {char, tint, face, acc, bg} | null} → me. A drawn avatar replaces the profile photo. */
 function actionProfileUpdate_(args, ctx) {
   var user = requireUser_(ctx);
   var patch = {};
   if (args.name !== undefined) patch.name = cleanText_(args.name, 'Name', { min: 2, max: 40 });
   if (args.lang !== undefined) patch.lang = cleanLang_(args.lang);
+  if (args.avatar !== undefined) patch.avatar = cleanAvatar_(args.avatar);
   if (patch.name === user.name) delete patch.name;
   if (patch.lang === user.lang) delete patch.lang;
+  if (patch.avatar !== undefined && JSON.stringify(patch.avatar) === JSON.stringify(user.avatar || '') && !(patch.avatar && user.avatarPhotoId)) delete patch.avatar;
   if (!Object.keys(patch).length) return { me: meView_(user) };
 
+  var oldFileId = '';
   var res = transact_(function (rev) {
     if (patch.name && isNameTaken_(patch.name, user.id)) throw apiError_('name_taken', 'This name is already taken.');
+    var now = nowIso_();
+    var written = {};
+    if (patch.avatar && user.avatarPhotoId) {
+      var old = retireAvatarPhoto_(user.avatarPhotoId, rev, user, now);
+      if (old) {
+        oldFileId = old.driveFileId || '';
+        written.Photos = [old];
+      }
+      patch.avatarPhotoId = '';
+    }
     patch.id = user.id;
     patch.rev = rev;
-    patch.updatedAt = nowIso_();
+    patch.updatedAt = now;
     patch.updatedBy = user.id;
-    return { Users: updateRows_('Users', [patch]) };
+    written.Users = updateRows_('Users', [patch]);
+    return written;
   });
-  return { me: meView_(res.written.Users[0]), rev: res.rev };
+  trashPhotoFile_(oldFileId);
+  var out = { me: meView_(res.written.Users[0]), rev: res.rev };
+  if (res.written.Photos) out.photos = res.written.Photos.map(function (p) { return publicRow_('Photos', p); });
+  return out;
+}
+
+/** {char, tint, face, acc, bg}: each a whole number 0–31; null or '' clears it. */
+function cleanAvatar_(v) {
+  if (v === null || v === '') return '';
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw apiError_('invalid_input', 'Avatar: invalid.');
+  var out = {};
+  AVATAR_PARTS.forEach(function (k) { out[k] = intInRange_(v[k], 0, 31, 'Avatar'); });
+  return out;
+}
+
+/** Marks the old profile photo deleted → its row, or null if it was removed by hand. */
+function retireAvatarPhoto_(photoId, rev, user, now) {
+  try {
+    return updateRows_('Photos', [{ id: photoId, rev: rev, deleted: true, updatedAt: now, updatedBy: user.id }])[0];
+  } catch (e) {
+    if (!(e instanceof ApiError_) || e.code !== 'not_found') throw e;
+    return null;
+  }
 }
 
 /** {image: base64 JPEG} sets the profile picture, {remove: true} removes it. → me */
@@ -46,15 +85,15 @@ function actionProfileAvatar_(args, ctx) {
         newPhotoId = row.id;
       }
       if (oldPhotoId) {
-        try {
-          var old = updateRows_('Photos', [{ id: oldPhotoId, rev: rev, deleted: true, updatedAt: now, updatedBy: user.id }])[0];
+        var old = retireAvatarPhoto_(oldPhotoId, rev, user, now);
+        if (old) {
           oldFileId = old.driveFileId || '';
           written.Photos.push(old);
-        } catch (e) {
-          if (!(e instanceof ApiError_) || e.code !== 'not_found') throw e; // row removed by hand: nothing to retire
         }
       }
-      written.Users = updateRows_('Users', [{ id: user.id, rev: rev, avatarPhotoId: newPhotoId, updatedAt: now, updatedBy: user.id }]);
+      var userPatch = { id: user.id, rev: rev, avatarPhotoId: newPhotoId, updatedAt: now, updatedBy: user.id };
+      if (photo) userPatch.avatar = ''; // a photo replaces a drawn avatar
+      written.Users = updateRows_('Users', [userPatch]);
       return written;
     });
   } catch (e) {

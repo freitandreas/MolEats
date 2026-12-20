@@ -62,6 +62,15 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // The nutrition catalog loads with the first recipe and then works offline; a new version
+        // arrives in the background.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('/nutrition/foods.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'moleats-nutrition', expiration: { maxEntries: 2 } },
+          },
+        ],
       },
     }),
   ],

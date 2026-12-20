@@ -4,16 +4,14 @@ import { endSession, isAdmin, me, requireSignIn, updateMe } from '../../data/ses
 import { applyWritten } from '../../data/sync';
 import { errorText } from '../../errors';
 import { lang, t } from '../../i18n';
-import type { Lang, Me, Photo, User } from '../../types';
+import type { Lang, Me, Photo } from '../../types';
 import { setLanguage } from './language';
 import { Icon } from '../icons';
 import { jpegFromFile } from '../imageFile';
 import { showNotice } from '../notice';
 import { back, go } from '../router';
 import { Avatar } from './Avatar';
-
-/** The public part of the own account, put into the local copy right after a change. */
-const publicUser = (m: Me): User => ({ id: m.id, rev: m.rev, name: m.name, avatarPhotoId: m.avatarPhotoId || undefined, role: m.role });
+import { AvatarMaker, publicUser, saveAvatar } from './AvatarMaker';
 
 export function ProfilePage() {
   const m = me.value;
@@ -21,6 +19,7 @@ export function ProfilePage() {
   const [busy, setBusy] = useState<'' | 'name' | 'photo' | 'signout'>('');
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -83,11 +82,15 @@ export function ProfilePage() {
     setBusy('photo');
     setError('');
     try {
-      const res = await callApi<{ me: Me; photos: Photo[] }>('profile.avatar', { remove: true });
-      setPreview(null);
-      applyWritten('Photos', res.photos);
-      applyWritten('Users', [publicUser(res.me)]);
-      updateMe(res.me);
+      if (m?.avatar && !m.avatarPhotoId) {
+        await saveAvatar(null);
+      } else {
+        const res = await callApi<{ me: Me; photos: Photo[] }>('profile.avatar', { remove: true });
+        setPreview(null);
+        applyWritten('Photos', res.photos);
+        applyWritten('Users', [publicUser(res.me)]);
+        updateMe(res.me);
+      }
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -110,6 +113,7 @@ export function ProfilePage() {
   }
 
   const hasPhoto = !!(preview || m.avatarPhotoId);
+  const hasPicture = hasPhoto || !!m.avatar;
   return (
     <div class="detail page">
       <PageTop />
@@ -117,7 +121,7 @@ export function ProfilePage() {
 
       <section class="profile-head">
         <div class={`avatar-edit${busy === 'photo' ? ' is-busy' : ''}`}>
-          <Avatar userId={m.id} name={m.name} photoId={m.avatarPhotoId} src={preview ?? undefined} size={96} />
+          <Avatar userId={m.id} name={m.name} photoId={m.avatarPhotoId} src={preview ?? undefined} parts={m.avatar ?? null} size={96} />
           {busy === 'photo' && <span class="spinner spinner-lg avatar-spinner" aria-label={t('profile.uploading')} />}
         </div>
         <div class="profile-photo-actions">
@@ -132,13 +136,17 @@ export function ProfilePage() {
               onChange={(e) => void changePhoto(e.currentTarget.files?.[0])}
             />
           </label>
-          {m.avatarPhotoId && (
+          <button type="button" class={`btn${making ? ' is-active' : ''}`} disabled={!!busy} aria-expanded={making} onClick={() => setMaking((v) => !v)}>
+            <Icon name="smile" size={18} /> {m.avatar ? t('avatar.edit') : t('avatar.make')}
+          </button>
+          {hasPicture && !making && (
             <button type="button" class="btn btn-ghost" disabled={!!busy} onClick={() => void removePhoto()}>
               {t('profile.removePicture')}
             </button>
           )}
         </div>
       </section>
+      {making && <AvatarMaker start={m.avatar} onDone={() => setMaking(false)} />}
 
       <form class="form detail-section" onSubmit={(e) => void saveName(e)}>
         <label class="field">

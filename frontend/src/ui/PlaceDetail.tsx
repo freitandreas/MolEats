@@ -157,7 +157,7 @@ export function PlaceDetail({ id }: { id: string }) {
 
       <section class="detail-section">
         <h2>{t('place.ratings')}</h2>
-        <RatingsSection info={info} ratings={ratings} />
+        <RatingsSection rating={info.rating} ratings={ratings} />
       </section>
 
       <section class="detail-section">

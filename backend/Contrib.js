@@ -15,7 +15,7 @@ function actionRatingSet_(args, ctx) {
 
   var res = transact_(function (rev) {
     var snap = snapshotNow_();
-    liveTarget_(snap, type, args.targetId, ['place', 'dish']);
+    liveTarget_(snap, type, args.targetId, ['place', 'dish', 'recipe']);
     var mine = snapRows_(snap, 'Ratings').filter(function (r) {
       return !r.deleted && r.userId === user.id && r.targetType === type && r.targetId === args.targetId;
     })[0];
@@ -77,7 +77,7 @@ function actionCommentCreate_(args, ctx) {
     var again = snapFind_(snap, 'Comments', id);
     if (again && again.createdBy === user.id) return NO_WRITE_;
     if (again) throw apiError_('invalid_input', 'Duplicate request id.');
-    liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish']);
+    liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish', 'recipe']);
     var parentId = '';
     if (args.parentId) {
       var parent = liveRow_(snap, 'Comments', args.parentId, 'Comment');
@@ -136,7 +136,7 @@ function actionCommentDelete_(args, ctx) {
 
 /* ---------- photos of places and comments ---------- */
 
-/** {targetType: 'place'|'dish'|'comment', targetId, image (base64 JPEG), clientId, source?: page the picture came from} */
+/** {targetType: 'place'|'dish'|'recipe'|'comment', targetId, image (base64 JPEG), clientId, source?: page the picture came from} */
 function actionPhotoAdd_(args, ctx) {
   var user = requireUser_(ctx);
   var id = 'p' + cleanClientId_(args.clientId);
@@ -175,7 +175,7 @@ function actionPhotoAdd_(args, ctx) {
 }
 
 function checkPhotoTarget_(snap, user, args) {
-  var target = liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish', 'comment']);
+  var target = liveTarget_(snap, args.targetType, args.targetId, ['place', 'dish', 'recipe', 'comment']);
   if (args.targetType === 'comment') {
     if (target.createdBy !== user.id) throw apiError_('forbidden', 'Photos can only be added to your own comments.');
     var count = snapRows_(snap, 'Photos').filter(function (p) { return !p.deleted && p.targetType === 'comment' && p.targetId === target.id; }).length;

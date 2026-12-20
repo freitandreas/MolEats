@@ -4,7 +4,7 @@ import { callApi } from './api';
 import { me, updateMe } from './session';
 
 /** Saves or unsaves an item for later. Shown at once; undone if the server refuses. */
-export async function setSaved(targetType: 'place', targetId: string, saved: boolean): Promise<void> {
+export async function setSaved(targetType: 'place' | 'recipe', targetId: string, saved: boolean): Promise<void> {
   const m = me.value;
   if (!m) return;
   const key = `${targetType}:${targetId}`;

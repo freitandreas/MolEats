@@ -28,7 +28,7 @@ var PLACES_PER_USER_PER_DAY = 30;
 var MAX_PHOTOS_PER_COMMENT = 4;
 var MAX_SAVED = 1000;
 var DUPLICATE_RADIUS_M = 150;
-var RATING_DETAILS = { place: ['food', 'value', 'service', 'ambience'] };
+var RATING_DETAILS = { place: ['food', 'value', 'service', 'ambience'], recipe: ['taste', 'ease'] };
 var DIETS = ['vegan', 'vegetarian', 'gluten_free', 'lactose_free', 'halal'];
 
 /**
@@ -50,10 +50,10 @@ var SCHEMA = {
   },
   Users: {
     sync: true,
-    publicCols: ['id', 'rev', 'name', 'avatarPhotoId', 'role', 'deleted'],
-    cols: ['id', 'rev', 'email', 'name', 'avatarPhotoId', 'lang', 'role', 'status', 'requestNote',
+    publicCols: ['id', 'rev', 'name', 'avatarPhotoId', 'avatar', 'role', 'deleted'],
+    cols: ['id', 'rev', 'email', 'name', 'avatarPhotoId', 'avatar', 'lang', 'role', 'status', 'requestNote',
       'notify', 'saved', 'approvedAt', 'lastSeenAt'].concat(COMMON_COLS),
-    json: ['notify', 'saved']
+    json: ['notify', 'saved', 'avatar']
   },
   AuthTokens: {
     sync: false,
@@ -73,8 +73,8 @@ var SCHEMA = {
   },
   Recipes: {
     sync: true,
-    cols: ['id', 'rev', 'title', 'lang', 'description', 'conceptKey', 'cuisines', 'tags', 'servings', 'prepMin',
-      'cookMin', 'diet', 'parentId', 'parentVersion', 'version', 'sourceUrl'].concat(COMMON_COLS),
+    cols: ['id', 'rev', 'title', 'lang', 'description', 'conceptKey', 'cuisines', 'tags', 'course', 'servings', 'prepMin',
+      'cookMin', 'diet', 'parentId', 'parentVersion', 'version', 'sourceUrl', 'image'].concat(COMMON_COLS),
     json: ['title', 'description', 'cuisines', 'tags', 'diet']
   },
   RecipeVersions: {
@@ -89,7 +89,7 @@ var SCHEMA = {
   },
   CustomFoods: {
     sync: true,
-    cols: ['id', 'rev', 'name', 'nutrients', 'portions'].concat(COMMON_COLS),
+    cols: ['id', 'rev', 'name', 'nutrients', 'portions', 'gml', 'diet'].concat(COMMON_COLS),
     json: ['name', 'nutrients', 'portions']
   },
   Photos: {
