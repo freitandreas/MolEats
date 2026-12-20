@@ -12,6 +12,7 @@ import { showNotice } from '../notice';
 import { back, go } from '../router';
 import { Avatar } from './Avatar';
 import { AvatarMaker, publicUser, saveAvatar } from './AvatarMaker';
+import { syncChunk } from '../sync/lazy';
 
 export function ProfilePage() {
   const m = me.value;
@@ -190,6 +191,8 @@ export function ProfilePage() {
         </div>
         <p class="muted small">{t('profile.languageHint')}</p>
       </section>
+
+      <syncChunk.With quiet render={(s) => <s.DevicesSection />} />
 
       {isAdmin.value && (
         <section class="detail-section">

@@ -9,6 +9,10 @@ export type Route =
   | { name: 'import'; id: string }
   | { name: 'dish'; id: string; key: string }
   | { name: 'recipes' }
+  | { name: 'cook' }
+  | { name: 'plan' }
+  | { name: 'shopping' }
+  | { name: 'privacy' }
   | { name: 'recipe'; id: string; version?: number }
   | { name: 'recipeNew' }
   | { name: 'recipeEdit'; id: string }
@@ -31,6 +35,10 @@ export function parseHash(hash: string): Route {
   if (path === '/admin') return { name: 'admin' };
   if (path === '/add') return { name: 'add' };
   if (path === '/recipes') return { name: 'recipes' };
+  if (path === '/recipes/cook') return { name: 'cook' };
+  if (path === '/recipes/plan') return { name: 'plan' };
+  if (path === '/recipes/shopping') return { name: 'shopping' };
+  if (path === '/privacy') return { name: 'privacy' };
   if (path === '/recipe/new') return { name: 'recipeNew' };
   const rec = /^\/recipe\/([^/?]+)(?:\/(edit|vary)|\/v\/(\d{1,5}))?$/.exec(path);
   if (rec) {

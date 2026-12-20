@@ -10,6 +10,7 @@ import { Chip, scoreClass } from '../common';
 import { Icon } from '../icons';
 import { go, hrefRecipe } from '../router';
 import { RecipeDietMarks, courseLabel, durationText } from './parts';
+import { RecipeTabs } from './RecipeTabs';
 
 const KEY = 'moleats.recipeFilters';
 function initial(): RecipeFilters {
@@ -40,6 +41,7 @@ export function RecipeList() {
 
   return (
     <div class="list recipe-list-page">
+      <RecipeTabs />
       <div class="list-head">
         <h1 class="list-title">{t('recipes.title')}</h1>
         <span class="count" aria-live="polite">

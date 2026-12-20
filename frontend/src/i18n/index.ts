@@ -54,13 +54,18 @@ export function label(map: Record<string, { en: string; de: string }>, key: stri
   return entry[lang.value];
 }
 
-const locale = () => (lang.value === 'de' ? 'de-AT' : 'en-GB');
+export const locale = () => (lang.value === 'de' ? 'de-AT' : 'en-GB');
 
 export function formatDate(iso: string | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+}
+
+/** "Mon 21 Dec" / "Mo., 21. Dez." (or with `long`: "Monday, 21 December"). */
+export function formatDay(d: Date, long = false): string {
+  return new Intl.DateTimeFormat(locale(), long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
 }
 
 export function formatRelative(ms: number): string {

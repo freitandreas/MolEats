@@ -15,7 +15,9 @@ A web app for a closed group (about 20 people) to share restaurant and recipe re
 | Add restaurants, import menus, add recipes and variations | sign-in prompt | ✓ | ✓ |
 | Edit restaurant info and dish info (history kept) | – | ✓ | ✓ |
 | Edit or delete recipes, comments, ratings, photos | – | own only | all |
-| Approve new members, block users | – | – | ✓ |
+| Approve new members, block users, read feedback | – | – | ✓ |
+| What can I cook, week plan, shopping list (on the device) | ✓ | ✓ | ✓ |
+| Sync them between own devices, send feedback | – | ✓ | ✓ |
 
 Visitors see every contribution button. Tapping one opens sign-in. Anything already started (e.g. comment text) is kept on the device and restored after sign-in.
 
@@ -149,6 +151,10 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - GitHub Pages can't send security headers. The CSP is set in the page instead, and the app refuses to run inside a frame.
   - Anyone can call the public API. Caching and rate limits keep that cheap, but a deliberate attacker could use up Apps Script quotas. That's acceptable for a small group app.
   - The sign-in form says whether an address has an account, because it has to offer the join request. This reveals membership of an address to someone who already knows it; acceptable for this app.
+- **Week plan, shopping list, pantry:** stored only on the device and never in the shared sheet. Device sync encrypts them on the device (section 7, Sync between devices). The server can't read them and keeps them for 6 hours in its cache, or, only if the member allows it, up to 14 days in the private DeviceInbox tab.
+- **Device sync limits:** a device sets only its own key and lists or signs out only its member's devices. A message is at most 90,000 characters (45,000 when kept in the sheet), with at most 10 per request, and goes only to the member's own live sessions.
+- **Feedback:** members only, 20 per day, 3 to 2000 characters, shown as text. It is private: only the admin sees it in the app.
+- **No tracking:** no cookies, analytics or ads. The app only stores what it needs on the device. A one-time banner says so and links to the privacy note (`#/privacy`).
 - **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup`, the two sheet triggers and the daily `cleanupAuthTokens`.
 - **Transport:** plain `fetch` to the web app (text/plain body, no cookies) works in Chromium and Firefox, tested in Phase 1. The iframe bridge from Notfallplan is not needed.
 
@@ -386,6 +392,44 @@ The prompt asks the LLM for:
 
 The source URL is stored with the recipe.
 
+### What can I cook?
+
+- The **Cook** tab (next to Recipes, Plan and Shopping) lists the ingredients of all recipes as chips. The member taps what they have, or searches the catalog or types any food. This is the pantry, which stays selected for next time.
+- Salt, pepper, oil and water count as available unless the member turns that off.
+- The results are the recipes that can be made with the selection, then those missing 1, 2 or 3 ingredients (the member sets the limit). Each card names what's missing, with a button to put it on the shopping list.
+- Ingredients match by their food of the nutrition catalog, or else by name in either language.
+- **Ideas with an AI assistant:** the member chooses servings, maximum time, diets, the number of ideas, and "only what I have" or "a few extra items allowed", then copies a prompt (in the app's language) with the selected ingredients. If they then want to keep a recipe, the recipe import prompt (Recipe import) converts the assistant's recipe in the same chat.
+
+### Week plan and shopping list
+
+- **Week plan:** weeks from Monday to Sunday with breakfast, lunch, dinner and snack. An entry is a recipe with servings, or free text. Recipes are planned from the recipe page ("Plan") or the plan itself.
+- **Shopping list:**
+  - Items come from a recipe page (scaled to the chosen servings), from the week plan (today to the end of the shown week, recipes combined: 200 g + 300 g → 500 g, ≥ 1000 g → kg), from the Cook results, or are typed ("500 g flour").
+  - Before adding, a sheet shows what will be added. Pantry items and items already on the list are unticked, and pantry items are listed last.
+  - Items are ticked off while shopping and removed together. The list can be copied as text.
+- The Recipes, Cook, Plan and Shopping tabs share one bar. Shopping shows how many items are open.
+
+### On the device only
+
+- The pantry, week plan and shopping list are stored in the browser only (`localStorage`), never in the shared sheet. Visitors can use them too.
+- Each entry carries the time of its last change. A deletion is kept as a marker for 60 days, so it reaches the other devices. When two devices changed the same entry, the newer change wins.
+- Limits: 1500 pantry items, 2000 plan entries and 1500 shopping items.
+
+### Sync between devices
+
+A member signed in on several devices (phone, laptop) can sync these lists. It is on by default and can be turned off per device in the profile.
+
+- **Keys:** each device makes an ECDH P-256 key pair when it first syncs. The private key can't be exported and stays in the browser's IndexedDB. The public key is stored with the device's session.
+- **Encryption:** a key for each pair of devices (ECDH, then HKDF-SHA-256 over both session ids), AES-256-GCM with a random IV, and "from → to" as additional data, so a message can't be redirected. The content is gzipped first.
+- **Sending:** a device sends its whole state to each other device that doesn't have it yet (compared by a hash), shortly after a change and when the app comes back into view. It checks every minute while another device exists and the app is visible, otherwise every 10 minutes. The receiving device merges, and answers if it has something the sender lacks.
+- **Relay:**
+  - Messages wait in the script's cache for 6 hours, newest only per sender.
+  - Both devices only need to be online within those 6 hours.
+  - For longer gaps the member can let the server keep them in the private DeviceInbox tab for up to 14 days, until the other device picks them up.
+  - This is asked the first time a message goes to a device that isn't online: yes or no. Closing the question asks again on the next app start. The answer can be changed in the profile.
+  - Kept messages are still encrypted. They are deleted when picked up, after 14 days, or when that device signs out.
+- **Devices:** the profile lists the member's devices (one per session) with name, sign-in date, last activity and "online" (seen in the last 5 minutes). A device can be renamed and signed out. The name is guessed from the browser ("Chrome · Linux", "App · Android"). Turning sync off removes this device's key, so the others stop sending to it.
+
 ### Nutrition table
 
 - **Data:**
@@ -447,13 +491,17 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 - **Settings per member:** personal = hourly / daily / off; news = daily / weekly / off.
 - **Worst case for 20 members:** 20 digests + about 20 personal bundles ≈ 40 emails a day, leaving about 60 for sign-ins.
 - **Limits:** at most 3 sign-in emails per address per hour, and about 10 join requests per day overall.
+- **Feedback:** the daily cleanup emails the admin one digest of new feedback (at most one email a day, only while at least 10 emails of the quota are left).
 
 ## 10. Accounts and profile
 
 - The email address is the account id. It cannot be changed and is never shown to other members.
 - **Profile settings:** display name (unique), profile picture (uploaded and cropped square, or drawn with the avatar maker: 12 food characters – tomato, avocado, dumpling, onigiri, egg, broccoli, pizza, cupcake, ice cream, strawberry, mushroom, tofu – with faces, colours, accessories and backgrounds, stored as five numbers and drawn as SVG; initials if neither), language, notification settings, my contributions, sign out here or everywhere.
 - **Public profile:** name, picture, contributions.
-- **Admin screen:** pending requests, members (block/unblock), and editing or deleting any content. The sheet remains available for manual fixes.
+- **Devices:** the profile lists the member's signed-in devices, with device sync settings (section 7, Sync between devices).
+- **Feedback:** "Send feedback" in the menu, and "Feedback on this page" on the Cook, Plan and Shopping pages and in the device settings. Members choose the area (places, menus, recipes, nutrition, cook, plan, shopping, devices, account, the app in general, or an idea for something new), the kind (bug, idea, praise, question), the text and an optional rating (not for new ideas).
+- **Privacy:** a one-time banner (no tracking cookies; the app stores only what it needs on the device) links to the privacy note (`#/privacy`, also in the menu). The note covers what stays on the device, what is in the sheet, the lists and their sync, and the services the app talks to. A button there deletes everything MolEats stored on this device (signs out, clears its storage and reloads), and a feedback button writes to the admin.
+- **Admin screen:** pending requests, members (block/unblock), feedback (new or all, mark as done or reopen), and editing or deleting any content. The sheet remains available for manual fixes.
 
 ## 11. Languages
 
@@ -479,7 +527,7 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | Tab | Main columns |
 |---|---|
 | Users | email, name, avatarPhotoId, avatar (drawn avatar, public: {char, tint, face, acc, bg}), lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
-| AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
+| AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts, deviceName and deviceKey (sessions only: the device's name and its public sync key) |
 | Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, hours {de,en}, wiki (English Wikipedia title), priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
 | Menus | placeId, method (photo/web/manual), sources ([{url, date, note}]), menuDate (YYYY, YYYY-MM or YYYY-MM-DD), currency (ISO 4217) |
 | Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title), image (Wikipedia picture of the concept, `upload.wikimedia.org` only) |
@@ -492,6 +540,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
 | Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
 | History | targetType, targetId, field (or `location`, `deleted`), oldValue, newValue |
+| DeviceInbox | private: id (`<to>:<from>`), userId, toDevice, fromDevice, data (encrypted sync message), at, expiresAt |
+| Feedback | private: userId, area, kind (bug/idea/praise/question), rating (1–5, optional), text, lang, status (new/done), mailedAt |
 
 `targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`. Dishes are addressed as `<placeId>.<key>`, so ratings, comments and photos survive menu updates.
 
@@ -507,13 +557,14 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
   - **Phase 4:** `menu.import` (returns the new menu `id`). Ratings, comments and photos also accept `targetType: 'dish'`.
   - **Phase 4b:** `place.importPictures({placeId, pictures?: [{url, dish?}], wiki?, scan?})` downloads, checks and stores pictures for the place and its dishes and returns `{added, found}` with the new Photos rows (section 4, Photos). `place.create`/`place.update` also accept `hours`, `wiki` and `dietEstimate`, and `note`/`hours` as `{de, en}` (the assistant's text) as well as plain text.
   - **Phase 5:** `recipe.create({clientId, lang, recipe, data, variation?: {parentId, parentVersion, note}})` (a variation also adds the "variation" comment to the original), `recipe.update({id, baseVersion, clientId, lang, recipe, data, changeNote?})` (author or admin; a stale `baseVersion` gives `conflict` with the current version), `recipe.delete`, `food.create/update/delete` (own foods; creator or admin). Ratings (details `taste`, `ease`), comments, photos and saves accept `targetType: 'recipe'`. `profile.update` accepts `avatar` (a drawn avatar retires the uploaded photo and vice versa).
+  - **Phase 6:** `device.list`, `device.update({id?, name?, key?})` (a device may rename any of its member's devices but set only its own key; `key: null` turns its sync off), `device.signOut({id})`, `relay.sync({send?: [{to, data, keep?}], since?})` (delivers messages, returns those waiting for this device, newest per sender, and the device list), `feedback.send({clientId, area, kind, text, rating?, lang})`, `admin.feedback`, `admin.feedbackStatus({id, status})`. Every call with a session updates the device's "last seen" in the cache.
   - **Writing (later):** `dish.update`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
   - Use LockService.
   - Check the session and the member's permissions.
   - Ignore repeated client ids.
-- **Triggers:** email outbox every 15 minutes, daily digest, cleanup of expired tokens.
+- **Triggers:** email outbox every 15 minutes, daily digest, daily cleanup (expired tokens, compacting AuthTokens, old DeviceInbox rows, the admin's feedback digest).
 
 ## 15. Phases
 
@@ -531,4 +582,5 @@ Each phase ends with a deployed, usable app.
 4. **Menus and dishes:** menu import (prompt, checking, review), dishes, price level and diet scores, dish and ingredient pictures, dish ratings and photos, dish search.
    - **4b:** restaurant import with an AI assistant (when adding and as "Update with AI"), opening hours and Wikipedia article, pictures from the restaurant's website and Wikipedia for the place and its dishes, leading pictures on cards, pages and menus.
 5. **Recipes and nutrition:** editor, import, versions, variations with automatic change comments, nutrition catalog and table, custom foods.
-6. **Notifications:** notification bell, email outbox with priorities and digests, settings.
+6. **Kitchen, devices and feedback:** what can I cook with an ideas prompt, week plan, shopping list (all on the device), device list, encrypted sync between a member's devices with optional storage in the sheet, feedback with an admin list and digest, privacy banner and note.
+7. **Notifications:** notification bell, email outbox with priorities and digests, settings.

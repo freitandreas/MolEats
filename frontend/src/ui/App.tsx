@@ -10,7 +10,7 @@ import { MapView } from './MapView';
 import { MoreSheet } from './MoreSheet';
 import { PlaceDetail } from './PlaceDetail';
 import { PlaceList } from './PlaceList';
-import { go, RECIPE_ROUTES, route } from './router';
+import { go, KITCHEN_ROUTES, RECIPE_ROUTES, route } from './router';
 import { Avatar } from './account/Avatar';
 import { accountPages } from './account/lazy';
 import { contrib } from './contrib/lazy';
@@ -18,6 +18,10 @@ import { dishChunk } from './dish/lazy';
 import { recipeChunk } from './recipe/lazy';
 import { ratingTarget } from './place/state';
 import { notice, showNotice } from './notice';
+import { deviceSync, keepQuestion } from '../data/deviceSettings';
+import { feedbackRequest } from './feedback';
+import { PrivacyBanner } from './PrivacyBanner';
+import { syncChunk } from './sync/lazy';
 
 export function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -26,6 +30,14 @@ export function App() {
   const nFilters = activeFilterCount(filters.value);
   const browsing = r.name === 'map' || r.name === 'list';
   const recipes = RECIPE_ROUTES.has(r.name);
+
+  // Week plan, shopping list and pantry sync between the member's devices (lazy chunk, after startup).
+  const syncOn = !!me.value && deviceSync.value.enabled;
+  useEffect(() => {
+    if (!syncOn) return;
+    const timer = setTimeout(() => void syncChunk.get().then((m) => m.startDeviceSync()).catch(() => {}), 1500);
+    return () => clearTimeout(timer);
+  }, [syncOn]);
 
   useEffect(() => {
     if (sessionEnded.value) {
@@ -80,13 +92,13 @@ export function App() {
       </header>
 
       <main class={`main view-${r.name}${recipes ? ' is-recipes' : ''}`}>
-        <section class="panel" aria-label={browsing ? t('view.list') : r.name === 'recipes' ? t('view.recipes') : undefined}>
+        <section class="panel" aria-label={browsing ? t('view.list') : KITCHEN_ROUTES.has(r.name) ? t('view.recipes') : undefined}>
           <Panel />
         </section>
         <MapView />
       </main>
 
-      {(browsing || r.name === 'recipes') && (
+      {(browsing || KITCHEN_ROUTES.has(r.name)) && (
         <nav class="viewswitch" aria-label={t('sections.label')}>
           <a href="#/" class={r.name === 'map' ? 'active' : ''} aria-current={r.name === 'map' ? 'page' : undefined}>
             <Icon name="map" size={18} /> {t('view.map')}
@@ -94,7 +106,7 @@ export function App() {
           <a href="#/list" class={r.name === 'list' ? 'active' : ''} aria-current={r.name === 'list' ? 'page' : undefined}>
             <Icon name="list" size={18} /> {t('view.list')}
           </a>
-          <a href="#/recipes" class={r.name === 'recipes' ? 'active' : ''} aria-current={r.name === 'recipes' ? 'page' : undefined}>
+          <a href="#/recipes" class={KITCHEN_ROUTES.has(r.name) ? 'active' : ''} aria-current={KITCHEN_ROUTES.has(r.name) ? 'page' : undefined}>
             <Icon name="dish" size={18} /> {t('view.recipes')}
           </a>
         </nav>
@@ -116,6 +128,9 @@ export function App() {
       {signInRequest.value && <accountPages.With quiet render={(p) => <p.SignInSheet />} />}
       {ratingTarget.value && <contrib.With quiet render={(c) => <c.RatingSheet />} />}
       {r.name === 'dish' && <dishChunk.With quiet render={(d) => <d.DishSheet placeId={r.id} dishKey={r.key} />} />}
+      {feedbackRequest.value && <contrib.With quiet render={(c) => <c.FeedbackSheet />} />}
+      {keepQuestion.value && me.value && <syncChunk.With quiet render={(s) => <s.KeepConsentSheet />} />}
+      <PrivacyBanner />
     </div>
   );
 }
@@ -144,6 +159,14 @@ function Panel() {
       return <accountPages.With render={(p) => <p.ReviewPage token={r.token} />} />;
     case 'recipes':
       return <recipeChunk.With render={(m) => <m.RecipeList />} />;
+    case 'cook':
+      return <recipeChunk.With render={(m) => <m.CookPage />} />;
+    case 'plan':
+      return <recipeChunk.With render={(m) => <m.PlanPage />} />;
+    case 'shopping':
+      return <recipeChunk.With render={(m) => <m.ShoppingPage />} />;
+    case 'privacy':
+      return <accountPages.With render={(p) => <p.PrivacyPage />} />;
     case 'recipe':
       return <recipeChunk.With render={(m) => <m.RecipePage id={r.id} version={r.version} />} />;
     case 'recipeNew':

@@ -179,6 +179,7 @@ function startSession_(t) {
   appendRows_('AuthTokens', [s.row]);
   updateRows_('Users', [{ id: user.id, lastSeenAt: now }]); // private column: no revision bump
   clearUsersCache_();
+  clearDevicesCache_(user.id);
   return { token: s.token, me: meView_(user) };
 }
 
@@ -216,6 +217,7 @@ function currentUser_(ctx) {
   var user = userById_(s.userId);
   if (!user) return null;
   if (Date.parse(s.exp) - Date.now() < (SESSION_TTL_D - 1) * DAY_MS) extendSession_(s, user);
+  markSeen_(s.id);
   return user;
 }
 
@@ -227,6 +229,7 @@ function extendSession_(s, user) {
       updateRows_('AuthTokens', [{ id: s.id, expiresAt: exp }]);
       updateRows_('Users', [{ id: user.id, lastSeenAt: now }]);
       clearUsersCache_();
+      clearDevicesCache_(user.id);
       CacheService.getScriptCache().put('sess:' + s.id, JSON.stringify({ id: s.id, userId: s.userId, exp: exp }), SESSION_CACHE_S);
     });
   } catch (e) {
@@ -259,6 +262,7 @@ function revokeSessions_(userId, onlyId) {
     updateRows_('AuthTokens', rows.map(function (t) { return { id: t.id, usedAt: now }; }));
     var cache = CacheService.getScriptCache();
     cache.removeAll(rows.map(function (t) { return 'sess:' + t.id; }));
+    clearDevicesCache_(userId);
     return rows.length;
   });
 }
@@ -276,28 +280,25 @@ function actionAuthSignOutAll_(args, ctx) {
 
 /* ---------- daily cleanup (time trigger, installed by setup) ---------- */
 
-/** Drops ended sessions and one-time tokens 2 days after they expired. Rewrites values in place (no row deletes). */
+/**
+ * Daily maintenance: drops ended sessions and one-time tokens 2 days after they expired, expired or
+ * fetched sync messages, and mails the admin new feedback. Rewrites values in place (no row deletes).
+ */
 function cleanupAuthTokens() {
   withScriptLock_(function () {
-    var tab = readTab_('AuthTokens');
     var now = Date.now();
-    var keep = tab.rows.filter(function (r) {
-      var t = rowToObject_('AuthTokens', tab.header, r);
-      if (!t.id) return false;
+    var removed = compactTab_('AuthTokens', function (t) {
       var exp = Date.parse(t.expiresAt) || 0;
       if (t.type === 'session') return !t.usedAt && exp > now;
       return exp > now - 2 * DAY_MS;
     });
-    if (keep.length === tab.rows.length) return;
-    var width = tab.header.length;
-    var pad = function (r) {
-      var out = r.slice(0, width);
-      while (out.length < width) out.push('');
-      return out;
-    };
-    var values = keep.map(pad);
-    while (values.length < tab.rows.length) values.push(pad([]));
-    Sheets.Spreadsheets.Values.update({ values: values }, sheetId_(), quoteTab_('AuthTokens') + '!A2', { valueInputOption: 'RAW' });
-    console.log('AuthTokens cleanup: removed ' + (tab.rows.length - keep.length) + ', kept ' + keep.length);
+    if (removed) console.log('AuthTokens cleanup: removed ' + removed);
+  });
+  [cleanupDeviceInbox_, mailFeedbackDigest_].forEach(function (job) {
+    try {
+      job();
+    } catch (e) {
+      console.error('Daily job failed: ' + (e && e.stack ? e.stack : e));
+    }
   });
 }

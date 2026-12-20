@@ -171,6 +171,87 @@ export function AdminPage() {
             </section>
           );
         })}
+      <FeedbackAdmin />
     </div>
+  );
+}
+
+interface FeedbackRow {
+  id: string;
+  name: string;
+  area: string;
+  kind: string;
+  rating: number | null;
+  text: string;
+  status: 'new' | 'done';
+  createdAt: string;
+}
+
+/** Members' feedback: newest first; mark it done when handled. */
+function FeedbackAdmin() {
+  const [list, setList] = useState<FeedbackRow[] | null>(null);
+  const [error, setError] = useState('');
+  const [all, setAll] = useState(false);
+  const load = () => {
+    setError('');
+    callApi<{ feedback: FeedbackRow[] }>('admin.feedback')
+      .then((res) => setList(res.feedback))
+      .catch((e) => setError(errorText(e)));
+  };
+  useEffect(load, []);
+
+  async function setStatus(f: FeedbackRow, status: 'new' | 'done') {
+    setList((l) => (l ?? []).map((x) => (x.id === f.id ? { ...x, status } : x)));
+    try {
+      await callApi('admin.feedbackStatus', { id: f.id, status });
+    } catch (e) {
+      setList((l) => (l ?? []).map((x) => (x.id === f.id ? { ...x, status: f.status } : x)));
+      showNotice(errorText(e), 'error');
+    }
+  }
+
+  const fresh = (list ?? []).filter((f) => f.status === 'new');
+  const shown = all ? (list ?? []) : fresh;
+  return (
+    <section class="detail-section admin-feedback">
+      <div class="section-head">
+        <h2>
+          {t('admin.feedback')} {list ? `(${fresh.length})` : ''}
+        </h2>
+        {list && list.length > fresh.length && (
+          <button type="button" class="link-btn" onClick={() => setAll(!all)}>
+            {all ? t('admin.feedbackNew') : t('admin.feedbackAll', { n: list.length })}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p class="form-error" role="alert">
+          {error}{' '}
+          <button type="button" class="link-btn" onClick={load}>
+            {t('common.retry')}
+          </button>
+        </p>
+      )}
+      {!list && !error && <p class="muted">{t('common.loading')}</p>}
+      {list && !shown.length && <p class="muted">{t('admin.noFeedback')}</p>}
+      <ul class="feedback-list">
+        {shown.map((f) => (
+          <li key={f.id} class={`feedback-item${f.status === 'done' ? ' is-done' : ''}`}>
+            <div class="feedback-meta">
+              <span class="chip chip-sm">{t(`feedback.kind.${f.kind}` as MessageKey)}</span>
+              <span class="chip chip-sm">{t(`feedback.area.${f.area}` as MessageKey)}</span>
+              {f.rating ? <span class="muted">★ {f.rating}</span> : null}
+              <small class="muted">
+                {f.name || '?'} · {formatDate(f.createdAt)}
+              </small>
+            </div>
+            <p class="feedback-text">{f.text}</p>
+            <button type="button" class="btn btn-sm" onClick={() => void setStatus(f, f.status === 'done' ? 'new' : 'done')}>
+              {f.status === 'done' ? t('admin.feedbackReopen') : t('admin.feedbackDone')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

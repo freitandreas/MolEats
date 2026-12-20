@@ -19,6 +19,7 @@ import { PhotoGrid } from '../place/Photos';
 import { RATING_DETAILS, RatingsSection } from '../place/Ratings';
 import { uploading } from '../place/state';
 import { back, go, hrefRecipe } from '../router';
+import { PlanSheet, ShopSheet, recipeDrafts } from './KitchenSheets';
 import { NutritionSection } from './Nutrition';
 import { RecipeCard } from './RecipeList';
 import { changeLines, courseLabel, durationText, ingredientLine } from './parts';
@@ -148,6 +149,7 @@ function RecipeView({ info, version }: { info: RecipeInfo; version?: number }) {
       {data ? (
         <>
           <Ingredients data={data} servings={servings} setServings={setServings} />
+          {!old && <KitchenActions recipeId={r.id} servings={servings} />}
           <section class="detail-section">
             <h2>{t('recipe.steps')}</h2>
             <ol class="steps">
@@ -224,6 +226,23 @@ function DietLine({ info }: { info: RecipeInfo }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Plan the recipe on a day, or put its ingredients on the shopping list (both stay on the member's devices). */
+function KitchenActions({ recipeId, servings }: { recipeId: string; servings: number }) {
+  const [open, setOpen] = useState<'' | 'plan' | 'shop'>('');
+  return (
+    <div class="kitchen-actions">
+      <button type="button" class="btn btn-sm" onClick={() => setOpen('plan')}>
+        <Icon name="calendar" size={16} /> {t('recipe.plan')}
+      </button>
+      <button type="button" class="btn btn-sm" onClick={() => setOpen('shop')}>
+        <Icon name="cart" size={16} /> {t('recipe.toShopping')}
+      </button>
+      {open === 'plan' && <PlanSheet recipeId={recipeId} servings={servings} onClose={() => setOpen('')} />}
+      {open === 'shop' && <ShopSheet title={tn('shop.forServings', servings)} drafts={recipeDrafts(recipeId, servings)} onClose={() => setOpen('')} />}
+    </div>
   );
 }
 

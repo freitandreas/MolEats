@@ -4,3 +4,4 @@ export { ProfilePage } from './ProfilePage';
 export { ReviewPage } from './ReviewPage';
 export { SignInLinkPage } from './SignInLinkPage';
 export { SignInSheet } from './SignInSheet';
+export { PrivacyPage } from './PrivacyPage';

@@ -139,6 +139,67 @@ function updateRows_(table, patches) {
   return merged;
 }
 
+/** Blank rows of the width of the header (for rewriting a range in place). */
+function blankRows_(n, width) {
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var r = [];
+    for (var j = 0; j < width; j++) r.push('');
+    out.push(r);
+  }
+  return out;
+}
+
+/** Empties the rows with these ids (private tabs; compactTab_ removes the gaps later). Call under the script lock. */
+function clearRows_(table, ids, tab) {
+  if (!ids.length) return 0;
+  tab = tab || readTab_(table);
+  var idCol = tab.header.indexOf('id');
+  var data = [];
+  tab.rows.forEach(function (r, i) {
+    if (ids.indexOf(String(r[idCol])) !== -1) data.push({ range: quoteTab_(table) + '!A' + (i + 2), values: blankRows_(1, tab.header.length) });
+  });
+  if (data.length) Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data: data }, sheetId_());
+  return data.length;
+}
+
+/**
+ * Rewrites a private tab with only the rows keep(row) accepts (and no empty ones). Values only, no row
+ * deletes, so the tab's layout stays as it is. Returns the number of rows removed. Call under the script lock.
+ */
+function compactTab_(table, keep) {
+  var tab = readTab_(table);
+  var width = tab.header.length;
+  var kept = tab.rows.filter(function (r) {
+    var o = rowToObject_(table, tab.header, r);
+    return !!o.id && keep(o);
+  });
+  var removed = tab.rows.length - kept.length;
+  if (!removed) return 0;
+  var values = kept.map(function (r) {
+    var out = r.slice(0, width);
+    while (out.length < width) out.push('');
+    return out;
+  }).concat(blankRows_(removed, width));
+  Sheets.Spreadsheets.Values.update({ values: values }, sheetId_(), quoteTab_(table) + '!A2', { valueInputOption: 'RAW' });
+  return removed;
+}
+
+/**
+ * Runs fn(); if it failed because the tab doesn't exist yet (a tab added by an update while setup() was
+ * not run again), creates the missing tabs and runs fn() once more.
+ */
+function withTab_(table, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof ApiError_) throw e;
+    if (SpreadsheetApp.openById(sheetId_()).getSheetByName(table)) throw e;
+    ensureTabs_();
+    return fn();
+  }
+}
+
 /* ---------- revisions ---------- */
 
 function getState_() {

@@ -41,7 +41,14 @@ function actions_() {
     'recipe.delete': { fn: actionRecipeDelete_ },
     'food.create': { fn: actionFoodCreate_ },
     'food.update': { fn: actionFoodUpdate_ },
-    'food.delete': { fn: actionFoodDelete_ }
+    'food.delete': { fn: actionFoodDelete_ },
+    'device.list': { fn: actionDeviceList_ },
+    'device.update': { fn: actionDeviceUpdate_ },
+    'device.signOut': { fn: actionDeviceSignOut_ },
+    'relay.sync': { fn: actionRelaySync_ },
+    'feedback.send': { fn: actionFeedbackSend_ },
+    'admin.feedback': { fn: actionAdminFeedback_ },
+    'admin.feedbackStatus': { fn: actionAdminFeedbackStatus_ }
   };
 }
 

@@ -223,6 +223,7 @@ function wikipedia(url) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());

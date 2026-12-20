@@ -5,3 +5,4 @@ export { uploadPhotos } from './uploadPhotos';
 export { importPictures } from './pictures';
 export { MenuImportPage } from './MenuImport';
 export { RecipeEditorPage } from './RecipeEditor';
+export { FeedbackSheet } from './FeedbackSheet';

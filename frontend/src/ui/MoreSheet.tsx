@@ -7,6 +7,7 @@ import type { Lang } from '../types';
 import { Sheet } from './common';
 import { setLanguage } from './account/language';
 import { Icon } from './icons';
+import { openFeedback } from './feedback';
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const synced = lastSyncAt.value;
@@ -41,6 +42,22 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
         ) : (
           <p class="muted">{isIos ? t('more.installIos') : t('more.installAndroid')}</p>
         )}
+      </section>
+
+      <section class="more-section more-links">
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            onClose();
+            openFeedback();
+          }}
+        >
+          <Icon name="feedback" size={18} /> {t('feedback.open')}
+        </button>
+        <a class="btn btn-ghost" href="#/privacy" onClick={onClose}>
+          <Icon name="shield" size={18} /> {t('privacy.title')}
+        </a>
       </section>
 
       <section class="more-section">

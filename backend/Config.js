@@ -4,7 +4,7 @@
  * SECURITY: this script must never serve HtmlService pages. Any HtmlService page would let
  * every visitor call every public (non-underscore) function via google.script.run with the
  * admin's rights. All server functions that are not entry points end with "_".
- * Public entry points: doGet, doPost, setup, onSheetEdit, onSheetChange, cleanupAuthTokens.
+ * Public entry points: doGet, doPost, setup, onSheetEdit, onSheetChange, cleanupAuthTokens (daily maintenance).
  */
 
 var API_VERSION = 1;
@@ -30,6 +30,14 @@ var MAX_SAVED = 1000;
 var DUPLICATE_RADIUS_M = 150;
 var RATING_DETAILS = { place: ['food', 'value', 'service', 'ambience'], recipe: ['taste', 'ease'] };
 var DIETS = ['vegan', 'vegetarian', 'gluten_free', 'lactose_free', 'halal'];
+
+/* Phase 6: devices, end-to-end encrypted sync of week plan / shopping list / pantry, feedback. */
+var RELAY_CACHE_S = 21600;          // a sync message waits in CacheService (memory) at most 6 h
+var RELAY_KEEP_D = 14;              // …or, if the member allowed it, in the private DeviceInbox tab
+var RELAY_MAX_CHARS = 90000;        // CacheService values ≤ 100 KB
+var RELAY_KEEP_MAX_CHARS = 45000;   // a sheet cell holds 50,000 characters
+var RELAY_MAX_MESSAGES = 10;        // per request (one per other device)
+var FEEDBACK_PER_USER_PER_DAY = 20;
 
 /**
  * Tables = sheet tabs. Rows are mapped by header name, so columns may be reordered in the sheet.
@@ -57,7 +65,19 @@ var SCHEMA = {
   },
   AuthTokens: {
     sync: false,
-    cols: ['id', 'rev', 'type', 'tokenHash', 'codeHash', 'userId', 'email', 'expiresAt', 'attempts', 'createdAt', 'usedAt'],
+    cols: ['id', 'rev', 'type', 'tokenHash', 'codeHash', 'userId', 'email', 'expiresAt', 'attempts', 'createdAt', 'usedAt',
+      'deviceName', 'deviceKey'],
+    json: []
+  },
+  /** Encrypted sync messages kept for a device that is offline (only if the sender allowed it). */
+  DeviceInbox: {
+    sync: false,
+    cols: ['id', 'rev', 'userId', 'toDevice', 'fromDevice', 'data', 'at', 'expiresAt'],
+    json: []
+  },
+  Feedback: {
+    sync: false,
+    cols: ['id', 'rev', 'userId', 'area', 'kind', 'rating', 'text', 'lang', 'status', 'createdAt', 'updatedAt', 'mailedAt'],
     json: []
   },
   Menus: {
