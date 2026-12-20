@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { applySync, applyWrite, emptyReplica, mergeRows, stripPending } from './data/replica';
 import { cityKey, priceSymbol } from './domain/geo';
-import { appendAnswer, parseMenuAnswer, parsePrice, toServerDish } from './domain/menuImport';
+import { appendAnswer, dishPictures, parseMenuAnswer, parsePrice, placePictures, toServerDish } from './domain/menuImport';
+import { applyFacts, bilingual, factChanges } from './domain/placeImport';
 import { dishHits, dishRef, dishScores, formatPrice, menuSections, recommended } from './domain/dishes';
 import { applyOsmTags, emptyDraft, findExisting, photonToDraft, type PhotonFeature } from './domain/osm';
-import { initials, photoUrl } from './domain/photos';
+import { coverPhoto, initials, photoUrl } from './domain/photos';
 import { parseHash } from './ui/routes';
 import { emptyFilters, matchesFilters, matchesSearch, sortInfos } from './domain/filters';
 import { districtOf } from './domain/labels';
 import { buildPlaceInfos } from './domain/places';
 import { dietInfo, menuDietStats, menuStars, summarizeRatings } from './domain/scores';
-import type { Dish, Place, Rating } from './types';
+import type { Dish, Photo, Place, Rating } from './types';
 
 const place = (over: Partial<Place> = {}): Place => ({
   id: 'p1',
@@ -154,6 +155,11 @@ describe('routes', () => {
     expect(parseHash('#/signin')).toEqual({ name: 'signin', token: '' });
     expect(parseHash('#/place/..%2F')).toEqual({ name: 'map' });
   });
+  it('parses the import pages', () => {
+    expect(parseHash('#/place/tofu-und-chili/import')).toEqual({ name: 'import', id: 'tofu-und-chili' });
+    expect(parseHash('#/place/tofu-und-chili/menu')).toEqual({ name: 'menu', id: 'tofu-und-chili' });
+    expect(parseHash('#/place/tofu-und-chili/imports')).toEqual({ name: 'map' });
+  });
 });
 
 describe('mergeRows', () => {
@@ -171,6 +177,13 @@ describe('photos', () => {
     expect(photoUrl({ id: 'p', targetType: 'user', driveFileId: '1AbC_def-GHIjkl' }, 64)).toBe('https://lh3.googleusercontent.com/d/1AbC_def-GHIjkl=s64');
     expect(photoUrl({ id: 'p', targetType: 'user', driveFileId: 'x/../y?z' }, 64)).toBeNull();
     expect(photoUrl(undefined, 64)).toBeNull();
+  });
+  it('picks the cover: newest member photo, else the first web picture', () => {
+    const ph = (id: string, createdAt: string, source?: string): Photo => ({ id, targetType: 'place', driveFileId: `f${id}xxxxxxxxxx`, createdAt, source });
+    const web = [ph('w1', '2026-12-01T10:00:00Z', 'https://x.example/'), ph('w2', '2026-12-01T10:00:00Z', 'https://x.example/'), ph('w0', '2026-12-02T10:00:00Z', 'https://y.example/')];
+    expect(coverPhoto(web)?.id).toBe('w1');
+    expect(coverPhoto([...web, ph('m1', '2026-11-01T10:00:00Z'), ph('m2', '2026-11-05T10:00:00Z')])?.id).toBe('m2');
+    expect(coverPhoto([])).toBeUndefined();
   });
   it('makes initials', () => {
     expect(initials('Ann Marie Berg')).toBe('AB');
@@ -346,6 +359,71 @@ describe('menu import', () => {
     expect(r.dishes[0].conceptKey).toBe('Mapo tofu');
     expect(r.dishes[0].ingredients).toEqual([{ de: 'Tofu', en: 'Tofu', wiki: 'Tofu' }, { en: 'Chili' }]);
     expect(toServerDish(r.dishes[0]).diet).toEqual({ vegan: 'yes', vegetarian: 'yes' });
+  });
+});
+
+describe('restaurant import', () => {
+  const answer = (over: object = {}) =>
+    'Here is what I found:\n```json\n' +
+    JSON.stringify({
+      format: 'moleats.restaurant.v1',
+      status: 'ok',
+      restaurant: {
+        name: 'Tofu und Chili', address: 'Burggasse 76', postcode: '1070', city: 'Wien', country: 'at', website: 'https://tofu.example/',
+        phone: '+43 1 234567', cuisines: ['Chinese', 'Sichuan', 'noodle'], tags: ['takeaway', 'free_wifi'], priceLevel: 2, currency: 'EUR',
+        description: { de: 'Sichuanküche.', en: 'Sichuan food.' }, hours: { de: 'Di–So 11–22', en: 'Tue–Sun 11–22' }, wikipedia: null,
+        dietEstimate: { vegan: 4, glutenFree: 2, keto: 5, halal: 9 },
+      },
+      pictures: [{ url: 'https://tofu.example/img/room.jpg' }, { url: 'https://tofu.example/img/mapo.jpg', dish: 'Mapo Tofu' }, { url: 'https://tofu.example/logo.svg' }, { url: 'javascript:alert(1)' }, 'https://tofu.example/img/x.webp', { url: 'https://tofu.example/img/old.jpg', dish: 'Not on the menu' }],
+      sources: [{ url: 'https://tofu.example/menu', date: '2026-11' }],
+      dishes: [{ nameOrig: 'Mapo Tofu', price: 13.9, course: 'main', picture: 'https://tofu.example/img/mapo.jpg' }, { nameOrig: 'Dan Dan Mian', price: 12.5, course: 'main', picture: 'https://tofu.example/img/dandan.jpg' }],
+      ...over,
+    }) +
+    '\n```';
+
+  it('reads the facts, the pictures and the menu', () => {
+    const r = parseMenuAnswer(answer(), 'EUR');
+    expect(r.problem).toBeUndefined();
+    expect(r.kind).toBe('restaurant');
+    expect(r.place).toMatchObject({ name: 'Tofu und Chili', country: 'AT', cuisines: ['chinese', 'asian'], cuisineDetail: 'Sichuan', tags: ['takeaway'], priceLevel: 2, dietEstimate: { vegan: 4, gluten_free: 2 } });
+    expect(r.place!.wiki).toBeUndefined();
+    expect(r.dishes.map((d) => [d.nameOrig, d.picture])).toEqual([['Mapo Tofu', 'https://tofu.example/img/mapo.jpg'], ['Dan Dan Mian', 'https://tofu.example/img/dandan.jpg']]);
+    expect(r.pictures.map((p) => p.url)).toEqual(['https://tofu.example/img/room.jpg', 'https://tofu.example/img/mapo.jpg', 'https://tofu.example/img/x.webp', 'https://tofu.example/img/old.jpg', 'https://tofu.example/img/dandan.jpg']);
+    expect(placePictures(r).map((p) => p.url)).toEqual(['https://tofu.example/img/room.jpg', 'https://tofu.example/img/x.webp', 'https://tofu.example/img/old.jpg']);
+    expect(dishPictures(r)).toEqual([{ url: 'https://tofu.example/img/mapo.jpg', dish: 'Mapo Tofu' }, { url: 'https://tofu.example/img/dandan.jpg', dish: 'Dan Dan Mian' }]);
+  });
+  it('works without a menu, and says when the restaurant was not found', () => {
+    const r = parseMenuAnswer(answer({ dishes: [] }), 'EUR');
+    expect(r.problem).toBeUndefined();
+    expect(r.notices).toContainEqual({ code: 'no_menu' });
+    expect(r.notices.some((n) => n.code === 'currency_missing')).toBe(false);
+    expect(parseMenuAnswer('{"format":"moleats.restaurant.v1","status":"restaurant_not_found","restaurant":{},"dishes":[]}', 'EUR').problem).toBe('restaurant_not_found');
+    expect(parseMenuAnswer('{"format":"moleats.restaurant.v1","status":"cannot_browse","dishes":[]}', 'EUR').problem).toBe('cannot_browse');
+    expect(parseMenuAnswer('{"format":"moleats.restaurant.v1","status":"ok","restaurant":{},"dishes":[]}', 'EUR').problem).toBe('restaurant_not_found');
+  });
+  it('fills only the empty fields of the add form', () => {
+    const r = parseMenuAnswer(answer(), 'EUR');
+    const start = { ...emptyDraft(), name: 'Tofu & Chili', city: 'Vienna', tags: ['cash_only'] };
+    const { draft, filled } = applyFacts(start, r.place!, 'en');
+    expect(draft).toMatchObject({ name: 'Tofu & Chili', city: 'Vienna', address: 'Burggasse 76', country: 'AT', cuisines: ['chinese', 'asian'], tags: ['cash_only', 'takeaway'], note: 'Sichuan food.', hours: 'Tue–Sun 11–22', lat: null });
+    expect(filled).toEqual(['address', 'postcode', 'country', 'website', 'phone', 'cuisineDetail', 'cuisines', 'tags', 'priceLevel', 'note', 'hours']);
+    expect(bilingual('Sichuan food.', r.place!.description, 'en')).toEqual({ de: 'Sichuanküche.', en: 'Sichuan food.' });
+    expect(bilingual('My own words', r.place!.description, 'en')).toBe('My own words');
+    expect(bilingual('', r.place!.description, 'en')).toBe('');
+  });
+  it('offers changes for an existing place, pre-checking only empty fields', () => {
+    const r = parseMenuAnswer(answer(), 'EUR');
+    const p = place({ address: 'Burggasse 76', website: 'https://tofu.example', priceSource: 'menu', note: { en: 'Old note' } });
+    const changes = Object.fromEntries(factChanges(p, r.place!).map((c) => [c.field, c]));
+    expect(Object.keys(changes).sort()).toEqual(['city', 'country', 'cuisineDetail', 'cuisines', 'dietEstimate', 'hours', 'note', 'phone', 'postcode', 'tags'].sort());
+    expect(changes.postcode).toMatchObject({ from: '1060', to: '1070', on: false });
+    expect(changes.city).toMatchObject({ to: 'Wien', on: true });
+    expect(changes.tags).toMatchObject({ to: ['cash_only', 'takeaway'], on: true });
+    expect(changes.note.on).toBe(false);
+    expect(changes.hours.on).toBe(true);
+    expect(changes.dietEstimate.to).toEqual({ vegan: 4, gluten_free: 2 });
+    expect(factChanges(place({ name: 'TOFU und Chili!' }), { cuisines: [], tags: [], name: 'Tofu und Chili' })).toEqual([]);
+    expect(factChanges(place({ name: 'Something else' }), { cuisines: [], tags: [], name: 'Tofu und Chili' })[0]).toMatchObject({ field: 'name', on: false });
   });
 });
 

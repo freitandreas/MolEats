@@ -33,6 +33,7 @@ const paths = {
   menu: 'M6 3h10a3 3 0 0 1 3 3v15H9a3 3 0 0 1-3-3zM6 18a3 3 0 0 1 3-3h10M10 7.5h5M10 10.5h5',
   dish: 'M3 18h18M5 18a7 7 0 0 1 14 0M12 9V7M10 7h4',
   paste: 'M9 4h6v3H9zM9 5.5H6V21h12V5.5h-3M9 12h6M9 16h4',
+  magic: 'M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8zM18.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -1,6 +1,6 @@
 import { userById } from '../../data/store';
 import { countryName } from '../../domain/geo';
-import { CUISINES, TAGS } from '../../domain/labels';
+import { CUISINES, DIET_LABELS, TAGS } from '../../domain/labels';
 import { formatDate, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import type { HistoryEntry, LText } from '../../types';
@@ -20,13 +20,16 @@ export const PLACE_FIELD_KEYS = [
   'tags',
   'priceLevel',
   'note',
+  'hours',
+  'wiki',
+  'dietEstimate',
   'osmId',
 ] as const;
 
 export const fieldLabel = (field: string) =>
   field === 'menu' ? t('place.menu') : (PLACE_FIELD_KEYS as readonly string[]).includes(field) ? t(`field.${field}` as MessageKey) : field;
 
-function valueText(field: string, value: unknown, country: string): string {
+export function valueText(field: string, value: unknown, country: string): string {
   if (value === null || value === undefined || value === '') return '—';
   switch (field) {
     case 'cuisines':
@@ -38,7 +41,12 @@ function valueText(field: string, value: unknown, country: string): string {
     case 'country':
       return countryName(String(value), lang.value);
     case 'note':
+    case 'hours':
       return lt(value as LText) || '—';
+    case 'dietEstimate':
+      return typeof value === 'object'
+        ? Object.entries(value as Record<string, number>).map(([k, n]) => `${label(DIET_LABELS, k)} ${n}/5`).join(', ')
+        : String(value);
     default:
       return typeof value === 'object' ? JSON.stringify(value) : String(value);
   }

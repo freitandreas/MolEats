@@ -34,7 +34,7 @@ function actions_() {
     'photo.add': { fn: actionPhotoAdd_ },
     'photo.delete': { fn: actionPhotoDelete_ },
     'save.set': { fn: actionSaveSet_ },
-    'place.previewImage': { fn: actionPlacePreviewImage_ },
+    'place.importPictures': { fn: actionPlaceImportPictures_ },
     'menu.import': { fn: actionMenuImport_ }
   };
 }

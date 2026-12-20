@@ -26,35 +26,43 @@ function decodeJpeg_(b64) {
   if (b(0) !== 0xff || b(1) !== 0xd8 || b(n - 2) !== 0xff || b(n - 1) !== 0xd9) {
     throw apiError_('photo_invalid', 'Only JPEG pictures are accepted.');
   }
-  // Walk the marker segments up to the frame header (SOFn) to read the real dimensions.
-  var i = 2;
-  var width = 0;
-  var height = 0;
-  while (i + 9 < n) {
-    if (b(i) !== 0xff) break;
-    var m = b(i + 1);
-    if (m === 0xff) { i++; continue; }
-    if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { i += 2; continue; }
-    var len = (b(i + 2) << 8) | b(i + 3);
-    if (len < 2) break;
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
-      height = (b(i + 5) << 8) | b(i + 6);
-      width = (b(i + 7) << 8) | b(i + 8);
-      break;
-    }
-    if (m === 0xda) break; // image data before a frame header: not a valid JPEG
-    i += 2 + len;
-  }
+  var size = jpegSize_(bytes);
+  var width = size ? size.width : 0;
+  var height = size ? size.height : 0;
   if (!width || !height || width > MAX_PHOTO_SIDE || height > MAX_PHOTO_SIDE) {
     throw apiError_('photo_invalid', 'The picture could not be read.');
   }
   return { bytes: bytes, width: width, height: height };
 }
 
-/** Stores the JPEG in the photo folder, readable by link. Returns the Drive file id. */
-function storePhotoFile_(photo, name) {
-  var blob = Utilities.newBlob(photo.bytes, 'image/jpeg', name);
-  var file = Drive.Files.create({ name: name, parents: [requireProp_('PHOTO_FOLDER_ID')], mimeType: 'image/jpeg' }, blob);
+/** {width, height} from a JPEG's frame header (SOFn), or null. */
+function jpegSize_(bytes) {
+  var n = bytes.length;
+  var b = function (i) { return bytes[i] & 0xff; }; // Apps Script bytes are signed
+  var i = 2;
+  while (i + 9 < n) {
+    if (b(i) !== 0xff) return null;
+    var m = b(i + 1);
+    if (m === 0xff) { i++; continue; }
+    if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { i += 2; continue; }
+    var len = (b(i + 2) << 8) | b(i + 3);
+    if (len < 2) return null;
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      var height = (b(i + 5) << 8) | b(i + 6);
+      var width = (b(i + 7) << 8) | b(i + 8);
+      return width && height ? { width: width, height: height } : null;
+    }
+    if (m === 0xda) return null; // image data before a frame header: not a valid JPEG
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** Stores the picture (JPEG unless `mime` says otherwise) in the photo folder, readable by link. → Drive file id. */
+function storePhotoFile_(photo, name, mime) {
+  var type = mime || 'image/jpeg';
+  var blob = Utilities.newBlob(photo.bytes, type, name);
+  var file = Drive.Files.create({ name: name, parents: [requireProp_('PHOTO_FOLDER_ID')], mimeType: type }, blob);
   try {
     Drive.Permissions.create({ role: 'reader', type: 'anyone' }, file.id);
   } catch (e) {

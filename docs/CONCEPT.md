@@ -1,6 +1,6 @@
 # MolEats – Concept
 
-Status: draft for review · 2026-12-19
+Status: draft for review · 2026-12-20
 
 ## 1. What it is
 
@@ -134,11 +134,12 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Contribution limits per member: 30 new restaurants and 40 photos per day, 40 comments per hour, 4 photos per comment, 1000 saved items.
 - **Browser protection:** the session token has to be stored in the browser, so preventing malicious scripts in the page (XSS) is the main defence.
   - User and LLM content is always shown as text, never as HTML.
-  - A Content Security Policy allows scripts only from the app itself and network connections only to the services listed above (Apps Script, Photon, Nominatim).
+  - A Content Security Policy allows scripts only from the app itself, network connections only to the services listed above (Apps Script, Photon, Nominatim, the English and German Wikipedia), and pictures only from Google's photo server and `upload.wikimedia.org`. Pictures from restaurant websites are never loaded from there: the backend stores a copy.
   - All libraries are bundled; there are no third-party scripts.
   - API calls send no cookies (`credentials: 'omit'`). The token is in the request body, so cross-site request forgery doesn't apply.
 - **OpenStreetMap services:** the device talks to Photon and Nominatim directly. They receive only the typed search text and a map position, never anything about the member.
 - **Photos:** re-encoded on the device, which removes EXIF data such as GPS location. The server accepts only JPEG (checks the file structure and reads the real dimensions) up to 1.5 MB and 4096 px.
+- **Fetching from the web** (pictures, `place.importPictures`): members only, 20 runs per member per hour. Only public http(s) host names on standard ports (no IP addresses, no `localhost`/`.local`/`.internal` names, no user info in the link); redirects are followed one by one and each hop is checked again, at most 5. Pages are read as text up to 800,000 characters and never stored; downloads are kept only if their first bytes are a real JPEG, PNG or WebP of 12 KB to 4 MB. The requests carry no cookies, tokens or member data.
 - **Email abuse:**
   - Join requests only email the admin. Sign-in emails go only to approved members.
   - Both are rate-limited, so the app can't be used to spam people.
@@ -188,9 +189,15 @@ Restaurants, dishes and recipes use the same parts.
 
 - Members can upload from the camera or gallery to restaurants, dishes, recipes, comments and their profile.
 - Dish photos are shared across restaurants and recipes through the dish concept (section 6).
-- **Picture from the website:** when a restaurant is added with a website, the app offers the site's own preview picture (`og:image`, the one shown when the link is shared). It is ticked by default and saved as a normal photo with its source (`Photos.source`), shown as "Source: <site>" in the viewer. Places with a website but no such photo get a "Get the picture from the website" button.
-  - Fetched by the backend (`place.previewImage`, members only, 30 per hour): only public http(s) addresses on standard ports, no IP addresses or local names, at most 5 redirects, at most 4 MB, and only real JPEG/PNG/GIF/WebP files (checked by their first bytes). The device then shrinks it like any other photo.
-  - Why not Google or OpenStreetMap pictures: Google's terms forbid storing Places photos and need a paid key; OpenStreetMap had pictures for none of the starting restaurants. Of 15 starting restaurants with a website, 4 offered a preview picture (many sites are built in the browser and have none).
+- **Pictures from the web:** restaurants and dishes get pictures automatically, with no extra step, when a restaurant is added, updated with AI or gets a menu (section 6). Places with a website or a Wikipedia article also have a **Find pictures on the website and Wikipedia** button.
+  - **Where they come from:**
+    1. picture links the member's AI assistant found on the restaurant's own pages, for the restaurant or for one dish;
+    2. the picture of the restaurant's English Wikipedia article (freely licensed);
+    3. a scan of the restaurant's website and up to two of its gallery or menu pages: the link preview picture (`og:image`), structured data, `<img>`/`srcset`/`<picture>`, background images, and picture links inside scripts (sites built in the browser, like Wix, keep them there). Thumbnail links are upgraded to the full size where the pattern is known (Wix, WordPress).
+  - **Checks** (backend, `place.importPictures`, members only, 20 per member per hour): only public http(s) addresses on standard ports, no IP addresses or local names; every redirect is checked like the first, at most 5. At most 30 downloads per run, in parallel. A picture is kept only if it is a real JPEG, PNG or WebP (by its first bytes), 12 KB to 4 MB, at least 250 × 450 px and not a strip (ratio up to 3.2), has no icon/logo/sprite name, and isn't already on the place or its dishes (content hash).
+  - **What is kept:** up to 8 restaurant pictures (the assistant's and Wikipedia's first, then the largest from the website) and one per dish. They are stored in Drive like member photos, credited with the page they came from (`Photos.source`, "Source: <site>" in the viewer). Only pictures are stored, never page text.
+  - **Which picture leads:** the newest member photo; without one, the first picture from the web.
+  - Why not Google or OpenStreetMap pictures: Google's terms forbid storing Places photos and need a paid key; OpenStreetMap had pictures for none of the starting restaurants.
 - **Storage:** files go into a Drive folder the script created. The script only has the `drive.file` permission, so it can reach nothing else in the admin's Drive. Each file is readable by anyone with its id; the folder itself is not shared. The app shows pictures through `lh3.googleusercontent.com/d/<id>=s<size>`, which scales them on Google's side.
 - Profile pictures are cropped square and scaled to 512 px on the device. Replacing or removing one moves the old file to the Drive trash.
 
@@ -224,9 +231,10 @@ Restaurants, dishes and recipes use the same parts.
 
 ### Restaurant page
 
-- **Header:** name, cuisine, price level, diet scores, overall rating and criteria, tags, website, and the address with an **Open in Google Maps** link.
-- **Then:** recommended dishes, the menu (sections, prices, diet flags, menu date), photos, comments, ratings and history.
-- **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Edit info. Visitors see them too; tapping one asks them to sign in.
+- **Header:** the leading picture, name, cuisine, price level, diet scores, overall rating and criteria, tags, opening hours, website, Wikipedia article, and the address with an **Open in Google Maps** link.
+- **Then:** recommended dishes, the menu (sections, prices, diet flags, menu date, a picture per dish), photos, comments, ratings and history.
+- **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Update with AI, Edit info. Visitors see them too; tapping one asks them to sign in.
+- The list cards show the leading picture as a thumbnail.
 - **Footer:** "Added <date> by <member>" (or "From the starting list"), "Info updated <date>", and the edit history: who changed which field from what to what.
 - **Deleting** a restaurant: the admin, or the member who added it while nobody else has rated, commented or added photos.
 
@@ -237,7 +245,9 @@ Restaurants, dishes and recipes use the same parts.
 3. The member checks the form, adds price level, tags and a note, and can move the pin.
 4. If nothing is found, the member enters the details by hand and taps the map. The address at the pin is filled in (or offered, if fields are already filled).
 5. If the same OSM entry, or a place with the same name within 150 m, is already saved, the app says "Already in MolEats" and links to it. The server checks the same rule.
-6. With a website, the form offers the website's preview picture (section 4, Photos).
+6. **With an AI assistant:** a button on the search step, or the AI panel in the form, gives a copyable request for the whole restaurant (section 6). The answer fills the empty fields only (name, address, cuisine, website, phone, tags, price level, description, opening hours, Wikipedia article, diet estimate); they stay highlighted until the member edits them. Without a pin yet, the app places it from the name and city, or else from the address.
+7. **After saving:** pictures are fetched in the background (section 4, Photos). If the answer contained dishes, the menu review opens next with them.
+8. Work in progress (form, AI answer) stays on the device until the place is saved or discarded.
 
 ### Places outside Vienna
 
@@ -271,9 +281,27 @@ How they are used:
 - **Starting data:** Little/none → 1★, A few → 2★, Some → 3★, Lots → 4★. These are labelled "estimate" and used only until a menu or member rating exists.
 - **Disclaimer:** diet flags read by an AI from a menu are hints, not allergy information.
 
-## 6. Menu import (LLM)
+## 6. Restaurant and menu import (LLM)
 
 MolEats calls no AI itself. Members use an assistant they already have (ChatGPT, Claude, Gemini…): the app writes the request, the member pastes the answer back. This costs nothing, needs no API key, and nothing about the member goes into the request.
+
+There are two kinds of request:
+
+- **Whole restaurant** (`moleats.restaurant.v1`): the facts, picture links and the current menu, looked up online. Used when adding a restaurant (section 5) and by **Update with AI** on a restaurant page (`#/place/<id>/import`).
+- **Menu only** (`moleats.menu.v1`): **Import menu** / **Update menu** on a restaurant page (`#/place/<id>/menu`), from photos of the menu or looked up online.
+
+### Whole restaurant
+
+- **The request** contains the restaurant's name, address and website, and asks for:
+  - facts only from the restaurant's own site, map entries, booking and delivery platforms, Wikipedia or reliable city guides; nothing guessed, gaps left out;
+  - address, country (ISO code), city, website, phone, up to 3 cuisines from the app's list (anything more specific as detail text), tags from the app's list, price level and currency, a neutral two- or three-sentence description and the opening hours in German and English, the English Wikipedia title if the restaurant has an article, and a rough 1–5 estimate per diet;
+  - up to 12 picture links, copied from the restaurant's own pages or Wikipedia/Commons (never constructed; no logos, maps or people), with the page they were found on and, for a photo of one dish, the dish;
+  - the menu, with the same rules as the menu-only request below. A restaurant found without a menu is fine; a restaurant not found, or no web access, is answered with a status.
+- **Update with AI** shows a review of the facts: each line shows the new value and the old one; empty fields are ticked, changed ones are not (the name never is), new tags are added to the existing ones, and a price level calculated from a menu is kept. Then the dishes, if any, as in the menu review below.
+- **Saving:** the ticked facts (`place.update`), then the menu (`menu.import`) if there are dishes, then the pictures in the background (`place.importPictures` with the assistant's links, the Wikipedia article and a website scan; section 4, Photos). A notice says how many pictures were added.
+- The description and hours are stored in both languages if the member left the assistant's text unchanged, otherwise in the language they edited it in.
+
+### Menu only
 
 1. On a restaurant page, a member taps **Import menu** (or **Update menu**) and picks **From photos of the menu** or **Look it up online**.
 2. The member copies the request. It is in English (assistants follow it most reliably) and contains only the restaurant's name, address and website.
@@ -297,8 +325,9 @@ MolEats calls no AI itself. Members use an assistant they already have (ChatGPT,
   - The request asks it to be cautious: "unknown" unless clear, with hidden ingredients in mind (fish sauce, oyster sauce, butter, lard, egg in pasta, honey, wheat in soy sauce…). Halal only when the restaurant states it.
 - up to 8 main ingredients with German and English names and their English Wikipedia titles
 - the dish concept: the English Wikipedia title of the kind of dish, e.g. "Mapo tofu"
+- optionally a link to a photo of exactly this dish seen on the restaurant's own pages
 
-**On the restaurant page** the menu shows its sections (collapsed for long menus), dishes with price, diet marks (VG vegan, V vegetarian, GF gluten-free, LF lactose-free, H halal; dashed = on request) and member ratings, a diet selector, **Recommended by members** (4★ or more), the menu date, how it was made ("read from photos by AI" / "researched online by AI", with sources) and who imported it, and a note that AI-read diet flags are hints, not allergy information.
+**On the restaurant page** the menu shows its sections (collapsed for long menus), dishes with a small picture, price, diet marks (VG vegan, V vegetarian, GF gluten-free, LF lactose-free, H halal; dashed = on request) and member ratings, a diet selector, **Recommended by members** (4★ or more), the menu date, how it was made ("read from photos by AI" / "researched online by AI", with sources) and who imported it, and a note that AI-read diet flags are hints, not allergy information.
 
 **Dish search:** the search box also finds dishes (original and translated names, dish concept); the restaurant card then names the matching dishes.
 
@@ -307,11 +336,12 @@ MolEats calls no AI itself. Members use an assistant they already have (ChatGPT,
 - Tapping a dish opens its page over the restaurant (`#/place/<id>/dish/<key>`, a link that can be shared): picture, names, price, description, diet flags, the member's own rating (tap a star), photos, main ingredients, a short Wikipedia introduction (German when the German article exists), "Also served at …" (same dish concept elsewhere) and comments.
 - **Picture order:**
   1. a member's photo of this dish
-  2. a member's photo of the same dish concept at another restaurant
-  3. the Wikipedia picture
-  4. a placeholder
-- **Why Wikipedia titles instead of image links from the assistant:**
-  - Assistants often invent image URLs that don't exist, and arbitrary web images are copyrighted.
+  2. a picture of this dish from the restaurant's website (section 4, Photos)
+  3. a member's photo of the same dish concept at another restaurant
+  4. the Wikipedia picture (its address is stored on the dish, `Dishes.image`, so the menu shows it without asking Wikipedia)
+  5. a placeholder
+- **Why Wikipedia titles, and why picture links from the assistant are only a hint:**
+  - Assistants often invent image URLs that don't exist, and arbitrary web images are copyrighted. So the app never shows a link from the assistant: the backend downloads it, keeps it only if it is a real picture from the restaurant's own pages, stores a copy and credits the page.
   - A Wikipedia title can be checked during review: the app looks all titles up at once, stores redirects under the article's real title and leaves out titles without an article (or with only a disambiguation page).
   - It also gives a freely licensed picture and descriptions in both languages.
 - Wikipedia is asked directly from the browser (no detour through the backend; anonymous, no cookies, no referrer; cached for a day). Only links to Wikipedia and pictures from `upload.wikimedia.org` are used. The text is credited "Wikipedia, CC BY-SA" with a link to the article.
@@ -376,7 +406,7 @@ The source URL is stored with the recipe.
 
 ## 8. LLM import: format and error feedback
 
-- **Answer format:** one JSON code block with a format id (`moleats.menu.v1` or `moleats.recipe.v1`). Keys are always English. Text fields contain both German and English.
+- **Answer format:** one JSON code block with a format id (`moleats.restaurant.v1`, `moleats.menu.v1` or `moleats.recipe.v1`). Keys are always English. Text fields contain both German and English. A restaurant answer is also accepted where a menu is asked for (its facts are then ignored), and a menu answer where a restaurant is asked for.
 - **Prompts:** in English (the answer carries both languages), with a copy button. They contain the format, a full example dish and the rules.
 - **Tolerant reading:** the app finds the JSON even inside chat text or code fences. It fixes common slips (trailing commas, typographic quotes, "14,50 €" → 14.50) and reports what it fixed.
 - **Feedback** is in plain language and says where the problem is:
@@ -387,6 +417,9 @@ The source URL is stored with the recipe.
 | Answer cut off or partial | "The answer stopped after 23 dishes (last: 'Mapo Tofu'). Copy the follow-up request…" | allowed: complete dishes kept, rest can be added |
 | Wrong type | "This is a recipe, not a menu. Switch to recipe import?" | offers switch |
 | LLM couldn't browse / found no menu | "Your assistant cannot look things up online. Use photos of the menu instead…" | blocked, offers switching to photos |
+| Restaurant not found | "Your assistant could not find this restaurant. Check the name and city…" | blocked |
+| Restaurant found, no menu | "No menu found." | allowed in restaurant import (facts and pictures only) |
+| Picture links | at most 40 http(s) links are kept; SVG, GIF and ICO links are dropped. The backend checks the rest (section 4, Photos) | allowed |
 | Missing or odd fields | "Dish 12 'Mapo Tofu': price missing" | allowed, highlighted in review |
 | Fixed automatically | "3 prices converted from '14,50 €'" | allowed, shown as info |
 
@@ -444,14 +477,14 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 |---|---|
 | Users | email, name, avatarPhotoId, lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
 | AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts |
-| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
+| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, hours {de,en}, wiki (English Wikipedia title), priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
 | Menus | placeId, method (photo/web/manual), sources ([{url, date, note}]), menuDate (YYYY, YYYY-MM or YYYY-MM-DD), currency (ISO 4217) |
-| Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title) |
+| Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title), image (Wikipedia picture of the concept, `upload.wikimedia.org` only) |
 | Recipes | title {de,en}, lang, description, conceptKey, cuisine, tags, servings, prepMin, cookMin, diet, parentId, parentVersion, version, sourceUrl |
 | RecipeVersions | recipeId, version, data (ingredients, steps, servings, times), changeNote |
 | Glossary | key (English Wikipedia title or slug), type (dish/ingredient), name {de,en}, wiki {de,en}, foodId |
 | CustomFoods | name {de,en}, nutrients per 100 g, portion weights |
-| Photos | targetType, targetId, conceptKey, driveFileId, caption, source (web page of a website picture) |
+| Photos | targetType, targetId, conceptKey, driveFileId, width, height, caption, source (page a web picture came from; empty for member photos), hash (content hash of a web picture, to skip duplicates) |
 | Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
 | Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
@@ -468,7 +501,8 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
   - **Reading:** `sync(since)`, `getPlace`, `getRecipe`, `getConcept`
   - **Accounts:** `auth.request`, `auth.join`, `auth.verifyLink`, `auth.verifyCode`, `auth.signOut`, `auth.signOutAll`, `profile.update`, `profile.avatar`, `review.info`, `review.decide` (review-link token instead of a session), `admin.users`, `admin.setStatus`
   - **Writing (Phase 3):** `place.create/update/delete`, `rating.set/delete`, `comment.create/update/delete`, `photo.add/delete`, `save.set`. Each returns `{rev, epoch, tables}` with the rows it changed; `place.create`, `comment.create` and `photo.add` also return the new `id`.
-  - **Phase 4:** `menu.import` (returns the new menu `id`), `place.previewImage` (fetches a website's preview picture: `{found, image (base64), mime, source}` or `{found: false, reason}`). Ratings, comments and photos also accept `targetType: 'dish'`; `photo.add` accepts `source`.
+  - **Phase 4:** `menu.import` (returns the new menu `id`). Ratings, comments and photos also accept `targetType: 'dish'`.
+  - **Phase 4b:** `place.importPictures({placeId, pictures?: [{url, dish?}], wiki?, scan?})` downloads, checks and stores pictures for the place and its dishes and returns `{added, found}` with the new Photos rows (section 4, Photos). `place.create`/`place.update` also accept `hours`, `wiki` and `dietEstimate`, and `note`/`hours` as `{de, en}` (the assistant's text) as well as plain text.
   - **Writing (later):** `dish.update`, `recipe.create/update/createVariation`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
@@ -491,5 +525,6 @@ Each phase ends with a deployed, usable app.
    - Profile and picture, sign-in prompts on all contribution buttons, admin screen.
 3. **Restaurant contributions:** add via search, edit info with history, ratings, comments and replies, photos, save for later, last-updated labels.
 4. **Menus and dishes:** menu import (prompt, checking, review), dishes, price level and diet scores, dish and ingredient pictures, dish ratings and photos, dish search.
+   - **4b:** restaurant import with an AI assistant (when adding and as "Update with AI"), opening hours and Wikipedia article, pictures from the restaurant's website and Wikipedia for the place and its dishes, leading pictures on cards, pages and menus.
 5. **Recipes and nutrition:** editor, import, versions, variations with automatic change comments, nutrition catalog and table, custom foods.
 6. **Notifications:** notification bell, email outbox with priorities and digests, settings.

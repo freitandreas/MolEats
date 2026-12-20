@@ -38,6 +38,10 @@ export interface Place extends Row {
   priceUpdatedAt?: string;
   dietEstimate?: Partial<Record<Diet, number>>;
   currentMenuId?: string;
+  /** Regular opening hours, as text per language. */
+  hours?: LText;
+  /** English Wikipedia article about the restaurant. */
+  wiki?: string;
 }
 
 export interface User extends Row {
@@ -68,8 +72,10 @@ export interface Photo extends Row {
   width?: number;
   height?: number;
   caption?: LText;
-  /** Web page a picture was taken from (website preview pictures). */
+  /** Web page a picture was taken from (pictures imported from the web). */
   source?: string;
+  /** Content hash (pictures imported from the web, so none is stored twice). */
+  hash?: string;
 }
 
 export type Course = 'starter' | 'main' | 'side' | 'dessert' | 'drink';
@@ -114,6 +120,8 @@ export interface Dish extends Row {
   price?: number;
   diet?: Partial<Record<Diet, DietFlag>>;
   conceptKey?: string;
+  /** Picture of the dish's Wikipedia article (upload.wikimedia.org). */
+  image?: string;
 }
 
 export interface Rating extends Row {

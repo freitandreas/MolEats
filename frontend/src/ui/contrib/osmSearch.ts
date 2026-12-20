@@ -51,6 +51,18 @@ export async function searchPlaces(query: string, near: { lat: number; lng: numb
   return (data.features ?? []).filter((f) => f.properties?.name && f.geometry?.coordinates?.length === 2);
 }
 
+/** Position of an address (any kind of place), nearest to `near` first. */
+export async function geocodeAddress(query: string, near: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PhotonFeature | null> {
+  const q = new URLSearchParams({ q: query, limit: '1', lang: 'default' });
+  if (near) {
+    q.set('lat', near.lat.toFixed(4));
+    q.set('lon', near.lng.toFixed(4));
+  }
+  const data = await getJson<{ features?: PhotonFeature[] }>(`${PHOTON}/api/?${q}`, signal);
+  const f = data.features?.[0];
+  return f && f.geometry?.coordinates?.length === 2 ? f : null;
+}
+
 /** Address of a map position (for a place entered by hand). */
 export async function reverseGeocode(lat: number, lng: number, signal?: AbortSignal): Promise<PhotonFeature | null> {
   const q = new URLSearchParams({ lat: lat.toFixed(6), lon: lng.toFixed(6), lang: 'default', limit: '1' });

@@ -32,7 +32,26 @@ var PLACE_FIELDS = {
     var s = String(v || '').trim();
     if (s && !/^[NWR]\d{1,15}$/.test(s)) throw apiError_('invalid_input', 'Bad map reference.');
     return s || undefined;
+  },
+  /** English Wikipedia article about the restaurant. */
+  wiki: function (v) { return cleanWikiTitle_(v) || undefined; },
+  /** Rough diet friendliness 1–5 while there is no menu: {vegan: 4, …}. */
+  dietEstimate: function (v) {
+    if (v == null || v === '') return undefined;
+    if (typeof v !== 'object' || Array.isArray(v)) throw apiError_('invalid_input', 'Diet estimate: invalid.');
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      if (DIETS.indexOf(k) === -1 || v[k] == null || v[k] === '') return;
+      out[k] = intInRange_(v[k], 1, 5, 'Diet estimate');
+    });
+    return Object.keys(out).length ? out : undefined;
   }
+};
+
+/** Texts kept per language ({de, en}); a plain string is stored in the writer's language. */
+var PLACE_TEXTS = {
+  note: { label: 'Note', max: 500 },
+  hours: { label: 'Opening hours', max: 300 }
 };
 
 function optText_(v, field, max) {
@@ -61,13 +80,20 @@ function cleanLatLng_(lat, lng) {
   return { lat: Math.round(a * 1e6) / 1e6, lng: Math.round(b * 1e6) / 1e6 };
 }
 
-/** Note in the language it was written in: {de: "…"} or {en: "…"}. */
-function cleanNote_(v, lang) {
-  var s = cleanText_(v == null ? '' : v, 'Note', { max: 500, multiline: true });
-  if (!s) return undefined;
-  var note = {};
-  note[cleanLang_(lang)] = s;
-  return note;
+/** A PLACE_TEXTS value: {de?, en?}, or a string in the language it was written in. */
+function cleanPlaceText_(k, v, lang) {
+  var spec = PLACE_TEXTS[k];
+  var out = {};
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    ['de', 'en'].forEach(function (l) {
+      var t = cleanText_(v[l] == null ? '' : String(v[l]), spec.label, { max: spec.max, multiline: true });
+      if (t) out[l] = t;
+    });
+  } else {
+    var s = cleanText_(v == null ? '' : v, spec.label, { max: spec.max, multiline: true });
+    if (s) out[cleanLang_(lang)] = s;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Another live place that is the same OSM object, or has the same name within DUPLICATE_RADIUS_M. */
@@ -95,8 +121,10 @@ function actionPlaceCreate_(args, ctx) {
   var ll = cleanLatLng_(src.lat, src.lng);
   p.lat = ll.lat;
   p.lng = ll.lng;
-  var note = cleanNote_(src.note, args.lang);
-  if (note) p.note = note;
+  Object.keys(PLACE_TEXTS).forEach(function (k) {
+    var v = cleanPlaceText_(k, src[k], args.lang);
+    if (v) p[k] = v;
+  });
   var id = slugify_(p.name).slice(0, 30).replace(/-+$/, '') + '-' + clientId.slice(0, 6);
 
   var res = transact_(function (rev) {
@@ -127,18 +155,17 @@ function actionPlaceCreate_(args, ctx) {
   return writeResult_(res, { id: id });
 }
 
-/** {id, changes: {field: value, lat, lng, note}, lang} → updated place + History rows. */
+/** {id, changes: {field: value, lat, lng, note, hours}, lang} → updated place + History rows. */
 function actionPlaceUpdate_(args, ctx) {
   var user = requireUser_(ctx);
   var src = args.changes && typeof args.changes === 'object' ? args.changes : {};
   var clean = {};
   Object.keys(src).forEach(function (k) {
     if (Object.prototype.hasOwnProperty.call(PLACE_FIELDS, k)) clean[k] = PLACE_FIELDS[k](src[k]);
+    else if (Object.prototype.hasOwnProperty.call(PLACE_TEXTS, k)) clean[k] = cleanPlaceText_(k, src[k], args.lang);
   });
   var hasLoc = src.lat !== undefined || src.lng !== undefined;
   var loc = hasLoc ? cleanLatLng_(src.lat, src.lng) : null;
-  var hasNote = Object.prototype.hasOwnProperty.call(src, 'note');
-  var note = hasNote ? cleanNote_(src.note, args.lang) : undefined;
 
   var res = transact_(function (rev) {
     var snap = snapshotNow_();
@@ -156,10 +183,6 @@ function actionPlaceUpdate_(args, ctx) {
       patch.lat = loc.lat;
       patch.lng = loc.lng;
       history.push(historyRow_(rev, 'place', cur.id, 'location', [cur.lat, cur.lng], [loc.lat, loc.lng], user, now));
-    }
-    if (hasNote && !same(cur.note, note)) {
-      patch.note = note === undefined ? '' : note;
-      history.push(historyRow_(rev, 'place', cur.id, 'note', cur.note, note, user, now));
     }
     if (!history.length) return NO_WRITE_;
     var check = { name: patch.name || cur.name, osmId: patch.osmId !== undefined ? patch.osmId : cur.osmId, lat: patch.lat || cur.lat, lng: patch.lng || cur.lng };

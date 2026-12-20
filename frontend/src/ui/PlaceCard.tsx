@@ -1,6 +1,7 @@
-import { lens } from '../data/store';
+import { lens, photosByTarget } from '../data/store';
 import { priceSymbol } from '../domain/geo';
 import { CUISINES, DIET_LABELS, TAGS, districtLabel } from '../domain/labels';
+import { coverPhoto, photoUrl } from '../domain/photos';
 import type { PlaceInfo } from '../domain/places';
 import { formatNumber, label, lt, t } from '../i18n';
 import type { Diet, Dish } from '../types';
@@ -44,9 +45,10 @@ export function PlaceCard({ info, onOpen, dishes }: { info: PlaceInfo; onOpen?: 
   const p = info.place;
   const vegan = info.diets.vegan.combined;
   const saved = savedSet.value.has(`place:${p.id}`);
+  const cover = coverPhoto(photosByTarget.value.get(`place:${p.id}`) ?? []);
   return (
     <a
-      class="card"
+      class={`card${cover ? ' has-thumb' : ''}`}
       href={hrefPlace(p.id)}
       onClick={(e) => {
         if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -54,6 +56,7 @@ export function PlaceCard({ info, onOpen, dishes }: { info: PlaceInfo; onOpen?: 
         onOpen();
       }}
     >
+      {cover && <img class="card-thumb" src={photoUrl(cover, 256) ?? ''} alt="" width={72} height={72} loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
       <div class="card-top">
         <h3 class="card-title">{p.name}</h3>
         <ScoreBadge info={info} />

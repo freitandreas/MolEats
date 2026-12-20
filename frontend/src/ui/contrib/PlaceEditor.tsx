@@ -3,8 +3,11 @@ import { ApiError } from '../../data/api';
 import { isAdmin, me, requireSignIn } from '../../data/session';
 import { dataReady, here, places } from '../../data/store';
 import { newClientId, write } from '../../data/write';
-import { countryName, priceSymbol } from '../../domain/geo';
+import { countryName, currencyCode, priceSymbol } from '../../domain/geo';
 import { CUISINES, TAGS } from '../../domain/labels';
+import { parseMenuAnswer, placePictures, RESTAURANT_FORMAT, type ImportResult } from '../../domain/menuImport';
+import { normalize } from '../../domain/places';
+import { applyFacts, bilingual } from '../../domain/placeImport';
 import {
   applyOsmTags,
   emptyDraft,
@@ -15,18 +18,19 @@ import {
   type PlaceDraft,
 } from '../../domain/osm';
 import { errorText } from '../../errors';
-import { label, lang, lt, t } from '../../i18n';
+import { label, lang, lt, t, tn } from '../../i18n';
 import type { Place, WriteResult } from '../../types';
 import { Chip } from '../common';
 import { Icon } from '../icons';
 import type { PickerController } from '../map/pickerMap';
 import { VIENNA_VIEW, loadMapView } from '../map/view';
 import { showNotice } from '../notice';
-import { back, hrefPlace, replaceRoute } from '../router';
+import { back, hrefMenuImport, hrefPlace, replaceRoute } from '../router';
 import { COUNTRY_CODES } from './countries';
-import { osmTags, reverseGeocode, searchPlaces } from './osmSearch';
-import { uploadPhotos } from './uploadPhotos';
-import { WebsitePictureChoice, useWebsitePicture } from './websitePicture';
+import { AnswerBox, CopyButton, ProblemBox, storeImportDraft } from './MenuImport';
+import { restaurantPrompt } from './menuPrompt';
+import { geocodeAddress, osmTags, reverseGeocode, searchPlaces } from './osmSearch';
+import { importPictures } from './pictures';
 
 const MAX_CUISINES = 6;
 /** OSM kinds of place that already say the cuisine. */
@@ -73,10 +77,55 @@ export function PageTop({ title, fallback }: { title: string; fallback: string }
 
 /* ---------- step 1: find the restaurant on OpenStreetMap ---------- */
 
+/** The add form in progress, kept on the device (members switch to an AI assistant and back meanwhile). */
+interface AddState {
+  v: 1;
+  draft: PlaceDraft;
+  ai: ImportResult | null;
+  answer: string;
+  clientId: string;
+  aiOpen?: boolean;
+  aiFilled?: string[];
+}
+const ADD_KEY = 'moleats.addDraft';
+function loadAdd(): AddState | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(ADD_KEY) ?? 'null') as AddState | null;
+    if (!s || s.v !== 1 || !s.draft || typeof s.draft.name !== 'string') return null;
+    return { ...s, draft: { ...emptyDraft(), ...s.draft } };
+  } catch {
+    return null;
+  }
+}
+function storeAdd(s: AddState | null) {
+  try {
+    if (s) localStorage.setItem(ADD_KEY, JSON.stringify(s));
+    else localStorage.removeItem(ADD_KEY);
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
 function AddFlow() {
-  const [draft, setDraft] = useState<PlaceDraft | null>(null);
-  if (draft) return <PlaceForm initial={draft} onRestart={() => setDraft(null)} />;
-  return <SearchStep onPick={setDraft} />;
+  const [state, setState] = useState<AddState | null>(loadAdd);
+  const start = (draft: PlaceDraft, aiOpen = false) => {
+    const s: AddState = { v: 1, draft, ai: null, answer: '', clientId: newClientId(), aiOpen };
+    storeAdd(s);
+    setState(s);
+  };
+  if (state) {
+    return (
+      <PlaceForm
+        key={state.clientId}
+        add={state}
+        onRestart={() => {
+          storeAdd(null);
+          setState(null);
+        }}
+      />
+    );
+  }
+  return <SearchStep onPick={start} />;
 }
 
 function searchNear(): { lat: number; lng: number } {
@@ -84,7 +133,7 @@ function searchNear(): { lat: number; lng: number } {
   return { lat: v.lat, lng: v.lng };
 }
 
-function SearchStep({ onPick }: { onPick: (d: PlaceDraft) => void }) {
+function SearchStep({ onPick }: { onPick: (d: PlaceDraft, aiOpen?: boolean) => void }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<PhotonFeature[]>([]);
   const [state, setState] = useState<'idle' | 'searching' | 'done' | 'error'>('idle');
@@ -178,9 +227,15 @@ function SearchStep({ onPick }: { onPick: (d: PlaceDraft) => void }) {
           })}
         </ul>
       )}
-      <button type="button" class="btn" onClick={() => onPick({ ...emptyDraft(), name: q.trim().slice(0, 100) })}>
-        <Icon name="edit" /> {t('editor.manual')}
-      </button>
+      <div class="form-actions start">
+        <button type="button" class="btn" onClick={() => onPick({ ...emptyDraft(), name: q.trim().slice(0, 100) }, true)}>
+          <Icon name="magic" /> {t('editor.withAi')}
+        </button>
+        <button type="button" class="btn" onClick={() => onPick({ ...emptyDraft(), name: q.trim().slice(0, 100) })}>
+          <Icon name="edit" /> {t('editor.manual')}
+        </button>
+      </div>
+      <p class="muted small">{t('editor.withAiHint')}</p>
       <p class="muted small osm-credit">{t('editor.osmCredit')}</p>
     </div>
   );
@@ -202,21 +257,75 @@ const trimmed = (d: PlaceDraft): PlaceDraft => ({
   website: d.website.trim(),
   phone: d.phone.trim(),
   note: d.note.trim(),
+  hours: d.hours.trim(),
 });
+const looseName = (s: string) => normalize(s).replace(/[^a-z0-9]+/g, '');
 
-function PlaceForm({ original, initial, onRestart }: { original?: Place; initial?: PlaceDraft; onRestart?: () => void }) {
-  const start = useMemo(() => (original ? placeToDraft(original, lt(original.note)) : (initial ?? emptyDraft())), [original?.id]);
+function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddState; onRestart?: () => void }) {
+  const start = useMemo(
+    () => (original ? placeToDraft(original, lt(original.note), lt(original.hours)) : (add?.draft ?? emptyDraft())),
+    [original?.id],
+  );
   const [d, setD] = useState<PlaceDraft>(start);
+  const [ai, setAi] = useState<ImportResult | null>(add?.ai ?? null);
+  const [answer, setAnswer] = useState(add?.answer ?? '');
+  const [aiFilled, setAiFilled] = useState<string[]>(add?.aiFilled ?? []);
+  const [locating, setLocating] = useState(false);
+  const [pinFrom, setPinFrom] = useState<'' | 'osm' | 'address'>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [dupe, setDupe] = useState<{ id: string; name: string } | null>(null);
   const [suggest, setSuggest] = useState<PlaceDraft | null>(null);
-  const clientId = useMemo(newClientId, []); // same id on retry: the server won't add the place twice
+  const clientId = useMemo(() => add?.clientId ?? newClientId(), []); // same id on retry: the server won't add the place twice
   const geoReq = useRef<AbortController | null>(null);
   const editing = !!original;
-  const webPic = useWebsitePicture(d.website, !editing);
-  const [useWebPic, setUseWebPic] = useState(true);
-  const set = (patch: Partial<PlaceDraft>) => setD((cur) => ({ ...cur, ...patch }));
+  const set = (patch: Partial<PlaceDraft>) => {
+    setD((cur) => ({ ...cur, ...patch }));
+    if (aiFilled.some((k) => k in patch)) setAiFilled((cur) => cur.filter((k) => !(k in patch)));
+  };
+  const aiClass = (field: string) => (aiFilled.includes(field) ? ' is-ai' : '');
+  useEffect(() => {
+    if (add) storeAdd({ ...add, draft: d, ai, answer, clientId, aiFilled });
+  }, [d, ai, answer, aiFilled]);
+
+  /** The assistant's answer: fill the empty fields, find the place on the map. */
+  function applyAi(r: ImportResult) {
+    setAi(r);
+    setAnswer('');
+    if (!r.place) return showNotice(t('ai.nothingNew'));
+    const { draft, filled } = applyFacts(d, r.place, lang.value);
+    setD(draft);
+    setAiFilled((cur) => [...new Set([...cur, ...filled])]);
+    showNotice(filled.length ? t('ai.filled', { n: filled.length }) : t('ai.nothingNew'));
+    if (draft.lat == null) void locate(draft);
+  }
+
+  /** Pin from OpenStreetMap: the restaurant itself if it is there (also gives the map reference), else its address. */
+  async function locate(dr: PlaceDraft) {
+    setLocating(true);
+    try {
+      const near = here.value ?? loadMapView() ?? VIENNA_VIEW;
+      const hits = await searchPlaces([dr.name, dr.city].filter(Boolean).join(' '), near).catch(() => []);
+      const hit = hits.find((f) => looseName(f.properties.name ?? '') === looseName(dr.name) && (!dr.city || !f.properties.city || looseName(f.properties.city) === looseName(dr.city)));
+      if (hit) {
+        const found = photonToDraft(hit, emptyDraft());
+        setD((cur) => (cur.lat != null ? cur : { ...cur, lat: found.lat, lng: found.lng, osmId: cur.osmId || found.osmId, postcode: cur.postcode || found.postcode }));
+        setPinFrom('osm');
+        return;
+      }
+      if (!dr.address) return;
+      const where = [dr.address, [dr.postcode, dr.city].filter(Boolean).join(' '), countryName(dr.country, 'en')].filter(Boolean).join(', ');
+      const f = await geocodeAddress(where, near);
+      if (!f) return;
+      const [lng, lat] = f.geometry.coordinates;
+      setD((cur) => (cur.lat != null ? cur : { ...cur, lat, lng }));
+      setPinFrom('address');
+    } catch {
+      /* the member sets the pin */
+    } finally {
+      setLocating(false);
+    }
+  }
 
   const existing = useMemo(() => findExisting(places.value, d, original?.id), [d.name, d.osmId, d.lat, d.lng, places.value]);
   const shownDupe = dupe ?? (existing ? { id: existing.id, name: existing.name } : null);
@@ -258,6 +367,7 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
       out.lng = b.lng;
     }
     if (a.note !== b.note) out.note = b.note;
+    if (a.hours !== b.hours) out.hours = b.hours;
     return out;
   }
 
@@ -282,13 +392,29 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         back(hrefPlace(original!.id));
       } else {
         const place: Record<string, unknown> = { ...v };
+        const facts = ai?.place;
+        if (facts) {
+          // texts the member left as the assistant wrote them keep their translation
+          place.note = bilingual(v.note, facts.description, lang.value);
+          place.hours = bilingual(v.hours, facts.hours, lang.value);
+          if (facts.wiki) place.wiki = facts.wiki;
+          if (facts.dietEstimate) place.dietEstimate = facts.dietEstimate;
+        }
         for (const k of Object.keys(place)) if (place[k] === '' || place[k] === null || (Array.isArray(place[k]) && !(place[k] as unknown[]).length)) delete place[k];
         const res = await write<WriteResult>('place.create', { clientId, place, lang: lang.value });
-        if (webPic.status === 'found' && webPic.pic && useWebPic) {
-          void uploadPhotos([webPic.pic.blob], { targetType: 'place', targetId: res.id! }, { source: webPic.pic.source });
+        const id = res.id!;
+        storeAdd(null);
+        // Pictures from the web in the background: the assistant's links, Wikipedia, the website.
+        const pictures = ai ? placePictures(ai) : [];
+        if (pictures.length || v.website || facts?.wiki) void importPictures(id, { pictures, wiki: facts?.wiki, scan: !!v.website }, { quiet: true });
+        if (ai?.dishes.length) {
+          storeImportDraft('menu', id, { v: 1, method: 'web', stage: 'review', answer: '', result: ai, clientId: newClientId(), fromAdd: true });
+          showNotice(t('editor.addedCheckMenu'));
+          replaceRoute(hrefMenuImport(id));
+        } else {
+          showNotice(t('editor.added'));
+          replaceRoute(hrefPlace(id));
         }
-        showNotice(t('editor.added'));
-        replaceRoute(hrefPlace(res.id!));
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'duplicate' && err.data && typeof err.data.id === 'string') {
@@ -324,17 +450,32 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         </button>
       )}
 
-      <label class="field">
+      <label class={`field${aiClass('name')}`}>
         <span class="field-label">{t('field.name')} *</span>
         <input value={d.name} maxLength={100} required onInput={(e) => set({ name: e.currentTarget.value })} />
       </label>
 
-      <WebsitePictureChoice state={webPic} use={useWebPic} onUse={setUseWebPic} />
+      {add && (
+        <AiPanel
+          draft={d}
+          ai={ai}
+          answer={answer}
+          setAnswer={setAnswer}
+          open={!!add.aiOpen}
+          onResult={applyAi}
+          onDiscard={() => {
+            setAi(null);
+            setAiFilled([]);
+          }}
+        />
+      )}
 
       <fieldset class="field">
         <legend class="field-label">{t('field.location')} *</legend>
         <LocationPicker pos={d.lat != null && d.lng != null ? { lat: d.lat, lng: d.lng } : null} onPick={(p) => void onPin(p)} />
-        <p class="muted small">{d.lat == null ? t('editor.pinHintEmpty') : t('editor.pinHint')}</p>
+        <p class="muted small" role="status">
+          {locating ? t('ai.locating') : pinFrom === 'address' ? t('ai.pinFromAddress') : pinFrom === 'osm' ? t('ai.pinFromOsm') : d.lat == null ? t('editor.pinHintEmpty') : t('editor.pinHint')}
+        </p>
         {suggest && (
           <p class="suggest">
             {t('editor.addressFound')}{' '}
@@ -354,38 +495,38 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
       </fieldset>
 
       <div class="field-row">
-        <label class="field grow">
+        <label class={`field grow${aiClass('address')}`}>
           <span class="field-label">{t('field.address')}</span>
           <input value={d.address} maxLength={150} autoComplete="off" onInput={(e) => set({ address: e.currentTarget.value })} />
         </label>
       </div>
       <div class="field-row">
-        <label class="field small-field">
+        <label class={`field small-field${aiClass('postcode')}`}>
           <span class="field-label">{t('field.postcode')}</span>
           <input value={d.postcode} maxLength={12} autoComplete="off" onInput={(e) => set({ postcode: e.currentTarget.value })} />
         </label>
-        <label class="field grow">
+        <label class={`field grow${aiClass('city')}`}>
           <span class="field-label">{t('field.city')}</span>
           <input value={d.city} maxLength={80} autoComplete="off" onInput={(e) => set({ city: e.currentTarget.value })} />
         </label>
       </div>
-      <label class="field">
+      <label class={`field${aiClass('country')}`}>
         <span class="field-label">{t('field.country')}</span>
         <CountrySelect value={d.country} onChange={(country) => set({ country })} />
       </label>
 
-      <fieldset class="field">
+      <fieldset class={`field${aiClass('cuisines')}`}>
         <legend class="field-label">
           {t('field.cuisines')} <span class="muted small">{t('editor.upTo', { n: MAX_CUISINES })}</span>
         </legend>
         <CuisinePicker value={d.cuisines} onChange={(cuisines) => set({ cuisines })} />
       </fieldset>
-      <label class="field">
+      <label class={`field${aiClass('cuisineDetail')}`}>
         <span class="field-label">{t('field.cuisineDetail')}</span>
         <input value={d.cuisineDetail} maxLength={80} placeholder={t('editor.cuisineDetailHint')} onInput={(e) => set({ cuisineDetail: e.currentTarget.value })} />
       </label>
 
-      <fieldset class="field">
+      <fieldset class={`field${aiClass('priceLevel')}`}>
         <legend class="field-label">{t('field.priceLevel')}</legend>
         <div class="chips">
           <Chip active={d.priceLevel == null} onClick={() => set({ priceLevel: null })}>
@@ -399,7 +540,7 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         </div>
       </fieldset>
 
-      <fieldset class="field">
+      <fieldset class={`field${aiClass('tags')}`}>
         <legend class="field-label">{t('field.tags')}</legend>
         <div class="chips">
           {Object.keys(TAGS).map((k) => {
@@ -413,15 +554,19 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
         </div>
       </fieldset>
 
-      <label class="field">
+      <label class={`field${aiClass('website')}`}>
         <span class="field-label">{t('field.website')}</span>
         <input type="url" inputMode="url" value={d.website} maxLength={300} placeholder="https://" onInput={(e) => set({ website: e.currentTarget.value })} />
       </label>
-      <label class="field">
+      <label class={`field${aiClass('phone')}`}>
         <span class="field-label">{t('field.phone')}</span>
         <input type="tel" value={d.phone} maxLength={40} onInput={(e) => set({ phone: e.currentTarget.value })} />
       </label>
-      <label class="field">
+      <label class={`field${aiClass('hours')}`}>
+        <span class="field-label">{t('field.hours')}</span>
+        <textarea value={d.hours} maxLength={300} rows={2} placeholder={t('editor.hoursHint')} onInput={(e) => set({ hours: e.currentTarget.value })} />
+      </label>
+      <label class={`field${aiClass('note')}`}>
         <span class="field-label">{t('field.note')}</span>
         <textarea value={d.note} maxLength={500} rows={3} placeholder={t('editor.noteHint')} onInput={(e) => set({ note: e.currentTarget.value })} />
       </label>
@@ -451,8 +596,83 @@ function PlaceForm({ original, initial, onRestart }: { original?: Place; initial
           {busy && <span class="spinner" aria-hidden="true" />} {editing ? t('common.save') : t('editor.add')}
         </button>
       </div>
-      {!editing && <p class="muted small">{t('editor.addedHint')}</p>}
+      {!editing && <p class="muted small">{ai?.dishes.length ? tn('ai.menuNext', ai.dishes.length) : t('editor.addedHint')}</p>}
     </form>
+  );
+}
+
+/* ---------- the AI assistant (add form) ---------- */
+
+function AiPanel(props: {
+  draft: PlaceDraft;
+  ai: ImportResult | null;
+  answer: string;
+  setAnswer: (v: string) => void;
+  open: boolean;
+  onResult: (r: ImportResult) => void;
+  onDiscard: () => void;
+}) {
+  const { draft: d, ai } = props;
+  const [problem, setProblem] = useState<ImportResult | null>(null);
+  const name = d.name.trim();
+  const prompt = useMemo(
+    () => (name ? restaurantPrompt({ name, address: d.address.trim(), postcode: d.postcode.trim(), city: d.city.trim(), website: d.website.trim() }, d.country) : ''),
+    [name, d.address, d.postcode, d.city, d.website, d.country],
+  );
+  function read() {
+    const r = parseMenuAnswer(props.answer, currencyCode(d.country));
+    if (r.problem) return setProblem(r);
+    setProblem(null);
+    props.onResult(r);
+  }
+  return (
+    <details class="ai-panel" open={props.open || !!ai}>
+      <summary>
+        <Icon name="magic" /> <strong>{t('ai.title')}</strong>
+      </summary>
+      {ai ? (
+        <div class="ai-result">
+          <p>
+            {[
+              ai.place ? t('ai.foundFacts') : '',
+              ai.dishes.length ? tn('ai.foundDishes', ai.dishes.length) : t('import.noMenu'),
+              ai.pictures.length ? tn('ai.foundPictures', ai.pictures.length) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <p class="muted small">{t('ai.afterSave')}</p>
+          <button type="button" class="link-btn" onClick={props.onDiscard}>
+            {t('ai.discard')}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p class="muted small">{t('ai.intro')}</p>
+          <ol class="import-steps">
+            <li>
+              <strong>{t('menu.step.copy')}</strong>
+              {name ? (
+                <div class="form-actions start">
+                  <CopyButton text={prompt} label={t('menu.copyPrompt')} primary />
+                </div>
+              ) : (
+                <p class="muted small">{t('ai.needName')}</p>
+              )}
+            </li>
+            <li>
+              <strong>{t('import.step.ask')}</strong>
+              <p class="muted small">{t('import.step.askHint')}</p>
+            </li>
+            <li>
+              <strong>{t('menu.step.paste')}</strong>
+              <AnswerBox value={props.answer} onChange={props.setAnswer} onRead={read} />
+              {problem && <ProblemBox result={problem} method="photo" format={RESTAURANT_FORMAT} onUsePhotos={() => setProblem(null)} />}
+            </li>
+          </ol>
+        </>
+      )}
+    </details>
   );
 }
 

@@ -1,5 +1,6 @@
 /**
- * Reads a menu from an LLM answer (format moleats.menu.v1), tolerantly:
+ * Reads a menu (format moleats.menu.v1) or a whole restaurant with its menu and picture links
+ * (moleats.restaurant.v1) from an LLM answer, tolerantly:
  * - finds the JSON inside chat text or code fences, also several blocks (continued answers);
  * - repairs common slips (trailing commas, typographic quotes) and says so;
  * - keeps the complete dishes of an answer that was cut off, so the member can ask for the rest;
@@ -7,9 +8,13 @@
  * Pure (no browser APIs): tested in logic.test.ts.
  */
 import { DIETS, type Course, type Diet, type DietFlag, type MenuSource } from '../types';
+import { TAGS } from './labels';
+import { cuisineKey } from './osm';
 
 export const MENU_FORMAT = 'moleats.menu.v1';
+export const RESTAURANT_FORMAT = 'moleats.restaurant.v1';
 export const MAX_IMPORT_DISHES = 300;
+export const MAX_IMPORT_PICTURES = 40;
 
 export interface ImportDish {
   nameOrig: string;
@@ -21,7 +26,38 @@ export interface ImportDish {
   diet: Partial<Record<Diet, DietFlag>>;
   ingredients: { de?: string; en?: string; wiki?: string }[];
   conceptKey?: string;
+  /** Link to a picture of the dish the assistant found. */
+  picture?: string;
+  /** Picture of the dish's Wikipedia article (set when the titles are checked). */
+  image?: string;
   issues: DishIssue[];
+}
+
+type Both = { de?: string; en?: string };
+
+/** What the assistant found out about the restaurant (format moleats.restaurant.v1). */
+export interface PlaceFacts {
+  name?: string;
+  address?: string;
+  postcode?: string;
+  city?: string;
+  country?: string;
+  website?: string;
+  phone?: string;
+  cuisines: string[];
+  cuisineDetail?: string;
+  tags: string[];
+  priceLevel?: number;
+  description?: Both;
+  hours?: Both;
+  wiki?: string;
+  dietEstimate?: Partial<Record<Diet, number>>;
+}
+
+/** A picture link from the answer, for the restaurant or (by original name) one of its dishes. */
+export interface ImportPicture {
+  url: string;
+  dish?: string;
 }
 
 export type DishIssue = 'price_missing' | 'price_range' | 'course_unknown' | 'name_from_translation';
@@ -40,6 +76,7 @@ export type ImportProblem =
   | 'wrong_type'
   | 'cannot_browse'
   | 'menu_not_found'
+  | 'restaurant_not_found'
   | 'not_a_menu'
   | 'no_dishes';
 
@@ -52,15 +89,20 @@ export type ImportNotice =
   | { code: 'dropped'; n: number }
   | { code: 'too_many'; n: number }
   | { code: 'currency_missing'; currency: string }
-  | { code: 'parts'; n: number };
+  | { code: 'parts'; n: number }
+  | { code: 'no_menu' };
 
 export interface ImportResult {
+  /** A menu only, or a whole restaurant (facts, pictures and maybe a menu). */
+  kind: 'menu' | 'restaurant';
   problem?: ImportProblem;
   /** For wrong_type: what it is instead (e.g. "recipe"). */
   otherType?: string;
   notices: ImportNotice[];
   meta: MenuMeta;
   dishes: ImportDish[];
+  place?: PlaceFacts;
+  pictures: ImportPicture[];
   /** Cut off or marked partial: the rest can be pasted as a further answer. */
   incomplete: boolean;
 }
@@ -147,7 +189,7 @@ function salvage(text: string, found: Found): { header: Obj; dishes: Obj[] } {
   const str = (key: string) => new RegExp(`"${key}"\\s*:\\s*"([^"]*)"`).exec(text)?.[1];
   if (str('format')) header.format = str('format');
   if (str('status')) header.status = str('status');
-  for (const key of ['restaurant', 'sources']) {
+  for (const key of ['restaurant', 'sources', 'pictures']) {
     const m = new RegExp(`"${key}"\\s*:\\s*([\\[{])`).exec(text);
     if (!m) continue;
     const start = m.index + m[0].length - 1;
@@ -329,6 +371,84 @@ function dish(o: Obj, stats: { converted: number }): ImportDish | null {
   if (section) out.section = section;
   const concept = wikiTitle(o.conceptKey ?? o.concept);
   if (concept) out.conceptKey = concept;
+  const picture = pictureUrl(o.picture ?? o.image);
+  if (picture) out.picture = picture;
+  return out;
+}
+
+/** A web link that may be a photo (no SVG or GIF), or ''. */
+function pictureUrl(v: unknown): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s.length <= 500 && /^https?:\/\/[^\s<>"'`\\]+$/i.test(s) && !/\.(svg|gif|ico)(\?|#|$)/i.test(s) ? s : '';
+}
+
+function pictures(blocks: Obj[], dishes: ImportDish[]): ImportPicture[] {
+  const out: ImportPicture[] = [];
+  const seen = new Set<string>();
+  const add = (url: string, dish?: string) => {
+    if (!url || seen.has(url) || out.length >= MAX_IMPORT_PICTURES) return;
+    seen.add(url);
+    out.push(dish ? { url, dish } : { url });
+  };
+  for (const b of blocks) {
+    for (const p of Array.isArray(b.pictures) ? b.pictures.slice(0, 80) : []) {
+      if (typeof p === 'string') add(pictureUrl(p));
+      else if (isObj(p)) add(pictureUrl(p.url ?? p.src), text(p.dish, 120) || undefined);
+    }
+  }
+  for (const d of dishes) if (d.picture) add(d.picture, d.nameOrig);
+  return out;
+}
+
+const DIGITS = /^[+0-9 ()/.-]{3,40}$/;
+
+function placeFacts(o: Obj): PlaceFacts {
+  const out: PlaceFacts = { cuisines: [], tags: [] };
+  const name = text(o.name, 100);
+  if (name) out.name = name;
+  const address = text(o.address ?? o.street, 150);
+  if (address) out.address = address;
+  const postcode = text(o.postcode ?? o.zip, 12);
+  if (postcode) out.postcode = postcode;
+  const city = text(o.city, 80);
+  if (city) out.city = city;
+  const country = text(o.country ?? o.countryCode, 10).toUpperCase();
+  if (/^[A-Z]{2}$/.test(country)) out.country = country;
+  const website = text(o.website ?? o.url, 300);
+  if (/^https?:\/\/[^\s<>"'`]+$/i.test(website)) out.website = website;
+  const phone = text(o.phone, 40);
+  if (DIGITS.test(phone)) out.phone = phone;
+  const other: string[] = [];
+  for (const c of Array.isArray(o.cuisines) ? o.cuisines : typeof o.cuisines === 'string' ? o.cuisines.split(/[,;]/) : []) {
+    const raw = text(c, 40);
+    const key = cuisineKey(raw);
+    if (key && !out.cuisines.includes(key)) out.cuisines.push(key);
+    else if (key === undefined && raw) other.push(raw.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()));
+  }
+  out.cuisines = out.cuisines.slice(0, 6);
+  const detail = text(o.cuisineDetail, 80) || other.join(', ').slice(0, 80);
+  if (detail) out.cuisineDetail = detail;
+  for (const tg of Array.isArray(o.tags) ? o.tags : []) {
+    const key = text(tg, 40).toLowerCase().replace(/[\s-]+/g, '_');
+    if (TAGS[key] && !out.tags.includes(key)) out.tags.push(key);
+  }
+  const level = Number(o.priceLevel);
+  if (Number.isInteger(level) && level >= 1 && level <= 4) out.priceLevel = level;
+  const description = names(o.description, 500, ['de', 'en']);
+  if (description) out.description = description;
+  const hours = names(o.hours ?? o.openingHours, 300, ['de', 'en']);
+  if (hours) out.hours = hours;
+  const wiki = wikiTitle(o.wikipedia ?? o.wiki);
+  if (wiki) out.wiki = wiki;
+  if (isObj(o.dietEstimate)) {
+    const est: Partial<Record<Diet, number>> = {};
+    for (const [k, v] of Object.entries(o.dietEstimate)) {
+      const d = DIET_KEYS[k.toLowerCase()] ?? DIET_KEYS[k.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()];
+      const n = Number(v);
+      if (d && Number.isInteger(n) && n >= 1 && n <= 5) est[d] = n;
+    }
+    if (Object.keys(est).length) out.dietEstimate = est;
+  }
   return out;
 }
 
@@ -337,25 +457,32 @@ function dish(o: Obj, stats: { converted: number }): ImportDish | null {
 /** `defaultCurrency` is used when the answer names none (from the restaurant's country). */
 export function parseMenuAnswer(answer: string, defaultCurrency: string): ImportResult {
   const found = findBlocks(answer);
-  const result: ImportResult = { notices: [], meta: { currency: defaultCurrency, sources: [] }, dishes: [], incomplete: false };
+  const result: ImportResult = { kind: 'menu', notices: [], meta: { currency: defaultCurrency, sources: [] }, dishes: [], pictures: [], incomplete: false };
   const blocks = [...found.blocks];
   if (found.truncated) blocks.push({ ...found.truncated.header, dishes: found.truncated.dishes, __truncated: true });
   if (!blocks.length) return { ...result, problem: 'no_data' };
 
-  const other = blocks.map((b) => text(b.format, 40)).find((f) => f && f !== MENU_FORMAT && !f.startsWith('moleats.menu'));
+  const formats = blocks.map((b) => text(b.format, 40)).filter(Boolean);
+  const other = formats.find((f) => !f.startsWith('moleats.menu') && !f.startsWith('moleats.restaurant'));
   if (other) return { ...result, problem: 'wrong_type', otherType: other.replace(/^moleats\.|\.v\d+$/g, '') };
+  if (formats.some((f) => f.startsWith('moleats.restaurant'))) result.kind = 'restaurant';
 
   const rawDishes = blocks.flatMap((b) => (Array.isArray(b.dishes) ? b.dishes.filter(isObj) : []));
   const status = blocks.map((b) => text(b.status, 30)).find((s) => s && s !== 'ok' && s !== 'partial');
-  if (!rawDishes.length) {
+  const restaurant = blocks.map((b) => b.restaurant).find(isObj) ?? {};
+  if (result.kind === 'restaurant') {
+    if (status === 'cannot_browse' || status === 'restaurant_not_found') return { ...result, problem: status };
+    const facts = placeFacts(restaurant);
+    if (!facts.name && !rawDishes.length) return { ...result, problem: found.truncated ? 'no_data' : 'restaurant_not_found' };
+    result.place = facts;
+  } else if (!rawDishes.length) {
     if (status === 'cannot_browse' || status === 'menu_not_found' || status === 'not_a_menu') return { ...result, problem: status };
     return { ...result, problem: found.truncated ? 'no_data' : 'no_dishes' };
   }
 
-  const restaurant = blocks.map((b) => b.restaurant).find(isObj) ?? {};
   const currency = text(restaurant.currency, 10).toUpperCase();
   if (/^[A-Z]{3}$/.test(currency)) result.meta.currency = currency;
-  else result.notices.push({ code: 'currency_missing', currency: defaultCurrency });
+  else if (rawDishes.length) result.notices.push({ code: 'currency_missing', currency: defaultCurrency });
   const date = menuDate(restaurant.menuDate);
   if (date) result.meta.menuDate = date;
   const level = Number(restaurant.priceLevel);
@@ -373,13 +500,17 @@ export function parseMenuAnswer(answer: string, defaultCurrency: string): Import
     kept.length = MAX_IMPORT_DISHES;
   }
   result.dishes = kept;
-  if (!kept.length) return { ...result, problem: 'no_dishes' };
+  result.pictures = pictures(blocks, kept);
+  if (!kept.length) {
+    if (result.kind === 'menu') return { ...result, problem: 'no_dishes' };
+    result.notices.push({ code: 'no_menu' });
+  }
 
-  const last = kept[kept.length - 1].nameOrig;
-  if (found.truncated) {
+  const last = kept[kept.length - 1]?.nameOrig ?? '';
+  if (found.truncated && kept.length) {
     result.incomplete = true;
     result.notices.unshift({ code: 'truncated', n: kept.length, last });
-  } else if (blocks[blocks.length - 1].status === 'partial') {
+  } else if (blocks[blocks.length - 1].status === 'partial' && kept.length) {
     result.incomplete = true;
     result.notices.unshift({ code: 'partial', n: kept.length, last });
   }
@@ -397,8 +528,13 @@ export function appendAnswer(prev: ImportResult, next: ImportResult): ImportResu
     ...prev,
     dishes: [...prev.dishes, ...added].slice(0, MAX_IMPORT_DISHES),
     incomplete: next.incomplete,
-    notices: [...next.notices.filter((n) => n.code === 'truncated' || n.code === 'partial'), ...prev.notices.filter((n) => n.code !== 'truncated' && n.code !== 'partial')],
+    notices: [
+      ...next.notices.filter((n) => n.code === 'truncated' || n.code === 'partial'),
+      ...prev.notices.filter((n) => n.code !== 'truncated' && n.code !== 'partial' && (n.code !== 'no_menu' || !added.length)),
+    ],
     meta: { ...prev.meta, sources: [...prev.meta.sources, ...next.meta.sources].slice(0, 10) },
+    place: prev.place ?? next.place,
+    pictures: [...prev.pictures, ...next.pictures.filter((p) => !prev.pictures.some((q) => q.url === p.url))].slice(0, MAX_IMPORT_PICTURES),
   };
 }
 
@@ -416,5 +552,18 @@ export function toServerDish(d: ImportDish) {
     diet,
     ingredients: d.ingredients.length ? d.ingredients : undefined,
     conceptKey: d.conceptKey,
+    image: d.image,
   };
+}
+
+/** The dish pictures among the answer's picture links, for place.importPictures after the menu is saved. */
+export function dishPictures(r: ImportResult): ImportPicture[] {
+  const names = new Set(r.dishes.map((d) => d.nameOrig.toLowerCase()));
+  return r.pictures.filter((p) => p.dish && names.has(p.dish.toLowerCase()));
+}
+
+/** Pictures of the restaurant; a picture for a dish that is not on the menu counts as one of the restaurant. */
+export function placePictures(r: ImportResult): ImportPicture[] {
+  const names = new Set(r.dishes.map((d) => d.nameOrig.toLowerCase()));
+  return r.pictures.filter((p) => !p.dish || !names.has(p.dish.toLowerCase())).map((p) => ({ url: p.url }));
 }

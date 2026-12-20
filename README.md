@@ -19,7 +19,7 @@ Restaurant and recipe recommendations shared within a group: a map with filters 
 2. **Run `setup()`** once in the Apps Script editor and allow the requested access. It creates the sheet tabs, the admin user, the starting restaurants, the photo folder in Drive (`PHOTO_FOLDER_ID`), the sheet triggers and a daily cleanup of expired sign-in tokens, and generates `TOKEN_PEPPER`. Running it again only adds what's missing.
    - When an update needs new permissions (Phase 2: sending email, creating Drive files), run `setup()` again *before* updating the deployment. Until the new access is approved, the web app can't run.
    - Phase 3 needs no new permissions. Running `setup()` again is optional: it marks the starting restaurants as being in Austria (the app assumes that anyway) and adds the new sheet columns (`Places.country`, `Users.saved`), which the backend also adds by itself on first use.
-   - Phase 4 (menus, website pictures) needs one new permission: *Connect to an external service* (`script.external_request`), used only to fetch a restaurant website's preview picture. Run `setup()` again and allow it **before** updating the deployment. The new columns (`Dishes.key`, `Photos.source`) are added by the backend on first use.
+   - Phase 4 (menus, restaurant import, pictures from the web) needs one new permission: *Connect to an external service* (`script.external_request`), used only to fetch pictures from restaurant websites and Wikipedia. Run `setup()` again and allow it **before** updating the deployment. The new columns (`Dishes.key`, `Dishes.image`, `Places.hours`, `Places.wiki`, `Photos.source`, `Photos.hash`) are added by the backend on first use.
 3. **Web app access:** Deploy → Manage deployments → the web app must run as *Me* with access *Anyone*.
 4. **GitHub Pages:** repo Settings → Pages → Source: *GitHub Actions*.
 
@@ -31,6 +31,13 @@ npm install
 npm run dev        # local dev server (uses the API from frontend/.env)
 npm test           # unit tests
 npm run build      # type-check + production build
+```
+
+Tests outside the app (see [tests/README.md](tests/README.md)):
+
+```sh
+node tests/backend/run.mjs   # backend actions against a mocked Apps Script runtime
+node tests/browser/restaurant.mjs http://localhost:4173/MolEats/   # browser checks (needs npm run build + vite preview)
 ```
 
 Backend:

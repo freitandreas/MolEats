@@ -8,14 +8,18 @@ import { currencyCode } from '../../domain/geo';
 import { DIET_LABELS } from '../../domain/labels';
 import {
   appendAnswer,
+  dishPictures,
   parseMenuAnswer,
+  placePictures,
   parsePrice,
+  RESTAURANT_FORMAT,
   toServerDish,
   type DishIssue,
   type ImportDish,
   type ImportNotice,
   type ImportResult,
 } from '../../domain/menuImport';
+import { factChanges, type FactChange } from '../../domain/placeImport';
 import type { PlaceInfo } from '../../domain/places';
 import { errorText } from '../../errors';
 import { label, lang, t, tn } from '../../i18n';
@@ -23,17 +27,23 @@ import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Course, type Diet, type DietFlag } from '../../types';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
+import { fieldLabel, valueText } from '../place/History';
 import { DIET_MARK } from '../place/Menu';
-import { back, hrefPlace } from '../router';
-import { continuePrompt, fixPrompt, menuPrompt, type MenuMethod } from './menuPrompt';
+import { back, hrefPlace, replaceRoute } from '../router';
+import { continuePrompt, fixPrompt, menuPrompt, restaurantPrompt, type MenuMethod } from './menuPrompt';
+import { importPictures } from './pictures';
 import { PageTop } from './PlaceEditor';
 
 /**
- * Menu import: copy a prompt into an AI assistant, paste the answer, check it, save.
+ * Import with an AI assistant: copy a prompt, paste the answer, check it, save.
+ * - scope "menu": only the menu (from photos or the web) and pictures of its dishes;
+ * - scope "place": the whole restaurant: facts, menu, and pictures from the web.
  * The work in progress stays on the device (members switch to the assistant app and back, and
  * phones may reload the page meanwhile).
  */
-interface Draft {
+export type ImportScope = 'menu' | 'place';
+
+export interface ImportDraft {
   v: 1;
   method: MenuMethod;
   stage: 'prompt' | 'review';
@@ -41,27 +51,35 @@ interface Draft {
   result: ImportResult | null;
   /** One id per import: a repeated save after a lost answer is not stored twice. */
   clientId: string;
+  /** Opened right after adding the place: saving goes on to the place page. */
+  fromAdd?: boolean;
+  /** Scope "place": the facts the member takes over. */
+  picked?: string[];
 }
 
-const draftKey = (placeId: string) => `moleats.menuDraft.${placeId}`;
-function loadDraft(placeId: string): Draft | null {
+const draftKey = (scope: ImportScope, placeId: string) => (scope === 'place' ? `moleats.placeImport.${placeId}` : `moleats.menuDraft.${placeId}`);
+function loadDraft(scope: ImportScope, placeId: string): ImportDraft | null {
   try {
-    const d = JSON.parse(localStorage.getItem(draftKey(placeId)) ?? 'null') as Draft | null;
-    return d && d.v === 1 && (d.method === 'photo' || d.method === 'web') ? d : null;
+    const d = JSON.parse(localStorage.getItem(draftKey(scope, placeId)) ?? 'null') as ImportDraft | null;
+    if (!d || d.v !== 1 || (d.method !== 'photo' && d.method !== 'web')) return null;
+    if (d.result) d.result = { ...d.result, pictures: d.result.pictures ?? [], kind: d.result.kind ?? 'menu' }; // drafts from before pictures
+    return d;
   } catch {
     return null;
   }
 }
-function storeDraft(placeId: string, d: Draft | null) {
+export function storeImportDraft(scope: ImportScope, placeId: string, d: ImportDraft | null) {
   try {
-    if (d) localStorage.setItem(draftKey(placeId), JSON.stringify(d));
-    else localStorage.removeItem(draftKey(placeId));
+    if (d) localStorage.setItem(draftKey(scope, placeId), JSON.stringify(d));
+    else localStorage.removeItem(draftKey(scope, placeId));
   } catch {
     /* storage full or blocked: the draft lives only in memory */
   }
 }
 
-export function MenuImportPage({ id }: { id: string }) {
+const newDraft = (method: MenuMethod): ImportDraft => ({ v: 1, method, stage: 'prompt', answer: '', result: null, clientId: newClientId() });
+
+export function MenuImportPage({ id, scope }: { id: string; scope: ImportScope }) {
   const m = me.value;
   useEffect(() => {
     if (!m) requireSignIn('signin.reason.menu');
@@ -70,36 +88,38 @@ export function MenuImportPage({ id }: { id: string }) {
   if (!m || !info) {
     return (
       <div class="detail page">
-        <PageTop title={t('menu.importTitle')} fallback={hrefPlace(id)} />
+        <PageTop title={scope === 'place' ? t('import.title') : t('menu.importTitle')} fallback={hrefPlace(id)} />
         <p class="muted">{!m ? t('editor.signInFirst') : dataReady.value ? t('place.notFound') : t('common.loading')}</p>
       </div>
     );
   }
-  return <MenuImport key={id} info={info} />;
+  return <MenuImport key={`${scope}:${id}`} info={info} scope={scope} />;
 }
 
-function MenuImport({ info }: { info: PlaceInfo }) {
+function MenuImport({ info, scope }: { info: PlaceInfo; scope: ImportScope }) {
   const p = info.place;
-  const [draft, setDraftState] = useState<Draft | null>(() => loadDraft(p.id));
-  const setDraft = (d: Draft | null) => {
+  const [draft, setDraftState] = useState<ImportDraft | null>(() => loadDraft(scope, p.id) ?? (scope === 'place' ? newDraft('web') : null));
+  const setDraft = (d: ImportDraft | null) => {
     setDraftState(d);
-    storeDraft(p.id, d);
+    storeImportDraft(scope, p.id, d);
   };
   const updating = !!info.menu;
+  const title = scope === 'place' ? t('import.title') : updating ? t('menu.updateTitle') : t('menu.importTitle');
 
   return (
     <div class="detail page editor menu-import">
-      <PageTop title={updating ? t('menu.updateTitle') : t('menu.importTitle')} fallback={hrefPlace(p.id)} />
+      <PageTop title={title} fallback={hrefPlace(p.id)} />
       <p class="menu-import-place">{p.name}</p>
+      {scope === 'place' && draft?.stage !== 'review' && <p>{t('import.intro')}</p>}
       {!draft ? (
         <ChooseMethod
           updating={updating}
           onPick={(method) => setDraft({ v: 1, method, stage: 'prompt', answer: '', result: null, clientId: newClientId() })}
         />
       ) : draft.stage === 'prompt' || !draft.result ? (
-        <PromptStep info={info} draft={draft} setDraft={setDraft} />
+        <PromptStep info={info} scope={scope} draft={draft} setDraft={setDraft} />
       ) : (
-        <ReviewStep info={info} draft={draft} result={draft.result} setDraft={setDraft} />
+        <ReviewStep info={info} scope={scope} draft={draft} result={draft.result} setDraft={setDraft} />
       )}
     </div>
   );
@@ -131,8 +151,11 @@ function ChooseMethod({ onPick, updating }: { onPick: (m: MenuMethod) => void; u
 
 /* ---------- step 2 ---------- */
 
-function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; setDraft: (d: Draft | null) => void }) {
-  const prompt = useMemo(() => menuPrompt(draft.method, info.place, info.country), [draft.method, info.place, info.country]);
+function PromptStep({ info, scope, draft, setDraft }: { info: PlaceInfo; scope: ImportScope; draft: ImportDraft; setDraft: (d: ImportDraft | null) => void }) {
+  const prompt = useMemo(
+    () => (scope === 'place' ? restaurantPrompt(info.place, info.country) : menuPrompt(draft.method, info.place, info.country)),
+    [scope, draft.method, info.place, info.country],
+  );
   const [problem, setProblem] = useState<ImportResult | null>(null);
   const currency = currencyCode(info.country);
 
@@ -140,8 +163,10 @@ function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; 
     const r = parseMenuAnswer(draft.answer, currency);
     if (r.problem) return setProblem(r);
     setProblem(null);
-    setDraft({ ...draft, stage: 'review', result: r, answer: '' });
+    const picked = scope === 'place' && r.place ? factChanges(info.place, r.place).filter((c) => c.on).map((c) => c.field) : undefined;
+    setDraft({ ...draft, stage: 'review', result: r, answer: '', picked });
   }
+  const ask = scope === 'place' ? 'import' : draft.method === 'photo' ? 'menu.step.askPhoto' : 'menu.step.askWeb';
 
   return (
     <>
@@ -157,8 +182,8 @@ function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; 
           </details>
         </li>
         <li>
-          <strong>{draft.method === 'photo' ? t('menu.step.askPhoto') : t('menu.step.askWeb')}</strong>
-          <p class="muted small">{draft.method === 'photo' ? t('menu.step.askPhotoHint') : t('menu.step.askWebHint')}</p>
+          <strong>{ask === 'import' ? t('import.step.ask') : t(ask)}</strong>
+          <p class="muted small">{ask === 'import' ? t('import.step.askHint') : t(`${ask}Hint` as MessageKey)}</p>
         </li>
         <li>
           <strong>{t('menu.step.paste')}</strong>
@@ -166,7 +191,8 @@ function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; 
           {problem && (
             <ProblemBox
               result={problem}
-              method={draft.method}
+              method={scope === 'place' ? 'photo' : draft.method}
+              format={scope === 'place' ? RESTAURANT_FORMAT : undefined}
               onUsePhotos={() => {
                 setProblem(null);
                 setDraft({ ...draft, method: 'photo', answer: '' });
@@ -175,14 +201,16 @@ function PromptStep({ info, draft, setDraft }: { info: PlaceInfo; draft: Draft; 
           )}
         </li>
       </ol>
-      <button type="button" class="link-btn" onClick={() => setDraft(null)}>
-        {t('menu.otherMethod')}
-      </button>
+      {scope === 'menu' && (
+        <button type="button" class="link-btn" onClick={() => setDraft(null)}>
+          {t('menu.otherMethod')}
+        </button>
+      )}
     </>
   );
 }
 
-function AnswerBox(props: { value: string; onChange: (v: string) => void; onRead: () => void; placeholder?: string; readLabel?: string }) {
+export function AnswerBox(props: { value: string; onChange: (v: string) => void; onRead: () => void; placeholder?: string; readLabel?: string }) {
   const canPaste = typeof navigator.clipboard?.readText === 'function';
   async function paste() {
     try {
@@ -217,14 +245,14 @@ function AnswerBox(props: { value: string; onChange: (v: string) => void; onRead
   );
 }
 
-function ProblemBox({ result, method, onUsePhotos }: { result: ImportResult; method: MenuMethod; onUsePhotos: () => void }) {
+export function ProblemBox({ result, method, format, onUsePhotos }: { result: ImportResult; method: MenuMethod; format?: string; onUsePhotos: () => void }) {
   const p = result.problem!;
   const text =
     p === 'wrong_type' ? t('menu.problem.wrong_type', { type: result.otherType === 'recipe' ? t('menu.aRecipe') : (result.otherType ?? '?') }) : t(`menu.problem.${p}` as MessageKey);
   return (
     <div class="form-error problem-box" role="alert">
       <p>{text}</p>
-      {(p === 'no_data' || p === 'no_dishes') && <CopyButton text={fixPrompt()} label={t('menu.copyFix')} />}
+      {(p === 'no_data' || p === 'no_dishes') && <CopyButton text={fixPrompt(format)} label={t('menu.copyFix')} />}
       {method === 'web' && (p === 'cannot_browse' || p === 'menu_not_found') && (
         <button type="button" class="btn" onClick={onUsePhotos}>
           <Icon name="camera" /> {t('menu.usePhotos')}
@@ -258,7 +286,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-function CopyButton({ text, label: text_, primary }: { text: string; label: string; primary?: boolean }) {
+export function CopyButton({ text, label: text_, primary }: { text: string; label: string; primary?: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -284,8 +312,8 @@ const FLAG_CYCLE: DietFlag[] = ['yes', 'on_request', 'no', 'unknown'];
 const FLAG_SIGN: Record<DietFlag, string> = { yes: '✓', on_request: '(✓)', no: '✗', unknown: '?' };
 const looseName = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
-function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult; setDraft: (d: Draft | null) => void }) {
-  const { info, draft, result: r, setDraft } = props;
+function ReviewStep(props: { info: PlaceInfo; scope: ImportScope; draft: ImportDraft; result: ImportResult; setDraft: (d: ImportDraft | null) => void }) {
+  const { info, scope, draft, result: r, setDraft } = props;
   const p = info.place;
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [wiki, setWiki] = useState<Map<string, WikiPage | null> | null>(null);
@@ -309,6 +337,14 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
   }, [titlesKey]);
 
   const setResult = (next: ImportResult) => setDraft({ ...draft, result: next });
+  const facts = useMemo(() => (scope === 'place' && r.place ? factChanges(p, r.place) : []), [scope, r.place, p]);
+  const picked = new Set(draft.picked ?? []);
+  const togglePick = (field: string) => {
+    const next = new Set(picked);
+    if (next.has(field)) next.delete(field);
+    else next.add(field);
+    setDraft({ ...draft, picked: [...next] });
+  };
   const setDish = (i: number, patch: Partial<ImportDish>, fixed: DishIssue[] = []) =>
     setResult({
       ...r,
@@ -340,26 +376,38 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
 
   async function save() {
     const currency = r.meta.currency.trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) return setError(t('menu.badCurrency'));
     const menuDate = (r.meta.menuDate ?? '').trim();
-    if (menuDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(menuDate)) return setError(t('menu.badDate'));
-    if (!r.dishes.length) return;
+    if (r.dishes.length) {
+      if (!/^[A-Z]{3}$/.test(currency)) return setError(t('menu.badCurrency'));
+      if (menuDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(menuDate)) return setError(t('menu.badDate'));
+    }
+    const changes: Record<string, unknown> = {};
+    for (const c of facts) if (picked.has(c.field)) changes[c.field] = c.to;
+    if (scope === 'menu' && !r.dishes.length) return;
     setError('');
     setBusy(true);
     try {
-      await write(
-        'menu.import',
-        {
-          placeId: p.id,
-          clientId: draft.clientId,
-          menu: { method: draft.method, currency, menuDate: menuDate || undefined, sources: r.meta.sources, priceLevel: r.meta.priceLevel },
-          dishes: r.dishes.map((d) => toServerDish(withCheckedWiki(d, wiki))),
-        },
-        90_000,
-      );
-      storeDraft(p.id, null);
-      showNotice(tn('menu.saved', r.dishes.length));
-      back(hrefPlace(p.id));
+      if (Object.keys(changes).length) await write('place.update', { id: p.id, changes, lang: lang.value });
+      if (r.dishes.length) {
+        await write(
+          'menu.import',
+          {
+            placeId: p.id,
+            clientId: draft.clientId,
+            menu: { method: methodOf(draft, r), currency, menuDate: menuDate || undefined, sources: r.meta.sources, priceLevel: r.meta.priceLevel },
+            dishes: r.dishes.map((d) => toServerDish(withCheckedWiki(d, wiki))),
+          },
+          90_000,
+        );
+      }
+      storeImportDraft(scope, p.id, null);
+      // Pictures last (the dishes must exist): in the background, they appear when the server is done.
+      const pictures = scope === 'place' ? [...placePictures(r), ...dishPictures(r)] : dishPictures(r);
+      const wikiTitle = typeof changes.wiki === 'string' ? changes.wiki : p.wiki;
+      if (scope === 'place' || pictures.length) void importPictures(p.id, { pictures, wiki: wikiTitle, scan: scope === 'place' }, { quiet: true });
+      showNotice(r.dishes.length ? tn('menu.saved', r.dishes.length) : t('import.saved'));
+      if (draft.fromAdd) replaceRoute(hrefPlace(p.id));
+      else back(hrefPlace(p.id));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -379,11 +427,18 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
     return out;
   }, [r.dishes, onlyIssues, lang.value]);
 
+  const canSave = r.dishes.length > 0 || (scope === 'place' && (picked.size > 0 || r.pictures.length > 0 || !!p.website || !!p.wiki));
   return (
     <>
-      <p class="review-summary">
-        <strong>{tn('menu.found', r.dishes.length)}</strong> {t('menu.reviewHint')}
-      </p>
+      {scope === 'place' && <FactsReview facts={facts} picked={picked} onToggle={togglePick} country={info.country} pictures={r.pictures.length} />}
+      {scope === 'place' && <h3 class="sub-head">{t('import.menu')}</h3>}
+      {r.dishes.length > 0 ? (
+        <p class="review-summary">
+          <strong>{tn('menu.found', r.dishes.length)}</strong> {t('menu.reviewHint')}
+        </p>
+      ) : (
+        <p class="muted">{t('import.noMenu')}</p>
+      )}
       {nameMismatch && (
         <p class="form-error" role="alert">
           {t('menu.nameMismatch', { name: r.meta.name ?? '' })}
@@ -397,7 +452,7 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
         </ul>
       )}
 
-      {(r.incomplete || moreOpen) && (
+      {(r.incomplete || (moreOpen && r.dishes.length > 0)) && (
         <div class="more-box">
           {r.incomplete && <p>{t('menu.incomplete', { n: r.dishes.length, last: lastName })}</p>}
           {r.incomplete && <CopyButton text={continuePrompt(lastName)} label={t('menu.copyContinue')} primary />}
@@ -405,13 +460,13 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
           {moreProblem && <ProblemBox result={moreProblem} method={draft.method} onUsePhotos={() => setMoreProblem(null)} />}
         </div>
       )}
-      {!r.incomplete && !moreOpen && (
+      {!r.incomplete && !moreOpen && r.dishes.length > 0 && (
         <button type="button" class="link-btn" onClick={() => setMoreOpen(true)}>
           {t('menu.pasteMore')}
         </button>
       )}
 
-      <div class="field-row">
+      {r.dishes.length > 0 && <div class="field-row">
         <label class="field small-field">
           <span>{t('menu.currency')}</span>
           <input
@@ -430,7 +485,7 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
             onChange={(e) => setMeta({ menuDate: e.currentTarget.value.trim() || undefined })}
           />
         </label>
-      </div>
+      </div>}
 
       <p class="muted small wiki-status">
         {!titles.length
@@ -483,11 +538,11 @@ function ReviewStep(props: { info: PlaceInfo; draft: Draft; result: ImportResult
           {t('menu.startOver')}
         </button>
         <span class="grow" />
-        <button type="button" class="btn btn-primary" disabled={busy || !r.dishes.length} onClick={() => void save()}>
-          {busy && <span class="spinner" aria-hidden="true" />} {tn('menu.saveN', r.dishes.length)}
+        <button type="button" class="btn btn-primary" disabled={busy || !canSave} onClick={() => void save()}>
+          {busy && <span class="spinner" aria-hidden="true" />} {r.dishes.length ? tn('menu.saveN', r.dishes.length) : t('common.save')}
         </button>
       </div>
-      <p class="muted small">{info.menu ? t('menu.replaceHint') : t('menu.saveHint')}</p>
+      {r.dishes.length > 0 && <p class="muted small">{info.menu ? t('menu.replaceHint') : t('menu.saveHint')}</p>}
     </>
   );
 }
@@ -573,7 +628,19 @@ function DishEditor(props: {
   );
 }
 
-/** Wikipedia titles as checked: canonical spelling, or left out when there is no such article. Unchecked titles stay. */
+/** How the menu was read: from the web if the assistant names web pages, else from photos. */
+function methodOf(draft: ImportDraft, r: ImportResult): MenuMethod {
+  if (r.kind !== 'restaurant') return draft.method;
+  return r.meta.sources.some((s) => s.url) ? 'web' : 'photo';
+}
+
+/** Wikipedia picture of a dish in the size the menu shows (the check asked for small thumbnails). */
+const dishImage = (thumb: string | undefined) => (thumb ? thumb.replace(/\/\d+px-([^/]+)$/, '/330px-$1') : undefined);
+
+/**
+ * Wikipedia titles as checked: canonical spelling, or left out when there is no such article.
+ * Unchecked titles stay. The dish keeps the article's picture.
+ */
 function withCheckedWiki(d: ImportDish, wiki: Map<string, WikiPage | null> | null): ImportDish {
   if (!wiki) return d;
   const fix = (title: string | undefined) => {
@@ -582,6 +649,7 @@ function withCheckedWiki(d: ImportDish, wiki: Map<string, WikiPage | null> | nul
   };
   return {
     ...d,
+    image: d.conceptKey ? dishImage(wiki.get(d.conceptKey)?.thumb) : undefined,
     conceptKey: fix(d.conceptKey),
     ingredients: d.ingredients.map((x) => {
       const wikiTitle = fix(x.wiki);
@@ -591,8 +659,48 @@ function withCheckedWiki(d: ImportDish, wiki: Map<string, WikiPage | null> | nul
   };
 }
 
+/* ---------- scope "place": the restaurant's facts ---------- */
+
+const isEmpty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Object.keys(v as object).length);
+
+function FactsReview(props: { facts: FactChange[]; picked: Set<string>; onToggle: (field: string) => void; country: string; pictures: number }) {
+  const { facts, picked, country } = props;
+  const shown = (c: FactChange, v: unknown) => valueText(c.field, v, country);
+  return (
+    <section class="facts-review">
+      <h3 class="sub-head">{t('import.facts')}</h3>
+      {facts.length ? (
+        <>
+          <p class="muted small">{t('import.factsHint')}</p>
+          <ul class="fact-changes">
+            {facts.map((c) => (
+              <li key={c.field}>
+                <label class="check-line">
+                  <input type="checkbox" checked={picked.has(c.field)} onChange={() => props.onToggle(c.field)} />
+                  <span class="fact-change">
+                    <span class="fact-field">{fieldLabel(c.field)}</span>
+                    <span class="fact-to">{shown(c, c.to)}</span>
+                    {!isEmpty(c.from) && <span class="fact-from muted small">{t('import.was', { value: shown(c, c.from) })}</span>}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p class="muted">{t('import.noNewFacts')}</p>
+      )}
+      <p class="muted small pictures-note">
+        <Icon name="image" /> {props.pictures ? tn('import.pictures', props.pictures) : t('import.picturesScan')}
+      </p>
+    </section>
+  );
+}
+
 function noticeText(n: ImportNotice): string {
   switch (n.code) {
+    case 'no_menu':
+      return t('import.noMenu');
     case 'truncated':
     case 'partial':
       return t('menu.incomplete', { n: n.n, last: n.last });

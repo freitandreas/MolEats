@@ -6,6 +6,7 @@ export type Route =
   | { name: 'add' }
   | { name: 'edit'; id: string }
   | { name: 'menu'; id: string }
+  | { name: 'import'; id: string }
   | { name: 'dish'; id: string; key: string }
   | { name: 'me' }
   | { name: 'admin' }
@@ -29,12 +30,13 @@ export function parseHash(hash: string): Route {
     const token = TOKEN.test(link[2] ?? '') ? link[2] : '';
     return link[1] === 'signin' ? { name: 'signin', token } : { name: 'review', token };
   }
-  const m = /^\/place\/([^/?]+)(?:\/(edit|menu)|\/dish\/([^/?]+))?$/.exec(path);
+  const m = /^\/place\/([^/?]+)(?:\/(edit|menu|import)|\/dish\/([^/?]+))?$/.exec(path);
   if (m) {
     const id = decode(m[1]);
     if (ID.test(id)) {
       if (m[2] === 'edit') return { name: 'edit', id };
       if (m[2] === 'menu') return { name: 'menu', id };
+      if (m[2] === 'import') return { name: 'import', id };
       if (m[3] === undefined) return { name: 'place', id };
       const key = decode(m[3]);
       return KEY.test(key) ? { name: 'dish', id, key } : { name: 'place', id };

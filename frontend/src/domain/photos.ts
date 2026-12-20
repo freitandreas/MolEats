@@ -22,3 +22,21 @@ export function hueFor(key: string): number {
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return h % 360;
 }
+
+/**
+ * The picture that represents a place (list card, top of its page): the newest member photo, else the
+ * first picture imported from the web (the import stores the best one first).
+ */
+export function coverPhoto(photos: Photo[]): Photo | undefined {
+  let own: Photo | undefined;
+  let web: Photo | undefined;
+  for (const p of photos) {
+    if (p.deleted) continue;
+    if (!p.source) {
+      if (!own || (p.createdAt ?? '') > (own.createdAt ?? '')) own = p;
+    } else if (!web || (p.createdAt ?? '') < (web.createdAt ?? '')) {
+      web = p;
+    }
+  }
+  return own ?? web;
+}

@@ -1701,35 +1701,15 @@ a {
   border-top: 1px solid var(--border);
 }
 
-/* website picture */
-.web-picture-choice {
+/* pictures from the web */
+.web-picture-btn,
+.web-picture-status {
+  margin-top: 8px;
+}
+.web-picture-status {
   display: flex;
   align-items: center;
-  gap: 12px;
-  cursor: pointer;
-}
-.web-picture-choice img {
-  width: 112px;
-  height: 84px;
-  flex-shrink: 0;
-  object-fit: cover;
-  border-radius: 10px;
-  background: var(--field);
-}
-.web-picture-choice > span {
-  display: grid;
-  gap: 4px;
-}
-.web-picture-sheet img {
-  display: block;
-  width: 100%;
-  max-height: 50vh;
-  object-fit: contain;
-  border-radius: 12px;
-  background: var(--field);
-}
-.web-picture-btn {
-  margin-top: 8px;
+  gap: 8px;
 }
 .viewer-bar a {
   color: inherit;
@@ -1794,6 +1774,7 @@ a {
 .dish-row {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
   padding: 8px 0;
   color: inherit;
@@ -1875,7 +1856,8 @@ a {
 }
 
 /* import page */
-.view-menu .panel {
+.view-menu .panel,
+.view-import .panel {
   padding-bottom: 0;
 }
 .menu-import-place {
@@ -2225,5 +2207,167 @@ a {
   font-size: 13px;
 }
 .card-dishes svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Phase 4b: restaurant import with AI, pictures from the web ---------- */
+.detail-hero {
+  position: relative;
+  width: calc(100% + 32px);
+  max-width: none;
+  height: clamp(160px, 32vw, 240px);
+  margin: -4px -16px 12px;
+  background: var(--field);
+}
+.detail-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-hero figcaption {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 12px;
+}
+.detail-hero figcaption a {
+  color: #fff;
+}
+.hours {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre-line;
+}
+.hours svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.ai-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.card.has-thumb {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.card.has-thumb > :not(.card-thumb) {
+  grid-column: 2;
+}
+.card-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--field);
+}
+.dish-thumb {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--field);
+}
+.dish-row.has-thumb .dish-main {
+  flex: 1;
+}
+
+.ai-panel {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.ai-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.ai-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.ai-panel > summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--muted);
+}
+.ai-panel[open] > summary::after {
+  content: '▴';
+}
+.ai-panel[open] > summary {
+  margin-bottom: 8px;
+}
+.ai-result p {
+  margin: 0 0 6px;
+}
+.field.is-ai input,
+.field.is-ai textarea,
+.field.is-ai select {
+  background: color-mix(in srgb, var(--s4) 14%, var(--field));
+}
+.field.is-ai > .field-label::after,
+.field.is-ai > legend::after {
+  content: ' ✦';
+  color: var(--s4);
+}
+
+.facts-review {
+  margin-bottom: 14px;
+}
+.fact-changes {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.fact-changes .check-line {
+  align-items: flex-start;
+}
+.fact-changes input {
+  margin-top: 3px;
+}
+.fact-change {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.fact-field {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.fact-to {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.fact-from {
+  overflow-wrap: anywhere;
+}
+.pictures-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pictures-note svg {
   flex-shrink: 0;
 }

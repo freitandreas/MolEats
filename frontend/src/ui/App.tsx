@@ -15,7 +15,7 @@ import { Avatar } from './account/Avatar';
 import { accountPages } from './account/lazy';
 import { contrib } from './contrib/lazy';
 import { dishChunk } from './dish/lazy';
-import { ratingTarget, webPictureFor } from './place/state';
+import { ratingTarget } from './place/state';
 import { notice, showNotice } from './notice';
 
 export function App() {
@@ -97,7 +97,6 @@ export function App() {
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
       {signInRequest.value && <accountPages.With quiet render={(p) => <p.SignInSheet />} />}
       {ratingTarget.value && <contrib.With quiet render={(c) => <c.RatingSheet />} />}
-      {webPictureFor.value && <contrib.With quiet render={(c) => <c.WebPictureSheet />} />}
       {r.name === 'dish' && <dishChunk.With quiet render={(d) => <d.DishSheet placeId={r.id} dishKey={r.key} />} />}
     </div>
   );
@@ -110,7 +109,9 @@ function Panel() {
     case 'dish':
       return <PlaceDetail id={r.id} />;
     case 'menu':
-      return <contrib.With render={(c) => <c.MenuImportPage id={r.id} />} />;
+      return <contrib.With render={(c) => <c.MenuImportPage id={r.id} scope="menu" />} />;
+    case 'import':
+      return <contrib.With render={(c) => <c.MenuImportPage id={r.id} scope="place" />} />;
     case 'add':
       return <contrib.With render={(c) => <c.PlaceEditorPage />} />;
     case 'edit':

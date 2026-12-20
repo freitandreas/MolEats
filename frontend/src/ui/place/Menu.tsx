@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { requireSignIn } from '../../data/session';
-import { dishScoreByRef, filters, userById } from '../../data/store';
+import { dishScoreByRef, filters, photosByTarget, userById } from '../../data/store';
 import { dietFlag, dishRef, formatPrice, menuSections, recommended, type DishScore } from '../../domain/dishes';
 import { DIET_LABELS } from '../../domain/labels';
+import { coverPhoto, photoUrl } from '../../domain/photos';
 import type { PlaceInfo } from '../../domain/places';
 import { formatDate, formatNumber, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
@@ -146,9 +147,11 @@ function DishRow({ dish, currency, score }: { dish: Dish; currency?: string; sco
   const name = lt(dish.name) || dish.nameOrig || '';
   const orig = dish.nameOrig && dish.nameOrig.toLowerCase() !== name.toLowerCase() ? dish.nameOrig : '';
   const desc = lt(dish.description);
+  const thumb = dishThumb(dish);
   return (
     <li>
-      <a class="dish-row" href={hrefDish(dish.placeId, dish.key ?? dish.id)}>
+      <a class={`dish-row${thumb ? ' has-thumb' : ''}`} href={hrefDish(dish.placeId, dish.key ?? dish.id)}>
+        {thumb && <img class="dish-thumb" src={thumb} alt="" width={48} height={48} loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
         <span class="dish-main">
           <span class="dish-name">{name}</span>
           {orig && <span class="dish-orig">{orig}</span>}
@@ -166,6 +169,13 @@ function DishRow({ dish, currency, score }: { dish: Dish; currency?: string; sco
       </a>
     </li>
   );
+}
+
+/** A photo of the dish here (members' or from the restaurant's website), else its Wikipedia picture. */
+function dishThumb(dish: Dish): string | null {
+  const own = coverPhoto(photosByTarget.value.get(`dish:${dishRef(dish)}`) ?? []);
+  if (own) return photoUrl(own, 128);
+  return dish.image && /^https:\/\/upload\.wikimedia\.org\/[^\s"'<>]+$/.test(dish.image) ? dish.image : null;
 }
 
 /** Vegan implies vegetarian and lactose-free, so those are not repeated. */

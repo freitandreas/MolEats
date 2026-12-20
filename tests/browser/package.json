@@ -1,0 +1,8 @@
+{
+  "name": "moleats-browser-tests",
+  "private": true,
+  "description": "Browser checks of the built app against a mocked Apps Script API (see tests/README.md).",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

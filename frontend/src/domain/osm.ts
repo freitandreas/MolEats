@@ -19,11 +19,12 @@ export interface PlaceDraft {
   tags: string[];
   priceLevel: number | null;
   note: string;
+  hours: string;
 }
 
 export const emptyDraft = (): PlaceDraft => ({
   name: '', cuisines: [], cuisineDetail: '', address: '', postcode: '', city: '', country: '',
-  lat: null, lng: null, osmId: '', website: '', phone: '', tags: [], priceLevel: null, note: '',
+  lat: null, lng: null, osmId: '', website: '', phone: '', tags: [], priceLevel: null, note: '', hours: '',
 });
 
 /** A Photon (OpenStreetMap search) result. */
@@ -75,6 +76,15 @@ const CUISINE_ALIASES: Record<string, string> = {
   steak_house: 'steak', fish: 'seafood', georgian: 'georgian', heuriger: 'austrian', viennese: 'viennese',
 };
 
+/** Our cuisine key for an OSM or free-text cuisine value: a key, '' (known but too vague), or undefined (unknown). */
+export function cuisineKey(raw: string): string | undefined {
+  const v = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (!v) return '';
+  if (CUISINES[v]) return v;
+  const alias = CUISINE_ALIASES[v];
+  return alias === '' || (alias && CUISINES[alias]) ? alias : undefined;
+}
+
 /** OSM extra tags (from Nominatim) → our cuisines, detail text, tags, website and phone. */
 export function applyOsmTags(draft: PlaceDraft, tags: Record<string, string>): PlaceDraft {
   const next = { ...draft, cuisines: [...draft.cuisines], tags: [...draft.tags] };
@@ -82,8 +92,8 @@ export function applyOsmTags(draft: PlaceDraft, tags: Record<string, string>): P
   for (const raw of (tags.cuisine ?? '').split(';')) {
     const v = raw.trim().toLowerCase().replace(/\s+/g, '_');
     if (!v) continue;
-    const key = CUISINES[v] ? v : CUISINE_ALIASES[v];
-    if (key && CUISINES[key]) {
+    const key = cuisineKey(v);
+    if (key) {
       if (!next.cuisines.includes(key)) next.cuisines.push(key);
     } else if (key !== '') {
       rest.push(v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()));
@@ -128,12 +138,12 @@ export function metres(a: { lat: number; lng: number }, b: { lat: number; lng: n
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
-/** The draft of an existing place (edit form). */
-export function placeToDraft(p: Place, noteText: string): PlaceDraft {
+/** The draft of an existing place (edit form); note and hours in the reader's language. */
+export function placeToDraft(p: Place, noteText: string, hoursText = ''): PlaceDraft {
   return {
     name: p.name ?? '', cuisines: p.cuisines ?? [], cuisineDetail: p.cuisineDetail ?? '', address: p.address ?? '',
     postcode: p.postcode != null ? String(p.postcode) : '', city: p.city ?? '', country: p.country ?? '',
     lat: p.lat ?? null, lng: p.lng ?? null, osmId: p.osmId ?? '', website: p.website ?? '', phone: p.phone ?? '',
-    tags: p.tags ?? [], priceLevel: p.priceLevel ?? null, note: noteText,
+    tags: p.tags ?? [], priceLevel: p.priceLevel ?? null, note: noteText, hours: hoursText,
   };
 }

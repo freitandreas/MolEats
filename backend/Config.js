@@ -45,8 +45,8 @@ var SCHEMA = {
     sync: true,
     cols: ['id', 'rev', 'name', 'cuisines', 'cuisineDetail', 'address', 'postcode', 'city', 'country', 'lat', 'lng',
       'osmId', 'website', 'phone', 'tags', 'note', 'priceLevel', 'priceSource', 'priceUpdatedAt',
-      'dietEstimate', 'currentMenuId'].concat(COMMON_COLS),
-    json: ['cuisines', 'tags', 'note', 'dietEstimate']
+      'dietEstimate', 'currentMenuId', 'hours', 'wiki'].concat(COMMON_COLS),
+    json: ['cuisines', 'tags', 'note', 'dietEstimate', 'hours']
   },
   Users: {
     sync: true,
@@ -68,7 +68,7 @@ var SCHEMA = {
   Dishes: {
     sync: true,
     cols: ['id', 'rev', 'placeId', 'menuId', 'key', 'section', 'course', 'nameOrig', 'name', 'description', 'price',
-      'ingredients', 'diet', 'conceptKey'].concat(COMMON_COLS),
+      'ingredients', 'diet', 'conceptKey', 'image'].concat(COMMON_COLS),
     json: ['section', 'name', 'description', 'ingredients', 'diet']
   },
   Recipes: {
@@ -94,7 +94,7 @@ var SCHEMA = {
   },
   Photos: {
     sync: true,
-    cols: ['id', 'rev', 'targetType', 'targetId', 'conceptKey', 'driveFileId', 'width', 'height', 'caption', 'source'].concat(COMMON_COLS),
+    cols: ['id', 'rev', 'targetType', 'targetId', 'conceptKey', 'driveFileId', 'width', 'height', 'caption', 'source', 'hash'].concat(COMMON_COLS),
     json: ['caption']
   },
   Ratings: {

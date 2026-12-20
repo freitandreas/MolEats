@@ -121,6 +121,9 @@ function cleanDish_(d, i, keys) {
   }
   var concept = cleanWikiTitle_(d.conceptKey);
   if (concept) out.conceptKey = concept;
+  // Picture of the dish's Wikipedia article, found by the app when the menu was checked.
+  var image = typeof d.image === 'string' ? d.image.trim() : '';
+  if (image && image.length <= 400 && /^https:\/\/upload\.wikimedia\.org\/[^\s"'<>\\]+$/.test(image)) out.image = image;
 
   var base = dishSlug_(out.nameOrig) || dishSlug_((name && (name.en || name.de)) || '') || 'dish';
   var key = base;

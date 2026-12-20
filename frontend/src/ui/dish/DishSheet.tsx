@@ -5,12 +5,12 @@ import { checkTitles, wikiSummary, wikiUrl, type WikiPage, type WikiSummary } fr
 import { newClientId, optimistic, write } from '../../data/write';
 import { dietFlag, dishRef, formatPrice, pickName } from '../../domain/dishes';
 import { DIET_LABELS } from '../../domain/labels';
-import { photoUrl } from '../../domain/photos';
+import { coverPhoto, photoUrl } from '../../domain/photos';
 import { errorText } from '../../errors';
 import { formatNumber, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Dish, type Photo, type Rating } from '../../types';
-import { Sheet } from '../common';
+import { Sheet, safeUrl } from '../common';
 import { contrib } from '../contrib/lazy';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
@@ -57,10 +57,15 @@ function DishView({ dish, currency, placeName, onClose }: { dish: Dish; currency
     };
   }, [dish.conceptKey, l]);
 
-  // Picture: a member's photo of this dish, else one of the same kind of dish elsewhere, else Wikipedia's.
+  // Picture: a member's photo of this dish, else one from the restaurant's website, else one of the
+  // same kind of dish elsewhere, else Wikipedia's.
   let hero: { src: string; caption: string; href?: string } | null = null;
-  if (own[0]) {
-    hero = { src: photoUrl(own[0], 900) ?? '', caption: t('dish.photoBy', { name: userById.value.get(own[0].createdBy ?? '')?.name ?? t('common.formerMember') }) };
+  const cover = coverPhoto(own);
+  const source = safeUrl(cover?.source);
+  if (cover && source) {
+    hero = { src: photoUrl(cover, 900) ?? '', caption: t('photos.source', { host: new URL(source).hostname.replace(/^www\./, '') }), href: source };
+  } else if (cover) {
+    hero = { src: photoUrl(cover, 900) ?? '', caption: t('dish.photoBy', { name: userById.value.get(cover.createdBy ?? '')?.name ?? t('common.formerMember') }) };
   } else {
     for (const other of elsewhere) {
       const ph = (photosByTarget.value.get(`dish:${dishRef(other)}`) ?? []).slice().sort(newestFirst)[0];
