@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bestFood, foodFromCustom, foodsFromCatalog, gramsOf, percentOfIntake, recipeNutrition, roundNutrient, searchFoods, type CatalogFile, type Food } from './domain/nutrition';
 import { diffRecipes } from './domain/recipeDiff';
+import { recipePrompt } from './ui/contrib/recipePrompt';
 import { amountInput, draftFromImport, draftFromRecipe, draftToPayload, emptyRecipeDraft } from './domain/recipeDraft';
 import { parseAmount, parseRecipeAnswer, parseUnit } from './domain/recipeImport';
 import { buildRecipeInfos, dietFromFoods, emptyRecipeFilters, formatAmount, matchesRecipeFilters, recipeMatches, scaled, sortRecipes } from './domain/recipes';
@@ -349,5 +350,47 @@ describe('recipe form draft', () => {
     expect(p.recipe.title).toEqual({ de: 'Suppe', en: 'Soup' });
     expect(p.data.groups[0].items[0]).toEqual({ name: { de: 'Karotte', en: 'Carrot' }, amount: 2, grams: 120 });
     expect(amountInput(1.5, 'de')).toBe('1,5');
+  });
+});
+
+describe('recipe prompt and estimated amounts', () => {
+  it('asks for an amount and a weight for every ingredient', () => {
+    const p = recipePrompt('');
+    expect(p).toContain('EVERY ingredient needs one');
+    expect(p).toContain('"grams": REQUIRED for every ingredient');
+    expect(p).toContain('"estimated": true');
+  });
+
+  it('converts a recipe from the same chat unless a web page is given', () => {
+    expect(recipePrompt('')).toContain('the recipe from earlier in this conversation');
+    const web = recipePrompt('https://example.org/udon');
+    expect(web).toContain('https://example.org/udon');
+    expect(web).not.toContain('earlier in this conversation');
+  });
+
+  it('lists estimated amounts and ingredients without weight', () => {
+    const r = parseRecipeAnswer(
+      JSON.stringify({
+        format: 'moleats.recipe.v1',
+        recipe: { title: 'Udon', servings: 2 },
+        groups: [
+          {
+            items: [
+              { name: { de: 'Tofu', en: 'Tofu' }, amount: 200, unit: 'g', grams: 200, estimated: true, generic: 'tofu, firm' },
+              { name: { de: 'Udon-Nudeln', en: 'Udon noodles' }, amount: 250, unit: 'g', grams: 250, estimated: true },
+              { name: { de: 'Salz', en: 'Salt' }, amount: null, grams: 3 },
+              { name: { de: 'Sesam', en: 'Sesame' }, amount: null },
+            ],
+          },
+        ],
+        steps: ['Cook.'],
+      }),
+    );
+    expect(r.notices).toContainEqual({ code: 'estimated', names: [{ de: 'Tofu', en: 'Tofu' }, { de: 'Udon-Nudeln', en: 'Udon noodles' }] });
+    expect(r.notices).toContainEqual({ code: 'no_weight', names: [{ de: 'Sesam', en: 'Sesame' }] });
+    // salt "to taste" with a weight estimate still counts for nutrition
+    const salt = r.data.groups[0].items[2];
+    expect(salt.amount).toBeUndefined();
+    expect(gramsOf(salt, foodsFromCatalog(catalog)[0])).toBe(3);
   });
 });

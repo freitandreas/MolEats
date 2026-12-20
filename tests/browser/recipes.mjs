@@ -361,6 +361,7 @@ await clickText(phone, '.ai-panel .btn-primary', 'Copy prompt');
 await sleep(200);
 const clip = await phone.evaluate(() => navigator.clipboard.readText());
 check(clip.includes('https://example.org/carrot-soup') && clip.includes('"format": "moleats.recipe.v1"') && clip.includes('in your own words'), 'recipe prompt copied');
+check(clip.includes('EVERY ingredient needs one') && !clip.includes('earlier in this conversation'), 'prompt asks for every amount; a web page instead of the chat');
 check(!/ann@x\.com|Ann Berg/.test(clip), 'prompt contains nothing about the member');
 const answer = '```json\n' + JSON.stringify({
   format: 'moleats.recipe.v1',
@@ -368,7 +369,7 @@ const answer = '```json\n' + JSON.stringify({
   recipe: { title: { de: 'Karotten-Ingwer-Suppe', en: 'Carrot ginger soup' }, description: { de: 'Wärmend.', en: 'Warming.' }, course: 'starter', cuisines: ['austrian'], tags: ['one_pot'], conceptKey: 'Carrot soup', servings: 4, prepMin: 15, cookMin: 25, diet: { vegan: 'yes', vegetarian: 'yes', gluten_free: 'yes', lactose_free: 'yes', halal: 'yes' } },
   groups: [{ title: null, items: [
     { amount: 500, unit: 'g', name: { de: 'Karotten', en: 'Carrots' }, generic: 'carrots, raw', grams: 500, wiki: 'Carrot' },
-    { amount: 1, unit: null, name: { de: 'Zwiebel', en: 'Onion' }, generic: 'onion', grams: 110, wiki: 'Onion' },
+    { amount: 1, unit: null, name: { de: 'Zwiebel', en: 'Onion' }, generic: 'onion', grams: 110, wiki: 'Onion', estimated: true },
     { amount: 2, unit: 'cloves', name: { de: 'Knoblauch', en: 'Garlic' }, generic: 'garlic', grams: 6 },
     { amount: 20, unit: 'g', name: { de: 'Ingwer', en: 'Ginger' }, generic: 'ginger root, raw', grams: 20 },
     { amount: 2, unit: 'EL', name: { de: 'Olivenöl', en: 'Olive oil' }, generic: 'olive oil', grams: 27 },
@@ -389,6 +390,9 @@ check((await values(phone, '.ing-name')).join('|') === 'Carrots|Onion|Garlic|Gin
 check((await values(phone, '.ing-unit')).join('|') === 'g||clove|g|tbsp|tsp|', 'units read');
 check((await values(phone, '.step-rows textarea')).length === 3, 'steps filled');
 check(((await texts(phone, '.import-notices li'))[0] || '').startsWith('the foods linked'), 'asks to check the foods');
+const importNotes = await texts(phone, '.import-notices li');
+check(importNotes.includes('the amounts the assistant estimated: Onion'), `estimated amounts listed (${importNotes.join(' / ')})`);
+check(importNotes.some((x) => x.startsWith('no amount or weight for Salt')), 'missing weight listed');
 await phone.waitForFunction(() => document.querySelectorAll('.food-chip').length === 7, { timeout: 8000 }).catch(() => {});
 const soupChips = await texts(phone, '.food-chip');
 check(soupChips[0] === 'Carrot' && soupChips[1] === 'Onion' && soupChips[5] === 'No nutrition data – choose', `foods matched (${soupChips.join('|')})`);
@@ -416,6 +420,8 @@ check((await texts(phone, '.food-chip'))[5] === 'Yuzu kosho (jar)', 'own food li
 await phone.reload({ waitUntil: 'networkidle2' });
 await phone.waitForSelector('.recipe-editor .ing-row');
 check((await values(phone, '.ing-name')).length === 7 && (await text(phone, '.recipe-editor .notice')).startsWith('Your unsaved draft is back.'), 'draft survives a reload');
+check((await phone.$$('.ing-grams input')).length === 1, 'weight field only where the amount doesn’t tell it (salt to taste)');
+await fill(phone, '.ing-grams input', '4');
 await clickText(phone, '.sticky-actions .btn-primary', 'Add recipe');
 await phone.waitForFunction(() => location.hash.startsWith('#/recipe/carrot-ginger-soup-'), { timeout: 5000 }).catch(() => {});
 const nc = last('recipe.create');
@@ -428,7 +434,7 @@ check(nc.args.data.steps[0].de === 'Gemüse schälen und würfeln.' && nc.args.d
 check(!(await phone.evaluate(() => localStorage.getItem('moleats.recipeDraft.new'))), 'draft cleared');
 await phone.waitForSelector('.recipe-page .nutrition-table', { timeout: 8000 }).catch(() => {});
 check(!!(await phone.$('.recipe-page .nutrition-table')), 'nutrition for the new recipe');
-check(((await text(phone, '.nutrition-coverage')) || '') === '6 of 7 ingredients counted. Not counted: Salt', `only salt to taste left out (${await text(phone, '.nutrition-coverage')})`);
+check(!(await phone.$('.nutrition-coverage')) && items[6].grams === 4 && items[6].amount === undefined, `every ingredient counted, salt by its weight (${await text(phone, '.nutrition-coverage')})`);
 const SOUP = (await hash(phone)).replace('#/recipe/', '');
 check((await texts(phone, '.action-bar .action span')).includes('Edit'), 'author can edit');
 

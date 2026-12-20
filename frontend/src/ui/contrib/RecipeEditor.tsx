@@ -25,7 +25,7 @@ import {
 import { parseAmount, parseRecipeAnswer, type RecipeImport } from '../../domain/recipeImport';
 import { dietFromFoods, textIn, type RecipeInfo } from '../../domain/recipes';
 import { errorText } from '../../errors';
-import { label, lang, t, tn } from '../../i18n';
+import { label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, RECIPE_COURSES, UNITS, type Diet, type DietFlag, type Ingredient, type RecipeCourse, type Unit, type WriteResult } from '../../types';
 import { Chip } from '../common';
@@ -547,8 +547,8 @@ function IngredientRow(props: {
   const named = !!i.name.text.trim();
   const amount = parseAmount(i.amount) ?? undefined;
   const unit = i.unit || undefined;
-  // a weight is needed where neither the unit nor the food tells it (a handful, a pack, pieces of an own food …)
-  const needGrams = !!food && amount != null && gramsOf({ name: '', amount, unit }, food) == null;
+  // a weight is needed where neither the amount and unit nor the food tell it (no amount, a handful, a pack, pieces of an own food …)
+  const needGrams = !!food && gramsOf({ name: '', amount, unit }, food) == null;
   const grams = gramsNow(i, amount);
   return (
     <li class={`ing-row${props.bad ? ' is-bad' : ''}`}>
@@ -742,6 +742,10 @@ function ImportNotices({ notices, onClose }: { notices: RecipeImport['notices'];
           return t('recipeImport.notice.steps');
         case 'too_many':
           return t('recipeImport.notice.tooMany', { n: n.n });
+        case 'estimated':
+          return t('recipeImport.notice.estimated', { names: n.names.map((x) => lt(x)).join(', ') });
+        case 'no_weight':
+          return t('recipeImport.notice.noWeight', { names: n.names.map((x) => lt(x)).join(', ') });
         default:
           return '';
       }

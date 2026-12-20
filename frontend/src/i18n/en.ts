@@ -674,7 +674,7 @@ export const en = {
   'recipeEditor.noFood': 'No nutrition data – choose',
   'recipeEditor.foodTitle': 'Food for the nutrition table and diet flags',
   'recipeEditor.gramsLabel': 'Weight in grams for the whole recipe',
-  'recipeEditor.foodHint': 'Each ingredient is linked to a food from the nutrition database (tap it to change). Where a unit doesn’t tell the weight, enter it in grams.',
+  'recipeEditor.foodHint': 'Each ingredient is linked to a food from the nutrition database (tap it to change). Where the amount doesn’t tell the weight, enter it in grams (≈ g).',
   'recipeEditor.stepN': 'Step {n}',
   'recipeEditor.stepPh': 'e.g. Dice the tofu and blanch it in salted water for 2 minutes.',
   'recipeEditor.stepUp': 'Move step up',
@@ -711,12 +711,12 @@ export const en = {
   'recipeEditor.varied': 'Your version is saved.',
   'recipeEditor.saved': 'Saved as a new version.',
   'recipeImport.title': 'Import with an AI assistant',
-  'recipeImport.intro': 'From a web page, a photo of a cookbook page or any text: the assistant converts the recipe, you check everything before saving.',
+  'recipeImport.intro': 'From a web page, a photo of a cookbook page, any text – or a recipe the assistant wrote for you in a chat: it converts the recipe, you check everything before saving.',
   'recipeImport.step.source': 'Web address of the recipe (optional)',
-  'recipeImport.sourceHint': 'Leave it empty for a photo or text.',
+  'recipeImport.sourceHint': 'Leave it empty for a photo, a text or a recipe from a chat with the assistant.',
   'recipeImport.step.ask': 'Paste it into an AI assistant',
   'recipeImport.step.askWeb': 'ChatGPT, Claude, Gemini … – with web access, so it can open the page.',
-  'recipeImport.step.askPhoto': 'ChatGPT, Claude, Gemini … – attach photos of the recipe or paste its text below the prompt.',
+  'recipeImport.step.askPhoto': 'ChatGPT, Claude, Gemini … – attach photos of the recipe or paste its text below the prompt. Did the assistant write the recipe for you? Send the prompt in that same chat.',
   'recipeImport.replace': 'Replace what you entered with the imported recipe?',
   'recipeImport.done': '{n} ingredients and {steps} steps imported. Please check them.',
   'recipeImport.problem.no_data': 'No recipe found in this answer. Copy the whole answer including the code block – or ask the assistant to send it again.',
@@ -756,6 +756,8 @@ export const en = {
   'food.badValue': '“{what}” is not a valid number.',
   'food.badDensity': 'The density must be between 0.1 and 3 g/ml.',
   'food.save': 'Save food',
+  'recipeImport.notice.estimated': 'the amounts the assistant estimated: {names}',
+  'recipeImport.notice.noWeight': 'no amount or weight for {names} – enter grams (≈ g) so they count in the nutrition table',
 } as const;
 
 export type MessageKey = keyof typeof en;

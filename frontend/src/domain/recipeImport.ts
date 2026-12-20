@@ -29,7 +29,16 @@ export interface RecipeFields {
 }
 
 export type RecipeProblem = 'no_data' | 'wrong_type' | 'not_a_recipe' | 'cannot_access' | 'no_ingredients';
-export type RecipeNotice = { code: 'json_repaired' } | { code: 'units_unknown'; n: number } | { code: 'servings_missing' } | { code: 'no_steps' } | { code: 'too_many'; n: number };
+export type RecipeNotice =
+  | { code: 'json_repaired' }
+  | { code: 'units_unknown'; n: number }
+  | { code: 'servings_missing' }
+  | { code: 'no_steps' }
+  | { code: 'too_many'; n: number }
+  /** Amounts the assistant estimated (the recipe gave none). */
+  | { code: 'estimated'; names: BiText[] }
+  /** Ingredients without amount and weight: left out of the nutrition table until a weight is entered. */
+  | { code: 'no_weight'; names: BiText[] };
 
 export interface RecipeImport {
   problem?: RecipeProblem;
@@ -194,6 +203,8 @@ export function parseRecipeAnswer(answer: string): RecipeImport {
 
   let unknownUnits = 0;
   let count = 0;
+  const estimated: BiText[] = [];
+  const noWeight: BiText[] = [];
   const rawGroups = Array.isArray(b.groups) ? b.groups : Array.isArray(b.ingredients) ? [{ items: b.ingredients }] : [];
   for (const g of rawGroups) {
     if (!isObj(g) || !Array.isArray(g.items)) continue;
@@ -225,6 +236,8 @@ export function parseRecipeAnswer(answer: string): RecipeImport {
       if (wiki) item.wiki = wiki;
       const generic = str(x.generic, 80);
       if (generic) item.generic = generic;
+      if (x.estimated === true && item.amount != null) estimated.push(name);
+      if (item.amount == null && item.grams == null) noWeight.push(name);
       items.push(item);
     }
     if (items.length) {
@@ -234,6 +247,8 @@ export function parseRecipeAnswer(answer: string): RecipeImport {
   }
   if (count > MAX_RECIPE_ITEMS) result.notices.push({ code: 'too_many', n: count });
   if (unknownUnits) result.notices.push({ code: 'units_unknown', n: unknownUnits });
+  if (estimated.length) result.notices.push({ code: 'estimated', names: estimated });
+  if (noWeight.length) result.notices.push({ code: 'no_weight', names: noWeight });
   if (!result.data.groups.length) return { ...result, problem: 'no_ingredients' };
 
   for (const s of Array.isArray(b.steps) ? b.steps.slice(0, MAX_RECIPE_STEPS) : []) {

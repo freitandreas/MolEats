@@ -374,13 +374,14 @@ There are two kinds of request:
 ### Recipe import (LLM)
 
 1. The member enters the recipe's web address (optional) and copies the prompt (in English, like the menu prompts; the answer carries both languages).
-2. They give it to their assistant; without a web address they attach photos of a cookbook page or paste the text.
+2. They give it to their assistant; without a web address they attach photos of a cookbook page or paste the text, or send the prompt in the chat where the assistant wrote the recipe for them (it then converts the last recipe of that conversation, with the changes agreed there).
 3. They paste the answer. The app checks it and fills in the editor for review, with a box listing what to check (the matched foods; units it didn't know, which go into the ingredient's note; missing servings or steps). Nothing is saved before they confirm.
 
 The prompt asks the LLM for:
 
 - the recipe in German and English
-- per ingredient: amount and unit from a fixed list, a gram estimate for the whole recipe and a generic English database name (for nutrition matching), plus the Wikipedia title
+- per ingredient: amount and unit from a fixed list (always – where the recipe gives none, e.g. just "tofu" or "noodles", the assistant estimates it and marks it `estimated`; only seasonings "to taste" may have none), a gram weight for the whole recipe (always, also for "to taste": it feeds the nutrition table) and a generic English database name (for nutrition matching), plus the Wikipedia title
+- The check box after the import lists the estimated amounts and any ingredient still without a weight; the editor offers a gram field (≈ g) wherever amount and unit don't tell the weight
 - steps reworded rather than copied from the source: ingredient lists can be reused freely, instruction text is copyrighted
 
 The source URL is stored with the recipe.
