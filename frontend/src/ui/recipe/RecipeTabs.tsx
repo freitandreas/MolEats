@@ -12,9 +12,10 @@ const TABS: { route: string; href: string; icon: IconName; label: MessageKey; ti
   { route: 'cook', href: '#/recipes/cook', icon: 'pot', label: 'kitchen.tab.cook', title: 'cook.title' },
   { route: 'plan', href: '#/recipes/plan', icon: 'calendar', label: 'kitchen.tab.plan', title: 'plan.title' },
   { route: 'shopping', href: '#/recipes/shopping', icon: 'cart', label: 'kitchen.tab.shopping', title: 'shop.title' },
+  { route: 'prices', href: '#/recipes/prices', icon: 'tag', label: 'kitchen.tab.prices', title: 'prices.title' },
 ];
 
-/** Recipes · What can I cook · Week plan · Shopping list. */
+/** Recipes · What can I cook · Week plan · Shopping list · Prices. */
 export function RecipeTabs() {
   const now = route.value.name;
   const open = live(kitchen.value.shop).filter((s) => !s.done).length;

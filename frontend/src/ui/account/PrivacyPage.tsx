@@ -12,6 +12,7 @@ const SECTIONS: { title: MessageKey; text: MessageKey[] }[] = [
   { title: 'privacy.device.title', text: ['privacy.device.text', 'privacy.device.cookies'] },
   { title: 'privacy.server.title', text: ['privacy.server.text', 'privacy.server.devices'] },
   { title: 'privacy.kitchen.title', text: ['privacy.kitchen.text', 'privacy.kitchen.sync'] },
+  { title: 'privacy.prices.title', text: ['privacy.prices.text', 'privacy.prices.receipts'] },
 ];
 const SERVICES: MessageKey[] = ['privacy.services.pages', 'privacy.services.google', 'privacy.services.osm', 'privacy.services.wiki', 'privacy.services.ai'];
 

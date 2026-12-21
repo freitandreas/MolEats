@@ -34,7 +34,7 @@ export interface CatalogFile {
   version: number;
   source: string;
   keys: string[];
-  foods: { id: string; en: string; de: string; syn?: string[]; d: string; n: (number | null)[]; u?: Record<string, number>; gml?: number }[];
+  foods: { id: string; en: string; de: string; syn?: string[]; d: string; n: (number | null)[]; u?: Record<string, number>; gml?: number; g?: number }[];
 }
 
 /** A food from the catalog or a member's own, in one shape. */
@@ -47,6 +47,8 @@ export interface Food {
   per100: Partial<Record<NutrientKey, number>>;
   portions: Record<string, number>;
   gml?: number;
+  /** USDA food category (catalog foods only): see aisleOf(). */
+  group?: number;
   custom: boolean;
   /** Normalised names for matching. */
   terms: string[];
@@ -64,7 +66,18 @@ export function foodsFromCatalog(file: CatalogFile): Food[] {
       if (v != null && idx[i] !== -1) per100[NUTRIENTS[idx[i]]] = v;
     });
     const syn = f.syn ?? [];
-    return { id: f.id, name: { de: f.de, en: f.en }, syn, diet: f.d ?? '', per100, portions: f.u ?? {}, gml: f.gml, custom: false, terms: termsOf([f.en, f.de, ...syn]) };
+    return {
+      id: f.id,
+      name: { de: f.de, en: f.en },
+      syn,
+      diet: f.d ?? '',
+      per100,
+      portions: f.u ?? {},
+      gml: f.gml,
+      ...(f.g ? { group: f.g } : {}),
+      custom: false,
+      terms: termsOf([f.en, f.de, ...syn]),
+    };
   });
 }
 

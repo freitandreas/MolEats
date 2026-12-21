@@ -12,6 +12,11 @@ export type Route =
   | { name: 'cook' }
   | { name: 'plan' }
   | { name: 'shopping' }
+  | { name: 'prices' }
+  | { name: 'receiptNew' }
+  | { name: 'shelfNew' }
+  | { name: 'receipt'; id: string }
+  | { name: 'product'; id: string }
   | { name: 'privacy' }
   | { name: 'recipe'; id: string; version?: number }
   | { name: 'recipeNew' }
@@ -25,6 +30,9 @@ export type Route =
 const ID = /^[a-z0-9-]{1,80}$/;
 /** Dish keys (see backend Menus.js). */
 const KEY = /^[a-z0-9-]{1,60}$/;
+/** Receipts (the device's own, 16 hex) and products (backend Prices.js). */
+const RECEIPT_ID = /^[0-9a-f]{16}$/;
+const PRODUCT_ID = /^pd[0-9a-f]{16}-\d{1,3}$/;
 /** Same shape the server issues: <rowId>.<secret>.<mac>. Anything else never reaches the server. */
 const TOKEN = /^[a-z][0-9a-f]{15}\.[0-9a-f]{64}\.[A-Za-z0-9_-]{22}$/;
 
@@ -38,6 +46,15 @@ export function parseHash(hash: string): Route {
   if (path === '/recipes/cook') return { name: 'cook' };
   if (path === '/recipes/plan') return { name: 'plan' };
   if (path === '/recipes/shopping') return { name: 'shopping' };
+  if (path === '/recipes/prices') return { name: 'prices' };
+  if (path === '/prices/receipt') return { name: 'receiptNew' };
+  if (path === '/prices/shelf') return { name: 'shelfNew' };
+  const price = /^\/prices\/(receipt|product)\/([^/?]+)$/.exec(path);
+  if (price) {
+    const id = decode(price[2]);
+    if (price[1] === 'receipt') return RECEIPT_ID.test(id) ? { name: 'receipt', id } : { name: 'prices' };
+    return PRODUCT_ID.test(id) ? { name: 'product', id } : { name: 'prices' };
+  }
   if (path === '/privacy') return { name: 'privacy' };
   if (path === '/recipe/new') return { name: 'recipeNew' };
   const rec = /^\/recipe\/([^/?]+)(?:\/(edit|vary)|\/v\/(\d{1,5}))?$/.exec(path);

@@ -48,7 +48,10 @@ function actions_() {
     'relay.sync': { fn: actionRelaySync_ },
     'feedback.send': { fn: actionFeedbackSend_ },
     'admin.feedback': { fn: actionAdminFeedback_ },
-    'admin.feedbackStatus': { fn: actionAdminFeedbackStatus_ }
+    'admin.feedbackStatus': { fn: actionAdminFeedbackStatus_ },
+    'prices.sync': { fn: actionPricesSync_ },
+    'price.submit': { fn: actionPriceSubmit_ },
+    'price.delete': { fn: actionPriceDelete_ }
   };
 }
 

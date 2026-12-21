@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { Icon } from './icons';
 
 /** Areas members can give feedback on (same list as the backend's FEEDBACK_AREAS). */
-export const FEEDBACK_AREAS = ['places', 'menus', 'recipes', 'nutrition', 'cook', 'plan', 'shopping', 'devices', 'account', 'app', 'new'] as const;
+export const FEEDBACK_AREAS = ['places', 'menus', 'recipes', 'nutrition', 'cook', 'plan', 'shopping', 'prices', 'devices', 'account', 'app', 'new'] as const;
 export type FeedbackArea = (typeof FEEDBACK_AREAS)[number];
 
 /** Open request for the feedback sheet (rendered by App from the contrib chunk). */

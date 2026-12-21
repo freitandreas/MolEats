@@ -3,6 +3,7 @@ import {
   addDays,
   canonicalKitchen,
   cleanKitchen,
+  closestOptions,
   cookOptions,
   emptyKitchen,
   hasItem,
@@ -11,12 +12,14 @@ import {
   ingredientCandidates,
   isBasic,
   kitchenHash,
+  matchItem,
   mergeKitchen,
   onList,
   parseShopLine,
   purgeTombstones,
   shoppingFromPlan,
   shoppingText,
+  stem,
   weekDays,
   weekStart,
   type KitchenData,
@@ -184,6 +187,78 @@ describe('what can I cook', () => {
     expect(c[2].uses).toBe(1);
     expect(c.find((x) => x.key === 'n:coconut milk')?.name).toBe('Kokosmilch');
     expect(new Set(c.map((x) => x.key)).size).toBe(c.length);
+  });
+});
+
+describe('similar ingredients', () => {
+  const groups: Record<string, number> = { uOn: 11, uBp: 11, uSoba: 20, uWok: 20, uPep: 2 };
+  const names: Record<string, string[]> = { uOn: ['Onion', 'Zwiebel'], uSoba: ['Soba noodles', 'Soba-Nudeln'], uBp: ['Bell pepper', 'Paprika'] };
+  const have = haveFrom(
+    [
+      { id: 'f:uOn', at: 1, name: 'Zwiebeln', food: 'uOn' },
+      { id: 'f:uSoba', at: 1, name: 'Soba-Nudeln', food: 'uSoba' },
+      { id: 'f:uBp', at: 1, name: 'Paprika', food: 'uBp' },
+      { id: 'n:erbsen', at: 1, name: 'Erbsen' },
+    ],
+    false,
+    (f) => groups[f],
+    (f) => names[f] ?? [],
+  );
+
+  it('takes a singular and its plural to the same stem', () => {
+    for (const [a, b] of [['onions', 'onion'], ['lemons', 'lemon'], ['zwiebeln', 'zwiebel'], ['karotten', 'karotte'], ['noodles', 'noodle'], ['tomatoes', 'tomato'], ['berries', 'berry'], ['linsen', 'linse'], ['chickens', 'chicken'], ['beans', 'bean'], ['erbsen', 'erbse']]) {
+      expect(stem(a), a).toBe(stem(b));
+    }
+    expect(stem('tofu')).toBe('tofu');
+    expect(stem('erbsen')).toBe('erbs'); // long enough for compounds (Tiefkühlerbsen)
+  });
+
+  it('the same thing in another form or language is a match', () => {
+    expect(matchItem({ name: { en: 'Onions', de: 'Zwiebel' } }, have)).toEqual({ kind: 'have' });
+    expect(matchItem({ name: 'onion' }, have)).toEqual({ kind: 'have' });
+  });
+
+  it('a more specific thing or another variety stands in', () => {
+    expect(matchItem({ name: 'Red onion' }, have)).toEqual({ kind: 'swap', using: 'Zwiebeln' });
+    expect(matchItem({ name: { en: 'Frozen peas', de: 'Tiefkühlerbsen' } }, have)).toEqual({ kind: 'swap', using: 'Erbsen' });
+    expect(matchItem({ name: 'Wok noodles', food: 'uWok' }, have)).toEqual({ kind: 'swap', using: 'Soba-Nudeln' });
+  });
+
+  it('never across aisles, and products only exactly', () => {
+    expect(matchItem({ name: 'Black pepper', food: 'uPep' }, have)).toBeNull();
+    expect(matchItem({ name: 'Onion powder' }, have)).toBeNull();
+    expect(matchItem({ name: { en: 'Pasta seasoning mix', de: 'Würzmischung für Nudeln' } }, have)).toBeNull();
+  });
+
+  it('optional ingredients are not missing, and the closest recipes come when none fits', () => {
+    const wok = buildRecipeInfos({
+      recipes: [recipe('wok', 'Wok')],
+      versions: [
+        version('wok', {
+          servings: 2,
+          groups: [
+            {
+              items: [
+                item('Wok noodles', 'Wok-Nudeln', { food: 'uWok' }),
+                item('Onions', 'Zwiebeln'),
+                item('Seasoning mix', 'Würzmischung'),
+                item('Peas', 'Erbsen', { note: { en: 'optional', de: 'optional' } }),
+                item('Bean sprouts', 'Sojasprossen'),
+                item('Tofu', 'Tofu'),
+              ],
+            },
+          ],
+          steps: [],
+        }),
+      ],
+      ratings: [],
+    });
+    const o = cookOptions(wok, have, 3)[0];
+    expect(o.missing.map((i) => (i.name as { en: string }).en)).toEqual(['Seasoning mix', 'Bean sprouts', 'Tofu']);
+    expect(o.swaps.map((s) => s.using)).toEqual(['Soba-Nudeln']);
+    expect(o.matched).toBe(3); // noodles (swap), onions, peas
+    expect(cookOptions(wok, have, 2)).toEqual([]);
+    expect(closestOptions(wok, have).map((x) => x.info.recipe.id)).toEqual(['wok']);
   });
 });
 

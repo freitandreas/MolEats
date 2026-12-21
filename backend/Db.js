@@ -202,9 +202,30 @@ function withTab_(table, fn) {
 
 /* ---------- revisions ---------- */
 
-function getState_() {
+/**
+ * Data scopes, each with its own revision counter and cached snapshot:
+ *  - main: the public sync every device loads (snapshot holds public rows only)
+ *  - prices: the group's grocery prices, members only, loaded when the price pages open. Its snapshot
+ *    keeps whole rows (the author is needed for limits and deleting one's own receipt); private columns
+ *    are dropped when rows are sent (publicRow_).
+ * EPOCH is shared: rows removed by hand reset both.
+ */
+var SCOPES_ = {
+  main: { revKey: 'REV', cache: 'snap', full: false },
+  prices: { revKey: 'PREV', cache: 'psnap', full: true }
+};
+
+function scopeOf_(table) {
+  return (SCHEMA[table] && SCHEMA[table].scope) || 'main';
+}
+
+function scopeTables_(scope) {
+  return Object.keys(SCHEMA).filter(function (t) { return SCHEMA[t].sync && scopeOf_(t) === scope; });
+}
+
+function getState_(scope) {
   var p = PropertiesService.getScriptProperties();
-  return { rev: Number(p.getProperty('REV')) || 0, epoch: p.getProperty('EPOCH') || '' };
+  return { rev: Number(p.getProperty(SCOPES_[scope || 'main'].revKey)) || 0, epoch: p.getProperty('EPOCH') || '' };
 }
 
 function newEpoch_() {
@@ -215,39 +236,48 @@ function newEpoch_() {
 var NO_WRITE_ = { noWrite: true };
 
 /**
- * Runs fn(rev) under the script lock with the next revision number.
+ * Runs fn(rev) under the script lock with the scope's next revision number (default scope: main).
  * fn writes rows (all stamped with rev) and returns {Table: [full row objects]} to patch the
- * cached snapshot, null to drop the cache, or NO_WRITE_. REV is committed only after the rows
- * are written, so a reader that reads REV before the data never misses a row.
+ * cached snapshot, null to drop the cache, or NO_WRITE_. The revision is committed only after the
+ * rows are written, so a reader that reads it before the data never misses a row.
  */
-function transact_(fn) {
+function transact_(fn, scope) {
+  scope = scope || 'main';
+  var revKey = SCOPES_[scope].revKey;
   return withScriptLock_(function () {
     var props = PropertiesService.getScriptProperties();
-    var prevRev = Number(props.getProperty('REV')) || 0;
+    var prevRev = Number(props.getProperty(revKey)) || 0;
     var rev = prevRev + 1;
     var written = fn(rev);
     if (written === NO_WRITE_) return { rev: prevRev, written: {}, noWrite: true };
-    props.setProperty('REV', String(rev));
-    if (written) patchSnapshot_(prevRev, rev, written);
-    else clearCachedSnapshot_();
-    if (!written || written.Users) clearUsersCache_();
+    props.setProperty(revKey, String(rev));
+    if (written) patchSnapshot_(prevRev, rev, written, scope);
+    else clearCachedSnapshot_(scope);
+    if (scope === 'main' && (!written || written.Users)) clearUsersCache_();
     return { rev: rev, written: written };
   });
 }
 
-/* ---------- public snapshot (all sync tables, cached in CacheService) ---------- */
+/* ---------- snapshots (the sync tables of a scope, cached in CacheService) ---------- */
 
-function loadSnapshot_(state) {
-  var cached = readCachedSnapshot_();
+function loadSnapshot_(state, scope) {
+  scope = scope || 'main';
+  var cached = readCachedSnapshot_(scope);
   if (cached && cached.rev === state.rev && cached.epoch === state.epoch) return cached;
-  var snap = buildSnapshot_(state);
-  writeCachedSnapshot_(snap);
+  var snap = buildSnapshot_(state, scope);
+  writeCachedSnapshot_(snap, scope);
   return snap;
 }
 
+/** A row as the scope's snapshot keeps it: public columns only, or the whole row (prices). */
+function snapRow_(table, obj, scope) {
+  return SCOPES_[scope].full ? obj : publicRow_(table, obj);
+}
+
 /** state must be read before the data (see transact_). */
-function buildSnapshot_(state) {
-  var tables = syncTables_();
+function buildSnapshot_(state, scope) {
+  scope = scope || 'main';
+  var tables = scopeTables_(scope);
   var tabs = readTabs_(tables);
   var out = {};
   tables.forEach(function (t) {
@@ -256,7 +286,7 @@ function buildSnapshot_(state) {
     if (tab) {
       tab.rows.forEach(function (r) {
         var obj = rowToObject_(t, tab.header, r);
-        if (obj.id) rows.push(publicRow_(t, obj));
+        if (obj.id) rows.push(snapRow_(t, obj, scope));
       });
     }
     out[t] = rows;
@@ -264,50 +294,53 @@ function buildSnapshot_(state) {
   return { rev: state.rev, epoch: state.epoch, tables: out };
 }
 
-function patchSnapshot_(prevRev, rev, written) {
-  var snap = readCachedSnapshot_();
+function patchSnapshot_(prevRev, rev, written, scope) {
+  scope = scope || 'main';
+  var snap = readCachedSnapshot_(scope);
   if (!snap || snap.rev !== prevRev) {
-    clearCachedSnapshot_();
+    clearCachedSnapshot_(scope);
     return;
   }
   Object.keys(written).forEach(function (t) {
-    if (!SCHEMA[t] || !SCHEMA[t].sync) return;
+    if (!SCHEMA[t] || !SCHEMA[t].sync || scopeOf_(t) !== scope) return;
     var list = snap.tables[t] || (snap.tables[t] = []);
     var index = {};
     list.forEach(function (r, i) { index[r.id] = i; });
     written[t].forEach(function (row) {
-      var pub = publicRow_(t, row);
-      if (index[pub.id] !== undefined) list[index[pub.id]] = pub;
-      else list.push(pub);
+      var kept = snapRow_(t, row, scope);
+      if (index[kept.id] !== undefined) list[index[kept.id]] = kept;
+      else list.push(kept);
     });
   });
   snap.rev = rev;
-  writeCachedSnapshot_(snap);
+  writeCachedSnapshot_(snap, scope);
 }
 
-function writeCachedSnapshot_(snap) {
+function writeCachedSnapshot_(snap, scope) {
+  var prefix = SCOPES_[scope || 'main'].cache;
   var json = JSON.stringify(snap);
   var gen = Utilities.getUuid().slice(0, 8);
   var n = Math.ceil(json.length / SNAP_CHUNK_CHARS) || 1;
   var entries = {};
-  for (var i = 0; i < n; i++) entries['snap:' + gen + ':' + i] = json.substr(i * SNAP_CHUNK_CHARS, SNAP_CHUNK_CHARS);
+  for (var i = 0; i < n; i++) entries[prefix + ':' + gen + ':' + i] = json.substr(i * SNAP_CHUNK_CHARS, SNAP_CHUNK_CHARS);
   try {
     var cache = CacheService.getScriptCache();
     cache.putAll(entries, CACHE_TTL_S);
-    cache.put('snap:meta', JSON.stringify({ gen: gen, n: n }), CACHE_TTL_S); // meta last: readers never see half a snapshot
+    cache.put(prefix + ':meta', JSON.stringify({ gen: gen, n: n }), CACHE_TTL_S); // meta last: readers never see half a snapshot
   } catch (e) {
     console.warn('Snapshot cache write failed: ' + e.message);
   }
 }
 
-function readCachedSnapshot_() {
+function readCachedSnapshot_(scope) {
+  var prefix = SCOPES_[scope || 'main'].cache;
   var cache = CacheService.getScriptCache();
-  var meta = cache.get('snap:meta');
+  var meta = cache.get(prefix + ':meta');
   if (!meta) return null;
   try {
     meta = JSON.parse(meta);
     var keys = [];
-    for (var i = 0; i < meta.n; i++) keys.push('snap:' + meta.gen + ':' + i);
+    for (var i = 0; i < meta.n; i++) keys.push(prefix + ':' + meta.gen + ':' + i);
     var parts = cache.getAll(keys);
     var json = '';
     for (var j = 0; j < keys.length; j++) {
@@ -320,6 +353,6 @@ function readCachedSnapshot_() {
   }
 }
 
-function clearCachedSnapshot_() {
-  CacheService.getScriptCache().remove('snap:meta');
+function clearCachedSnapshot_(scope) {
+  CacheService.getScriptCache().remove(SCOPES_[scope || 'main'].cache + ':meta');
 }

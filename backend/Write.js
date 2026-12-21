@@ -9,9 +9,9 @@
 
 var EARTH_M = 6371000;
 
-/** The current public data (call inside transact_ for a consistent view). */
-function snapshotNow_() {
-  return loadSnapshot_(getState_());
+/** The current data of a scope (default: the public data). Call inside transact_ for a consistent view. */
+function snapshotNow_(scope) {
+  return loadSnapshot_(getState_(scope), scope);
 }
 
 function snapRows_(snap, table) {

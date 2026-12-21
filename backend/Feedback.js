@@ -4,7 +4,7 @@
  * and gets one digest email a day when there is something new.
  */
 
-var FEEDBACK_AREAS = ['places', 'menus', 'recipes', 'nutrition', 'cook', 'plan', 'shopping', 'devices', 'account', 'app', 'new'];
+var FEEDBACK_AREAS = ['places', 'menus', 'recipes', 'nutrition', 'cook', 'plan', 'shopping', 'prices', 'devices', 'account', 'app', 'new'];
 var FEEDBACK_KINDS = ['bug', 'idea', 'praise', 'question'];
 var FEEDBACK_STATUSES = ['new', 'done'];
 var FEEDBACK_ID_RE = /^[A-Za-z0-9_-]{1,40}$/;

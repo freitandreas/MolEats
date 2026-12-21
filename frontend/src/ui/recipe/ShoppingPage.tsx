@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { addShop, kitchen, kitchenSettings, removeShop, setShopDone } from '../../data/kitchen';
+import { me } from '../../data/session';
 import { recipeInfoById } from '../../data/store';
 import { haveFrom, isoDay, live, parseShopLine, shoppingFromPlan, shoppingText, weekDays, weekStart, type ShopItem } from '../../domain/kitchen';
 import { lang, lt, t, tn } from '../../i18n';
 import { CopyButton } from '../copy';
 import { FeedbackLink } from '../feedback';
 import { Icon } from '../icons';
+import { pricesChunk } from '../prices/lazy';
 import { hrefRecipe } from '../router';
 import { ShopSheet } from './KitchenSheets';
 import { amountText } from './parts';
@@ -62,6 +64,8 @@ export function ShoppingPage() {
       ) : (
         <p class="empty">{items.length ? t('shop.allDone') : t('shop.empty')}</p>
       )}
+
+      {me.value && open.length > 0 && <pricesChunk.With quiet render={(m) => <m.PriceHints items={open} />} />}
 
       {done.length > 0 && (
         <section class="detail-section">

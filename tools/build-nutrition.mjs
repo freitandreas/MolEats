@@ -350,6 +350,8 @@ const foods = catalog.map(({ fdcId, en, de, d, syn }) => {
   const food = { id: `u${fdcId}`, en, de };
   if (syn.length) food.syn = syn;
   food.d = d;
+  const group = Number(usdaFoods.get(fdcId)?.food_category_id);
+  if (group) food.g = group; // USDA food category (food_category.csv id): grouping in the pantry picker, grocery aisles
   food.n = n;
   if (Object.keys(u).length) food.u = u;
   if (u.cup) food.gml = Math.round((u.cup / ML_PER_CUP) * 100) / 100;

@@ -394,10 +394,17 @@ The source URL is stored with the recipe.
 
 ### What can I cook?
 
-- The **Cook** tab (next to Recipes, Plan and Shopping) lists the ingredients of all recipes as chips. The member taps what they have, or searches the catalog or types any food. This is the pantry, which stays selected for next time.
-- Salt, pepper, oil and water count as available unless the member turns that off.
-- The results are the recipes that can be made with the selection, then those missing 1, 2 or 3 ingredients (the member sets the limit). Each card names what's missing, with a button to put it on the shopping list.
-- Ingredients match by their food of the nutrition catalog, or else by name in either language.
+- The **Cook** tab (next to Recipes, Plan, Shopping and Prices) lists the ingredients of all recipes as chips, grouped by aisle (vegetables, grains, legumes, spices …, from the catalog's USDA food group). The member taps what they have, or searches the catalog or types any food (a typed name that is a known food gets that food). This is the pantry, which stays selected for next time.
+- Salt, pepper, oil and water (also iodised salt, frying oil) count as available unless the member turns that off.
+- The results are the recipes that can be made with the selection, then those missing 1, 2 or 3 ingredients (the member sets the limit). Each card names what's missing, with a button to put it on the shopping list. When nothing is within the limit, the three closest recipes are shown instead.
+- **Matching** an ingredient to the pantry, in this order:
+  - the same food of the nutrition catalog, or the same name in either language: **have**
+  - a basic: **have** (unless turned off)
+  - the same words in another form ("Zwiebeln" for "Onion", whose food is called "Zwiebel"): **have**
+  - the general thing for a specific one or the other way round ("Nudeln" for "Soba-Nudeln", "Erbsen" for "Tiefkühlerbsen", also as the end of a German compound): **instead**, shown on the card ("Soba noodles for wok noodles")
+  - another variety of the same thing, for catalog foods of the same aisle among vegetables, fruit, grains, legumes and bread ("soba" for "wok noodles", red for brown lentils): **instead**
+  - never across aisles (bell pepper is not black pepper), and products ("seasoning mix", "Würzmischung", "onion powder", "stock") only match exactly
+- Ingredients marked optional ("optional", "nach Belieben", "if you like") don't count as missing; the card lists them.
 - **Ideas with an AI assistant:** the member chooses servings, maximum time, diets, the number of ideas, and "only what I have" or "a few extra items allowed", then copies a prompt (in the app's language) with the selected ingredients. If they then want to keep a recipe, the recipe import prompt (Recipe import) converts the assistant's recipe in the same chat.
 
 ### Week plan and shopping list
@@ -413,7 +420,7 @@ The source URL is stored with the recipe.
 
 - The pantry, week plan and shopping list are stored in the browser only (`localStorage`), never in the shared sheet. Visitors can use them too.
 - Each entry carries the time of its last change. A deletion is kept as a marker for 60 days, so it reaches the other devices. When two devices changed the same entry, the newer change wins.
-- Limits: 1500 pantry items, 2000 plan entries and 1500 shopping items.
+- Limits: 1500 pantry items, 2000 plan entries, 1500 shopping items and 1000 receipts (see Grocery prices).
 
 ### Sync between devices
 
@@ -429,6 +436,25 @@ A member signed in on several devices (phone, laptop) can sync these lists. It i
   - This is asked the first time a message goes to a device that isn't online: yes or no. Closing the question asks again on the next app start. The answer can be changed in the profile.
   - Kept messages are still encrypted. They are deleted when picked up, after 14 days, or when that device signs out.
 - **Devices:** the profile lists the member's devices (one per session) with name, sign-in date, last activity and "online" (seen in the last 5 minutes). A device can be renamed and signed out. The name is guessed from the browser ("Chrome · Linux", "App · Android"). Turning sync off removes this device's key, so the others stop sending to it.
+
+### Grocery prices
+
+What a product costs depends on the market, the branch, the brand, the pack size and the day. Members collect prices from their receipts; the app finds what got more expensive and where things are cheaper.
+
+- **Adding prices:**
+  - **Receipt:** the member copies a prompt, sends it with a photo of the receipt to any AI assistant, and pastes the answer (format `moleats.receipt.v1`, section 8). The photo never reaches MolEats.
+  - **From the shelf:** the same editor without the assistant, for a few prices seen in a shop.
+  - **Review:** the app recognises the store (same chain, address or branch, city) and each product (the receipt text seen at that chain before, else brand + pack + name), and shows each line as *known* or *new*, with the change since the last price at the same chain ("↑ +6.7 %, was €1.49 on 15 Nov"). Lines can be left out, edited, or linked to another known product. Deposits, bags, discounts and payments are left out of the prices; the items plus those must add up to the total.
+  - A new product gets German and English names, brand, pack size (g, ml or pieces, or sold by weight), aisle and the catalog food (from the assistant's plain English name). The receipt text is remembered for the chain, so the product is recognised next time.
+- **What is shared:** stores, products and prices are shared with the group (members only, not in the public data) without names. The receipt itself – which store, when, the total – stays on the member's devices like the shopping list (and syncs between them encrypted). The price rows of a receipt are `q<receipt id>-<n>`, so only that device knows they are the member's, and can delete them.
+- **Comparing:** prices are compared as **regular prices**: an offer is stored with its regular price and is not a price change. Unit prices (per kg, l, piece; per pack if the size is unknown) make packs comparable.
+  - **Price changes:** the latest change per product and chain in the last 90 days, dearer or cheaper.
+  - **Markets compared:** for each product – or, across brands, each catalog food – with regular prices at two or more chains in the last 4 months, each chain's cheapest unit price against the average; per chain the geometric mean, as "5 % cheaper". Optionally for one city.
+  - **Receipt page:** per line the change since the last time and, if the same product is cheaper at another chain, where.
+  - **Product page:** latest price per chain (cheapest first), the price history as a stepped line per chain, all prices as a table, other products of the same food.
+  - **Shopping list:** what the open items cost at the chains with the most of them (whole packs; by weight via the catalog's piece weights), compared by the items every listed chain has, in the city of the last receipt; per item the cheapest chain.
+- **Later:** with enough data, the price development of a product and of groceries in general per chain and city (a basket index over time).
+- **Limits:** 100 items per receipt, 40 receipts and 600 prices per member per day, prices at most 400 days old.
 
 ### Nutrition table
 
@@ -453,7 +479,7 @@ A member signed in on several devices (phone, laptop) can sync these lists. It i
 
 ## 8. LLM import: format and error feedback
 
-- **Answer format:** one JSON code block with a format id (`moleats.restaurant.v1`, `moleats.menu.v1` or `moleats.recipe.v1`). Keys are always English. Text fields contain both German and English. A restaurant answer is also accepted where a menu is asked for (its facts are then ignored), and a menu answer where a restaurant is asked for.
+- **Answer format:** one JSON code block with a format id (`moleats.restaurant.v1`, `moleats.menu.v1`, `moleats.recipe.v1` or `moleats.receipt.v1`). Keys are always English. Text fields contain both German and English. A restaurant answer is also accepted where a menu is asked for (its facts are then ignored), and a menu answer where a restaurant is asked for.
 - **Prompts:** in English (the answer carries both languages), with a copy button. They contain the format, a full example dish and the rules.
 - **Tolerant reading:** the app finds the JSON even inside chat text or code fences. It fixes common slips (trailing commas, typographic quotes, "14,50 €" → 14.50) and reports what it fixed.
 - **Feedback** is in plain language and says where the problem is:
@@ -542,6 +568,11 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | History | targetType, targetId, field (or `location`, `deleted`), oldValue, newValue |
 | DeviceInbox | private: id (`<to>:<from>`), userId, toDevice, fromDevice, data (encrypted sync message), at, expiresAt |
 | Feedback | private: userId, area, kind (bug/idea/praise/question), rating (1–5, optional), text, lang, status (new/done), mailedAt |
+| Stores | members only: chain, branch, address, postcode, city, country, currency |
+| Products | members only: name {de,en}, brand, size, unit (g/ml/piece), loose (sold by weight), food, aisle, aliases ([{c: chain key, t: receipt text}]) |
+| Prices | members only: storeId, productId, date, price (per pack or per kg), qty, unitPrice, per (kg/l/piece/pack), regular (before an offer), currency, source (receipt/shelf) |
+
+Stores, Products and Prices have their own revision counter (`PREV`) and cached snapshot, and are loaded only by signed-in members (`prices.sync`); the public sync and `snapshot.json` never contain them. `createdBy` is in the sheet (limits, deleting one's own prices) but never sent to the app.
 
 `targetType` is one of `place`, `dish`, `recipe`, `comment`, `user`. Dishes are addressed as `<placeId>.<key>`, so ratings, comments and photos survive menu updates.
 
@@ -558,6 +589,7 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
   - **Phase 4b:** `place.importPictures({placeId, pictures?: [{url, dish?}], wiki?, scan?})` downloads, checks and stores pictures for the place and its dishes and returns `{added, found}` with the new Photos rows (section 4, Photos). `place.create`/`place.update` also accept `hours`, `wiki` and `dietEstimate`, and `note`/`hours` as `{de, en}` (the assistant's text) as well as plain text.
   - **Phase 5:** `recipe.create({clientId, lang, recipe, data, variation?: {parentId, parentVersion, note}})` (a variation also adds the "variation" comment to the original), `recipe.update({id, baseVersion, clientId, lang, recipe, data, changeNote?})` (author or admin; a stale `baseVersion` gives `conflict` with the current version), `recipe.delete`, `food.create/update/delete` (own foods; creator or admin). Ratings (details `taste`, `ease`), comments, photos and saves accept `targetType: 'recipe'`. `profile.update` accepts `avatar` (a drawn avatar retires the uploaded photo and vice versa).
   - **Phase 6:** `device.list`, `device.update({id?, name?, key?})` (a device may rename any of its member's devices but set only its own key; `key: null` turns its sync off), `device.signOut({id})`, `relay.sync({send?: [{to, data, keep?}], since?})` (delivers messages, returns those waiting for this device, newest per sender, and the device list), `feedback.send({clientId, area, kind, text, rating?, lang})`, `admin.feedback`, `admin.feedbackStatus({id, status})`. Every call with a session updates the device's "last seen" in the cache.
+  - **Phase 7:** `prices.sync({since, epoch})` (members only, like `sync` for the price tables), `price.submit({clientId, source, date, store: {id} | {chain, branch?, address?, postcode?, city, country, currency}, items: [{product: {id} | {name, brand?, size?, unit?, loose?, food?, aisle?}, text?, price, qty?, regular?}]})` (finds or creates the store and products, remembers receipt texts, returns the rows, `ids`, `storeId` and `products`; a repeated `clientId` writes nothing), `price.delete({ids})` (own prices; the admin any).
   - **Writing (later):** `dish.update`, `notifications.markRead`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
@@ -583,4 +615,5 @@ Each phase ends with a deployed, usable app.
    - **4b:** restaurant import with an AI assistant (when adding and as "Update with AI"), opening hours and Wikipedia article, pictures from the restaurant's website and Wikipedia for the place and its dishes, leading pictures on cards, pages and menus.
 5. **Recipes and nutrition:** editor, import, versions, variations with automatic change comments, nutrition catalog and table, custom foods.
 6. **Kitchen, devices and feedback:** what can I cook with an ideas prompt, week plan, shopping list (all on the device), device list, encrypted sync between a member's devices with optional storage in the sheet, feedback with an admin list and digest, privacy banner and note.
-7. **Notifications:** notification bell, email outbox with priorities and digests, settings.
+7. **Grocery prices:** receipts via an AI assistant and shelf prices, recognised stores and products, price changes, markets compared, product history chart, shopping-list estimate; smarter ingredient matching and an aisle-grouped Cook tab.
+8. **Notifications:** notification bell, email outbox with priorities and digests, settings.

@@ -15,6 +15,7 @@ import { Avatar } from './account/Avatar';
 import { accountPages } from './account/lazy';
 import { contrib } from './contrib/lazy';
 import { dishChunk } from './dish/lazy';
+import { pricesChunk } from './prices/lazy';
 import { recipeChunk } from './recipe/lazy';
 import { ratingTarget } from './place/state';
 import { notice, showNotice } from './notice';
@@ -165,6 +166,16 @@ function Panel() {
       return <recipeChunk.With render={(m) => <m.PlanPage />} />;
     case 'shopping':
       return <recipeChunk.With render={(m) => <m.ShoppingPage />} />;
+    case 'prices':
+      return <pricesChunk.With render={(m) => <m.PricesPage />} />;
+    case 'receiptNew':
+      return <pricesChunk.With render={(m) => <m.ReceiptNewPage key="receipt" source="receipt" />} />;
+    case 'shelfNew':
+      return <pricesChunk.With render={(m) => <m.ReceiptNewPage key="shelf" source="shelf" />} />;
+    case 'receipt':
+      return <pricesChunk.With render={(m) => <m.ReceiptPage id={r.id} />} />;
+    case 'product':
+      return <pricesChunk.With render={(m) => <m.ProductPage id={r.id} />} />;
     case 'privacy':
       return <accountPages.With render={(p) => <p.PrivacyPage />} />;
     case 'recipe':

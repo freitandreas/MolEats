@@ -35,7 +35,7 @@ function onSheetEdit(e) {
     });
     if (data.length) Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data: data }, sheetId_());
     return null; // rows changed outside the API → rebuild the snapshot
-  });
+  }, scopeOf_(table));
 }
 
 /** Rows, columns or tabs were removed (or similar): devices must reload everything. */
@@ -44,7 +44,12 @@ function onSheetChange(e) {
   if (['EDIT', 'INSERT_ROW', 'INSERT_COLUMN', 'FORMAT'].indexOf(e.changeType) !== -1) return;
   withScriptLock_(function () {
     var props = PropertiesService.getScriptProperties();
-    props.setProperties({ EPOCH: newEpoch_(), REV: String((Number(props.getProperty('REV')) || 0) + 1) });
-    clearCachedSnapshot_();
+    props.setProperties({
+      EPOCH: newEpoch_(),
+      REV: String((Number(props.getProperty('REV')) || 0) + 1),
+      PREV: String((Number(props.getProperty('PREV')) || 0) + 1)
+    });
+    clearCachedSnapshot_('main');
+    clearCachedSnapshot_('prices');
   });
 }

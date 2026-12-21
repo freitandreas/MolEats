@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import {
   cleanKitchen,
   emptyKitchen,
+  KITCHEN_PARTS,
   itemKey,
   mergeKitchen,
   purgeTombstones,
@@ -9,6 +10,7 @@ import {
   type MealSlot,
   type PantryItem,
   type PlanEntry,
+  type Receipt,
   type ShopItem,
 } from '../domain/kitchen';
 import type { Unit } from '../types';
@@ -61,7 +63,7 @@ export function mergeRemote(remote: KitchenData): boolean {
 const stampAfter = (prev?: { at: number }) => Math.max(Date.now(), (prev?.at ?? 0) + 1);
 const newId = (prefix: string) => prefix + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 
-function patch<P extends 'pantry' | 'plan' | 'shop'>(part: P, items: KitchenData[P][string][]) {
+function patch<P extends (typeof KITCHEN_PARTS)[number]>(part: P, items: KitchenData[P][string][]) {
   if (!items.length) return;
   const cur = kitchen.value;
   set({ ...cur, [part]: { ...cur[part], ...Object.fromEntries(items.map((i) => [i.id, i])) } });
@@ -112,6 +114,18 @@ export function removePlan(id: string) {
   const prev = kitchen.value.plan[id];
   if (!prev) return;
   patch('plan', [{ id, at: stampAfter(prev), date: prev.date, slot: prev.slot, del: true }]);
+}
+
+/* ---------- my receipts (the prices are shared without names; see domain/prices.ts) ---------- */
+
+export function addReceipt(r: Omit<Receipt, 'at'>) {
+  patch('receipts', [{ ...r, at: stampAfter(kitchen.value.receipts[r.id]) }]);
+}
+
+export function removeReceipt(id: string) {
+  const prev = kitchen.value.receipts[id];
+  if (!prev) return;
+  patch('receipts', [{ id, at: stampAfter(prev), date: prev.date, store: prev.store, n: prev.n, del: true }]);
 }
 
 /* ---------- shopping list ---------- */

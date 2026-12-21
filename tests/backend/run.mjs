@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 let failed = 0;
-for (const name of ['core', 'auth', 'contrib', 'menu', 'pictures', 'recipes', 'devices']) {
+for (const name of ['core', 'auth', 'contrib', 'menu', 'pictures', 'recipes', 'devices', 'prices']) {
   const r = spawnSync(process.execPath, [`${dir}${name}.mjs`], { encoding: 'utf8' });
   const checks = (r.stdout.match(/^ok - /gm) || []).length;
   if (r.status === 0) console.log(`pass  ${name} (${checks} checks)`);

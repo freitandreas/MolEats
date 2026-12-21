@@ -6,6 +6,7 @@
  * Pure (no browser APIs): tested in kitchen.test.ts.
  */
 import { DIETS, UNITS, type Diet, type Ingredient, type Lang, type LText, type RecipeData, type Unit } from '../types';
+import { aisleOfGroup, type Aisle } from './aisles';
 import { normalize } from './places';
 import { textIn, type RecipeInfo } from './recipes';
 
@@ -47,14 +48,31 @@ export interface ShopItem extends Stamped {
   recipes?: string[];
 }
 
+/**
+ * A receipt (or prices from the shelf) the member added. The prices themselves are shared with the group
+ * without names as rows "q<id>-0" … "q<id>-<n-1>"; only the device knows they are the member's.
+ */
+export interface Receipt extends Stamped {
+  date: string;
+  /** Store id. */
+  store: string;
+  /** Number of price rows. */
+  n: number;
+  total?: number;
+  currency?: string;
+  /** Prices seen on the shelf, not a receipt. */
+  shelf?: true;
+}
+
 export interface KitchenData {
   pantry: Record<string, PantryItem>;
   plan: Record<string, PlanEntry>;
   shop: Record<string, ShopItem>;
+  receipts: Record<string, Receipt>;
 }
 
-export const KITCHEN_PARTS = ['pantry', 'plan', 'shop'] as const;
-export const emptyKitchen = (): KitchenData => ({ pantry: {}, plan: {}, shop: {} });
+export const KITCHEN_PARTS = ['pantry', 'plan', 'shop', 'receipts'] as const;
+export const emptyKitchen = (): KitchenData => ({ pantry: {}, plan: {}, shop: {}, receipts: {} });
 const TOMBSTONE_DAYS = 60;
 
 /* ---------- validation (data from storage or another device) ---------- */
@@ -112,8 +130,25 @@ function cleanShop(id: string, v: Record<string, unknown>): ShopItem | null {
   return out;
 }
 
-const CLEAN = { pantry: cleanPantry, plan: cleanPlan, shop: cleanShop } as const;
-const LIMIT = { pantry: 1500, plan: 2000, shop: 1500 } as const;
+const RECEIPT_ID = /^[0-9a-f]{16}$/;
+
+function cleanReceipt(id: string, v: Record<string, unknown>): Receipt | null {
+  const s = stamp(id, v);
+  if (!s || !RECEIPT_ID.test(id) || typeof v.date !== 'string' || !DAY.test(v.date)) return null;
+  const store = typeof v.store === 'string' && /^st[0-9a-f]{16}$/.test(v.store) ? v.store : '';
+  const n = num(v.n, 1, 100);
+  if (!store || !n || !Number.isInteger(n)) return null;
+  const out: Receipt = { ...s, date: v.date, store, n };
+  if (s.del) return out;
+  const total = num(v.total, 0, 1e6);
+  if (total) out.total = total;
+  if (typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency)) out.currency = v.currency;
+  if (v.shelf === true) out.shelf = true;
+  return out;
+}
+
+const CLEAN = { pantry: cleanPantry, plan: cleanPlan, shop: cleanShop, receipts: cleanReceipt } as const;
+const LIMIT = { pantry: 1500, plan: 2000, shop: 1500, receipts: 1000 } as const;
 
 /** A well-formed KitchenData from anything (drops what doesn't fit). */
 export function cleanKitchen(raw: unknown): KitchenData {
@@ -255,12 +290,12 @@ export function itemKey(food: string | undefined, name: string): string {
 export const textsOf = (v: LText | undefined): string[] => (!v ? [] : typeof v === 'string' ? [v] : [v.en, v.de].filter((x): x is string => !!x));
 
 const BASIC_WORDS = new Set(
-  ('salt salz sea meersalz fine coarse grob fein table kosher pepper pfeffer black schwarz schwarzer ground gemahlen gemahlener freshly frisch frisch ' +
-    'water wasser tap leitungswasser cold warm hot boiling lukewarm kaltes kalt warmes heisses heisses lauwarmes lauwarm kochendes ' +
-    'oil ol olive oliven olivenol extra virgin natives vegetable pflanzenol sunflower sonnenblumenol rapeseed rapsol canola neutral neutrales neutrals speiseol ' +
+  ('salt salz sea meersalz fine coarse grob fein table kosher iodised iodized jodsalz kochsalz pepper pfeffer black schwarz schwarzer ground gemahlen gemahlener freshly frisch ' +
+    'water wasser tap leitungswasser cold warm hot boiling lukewarm kaltes kalt warmes heisses lauwarmes lauwarm kochendes ' +
+    'oil ol olive oliven olivenol extra virgin natives vegetable pflanzenol sunflower sonnenblumenol rapeseed rapsol canola neutral neutrales neutrals speiseol cooking frying bratol ' +
     'and und or oder to taste nach belieben etwas some a little prise pinch of').split(' '),
 );
-const BASIC_CORE = new Set(['salt', 'salz', 'meersalz', 'pepper', 'pfeffer', 'water', 'wasser', 'leitungswasser', 'oil', 'ol', 'olivenol', 'pflanzenol', 'sonnenblumenol', 'rapsol', 'speiseol']);
+const BASIC_CORE = new Set(['salt', 'salz', 'meersalz', 'jodsalz', 'kochsalz', 'pepper', 'pfeffer', 'water', 'wasser', 'leitungswasser', 'oil', 'ol', 'olivenol', 'pflanzenol', 'sonnenblumenol', 'rapsol', 'speiseol', 'bratol']);
 
 /** Salt, pepper, water and cooking oil: assumed to be at home when the member says so. */
 export function isBasic(name: LText | undefined): boolean {
@@ -270,52 +305,200 @@ export function isBasic(name: LText | undefined): boolean {
   });
 }
 
+const OPTIONAL = /\b(optional|optionally|if you like|if desired|if available|for garnish|to garnish|wahlweise|nach belieben|falls vorhanden|zum garnieren)\b/;
+
+/** "optional", "if you like", "nach Belieben" … in the name or note: the recipe works without it. */
+export function isOptional(item: Pick<Ingredient, 'name' | 'note'>): boolean {
+  return [...textsOf(item.name), ...textsOf(item.note)].some((t) => OPTIONAL.test(nameKey(t)));
+}
+
+/** An inflection ending of a word, if any ("n" only after l or r: "Nudeln", "Zwiebeln", not "onion"). */
+function ending(w: string): string | undefined {
+  return ['es', 'en', 'e', 'n', 's'].find((e) => w.length - e.length >= 3 && w.endsWith(e) && (e !== 'n' || /[lr]n$/.test(w)));
+}
+
+/**
+ * Word without its plural or inflection ending, so that a singular and its plural end up the same:
+ * "noodles"/"noodle", "Nudeln"/"Nudel", "Karotten"/"Karotte", "onions"/"onion", "chickens"/"chicken",
+ * "berries"/"berry".
+ */
+export function stem(w: string): string {
+  if (w.length >= 6 && w.endsWith('ies')) return `${w.slice(0, -3)}y`;
+  const end = ending(w);
+  if (!end) return w;
+  const s = w.slice(0, -end.length);
+  if (end !== 's') return s;
+  const more = ending(s); // the plural of a word that has an ending itself ("chicken-s")
+  return more ? s.slice(0, -more.length) : s;
+}
+
+/**
+ * Words that make a different product of an ingredient ("seasoning mix", "Würzmischung", "onion powder",
+ * "Gemüsebrühe"): such an ingredient is only matched exactly, never by a similar pantry item.
+ */
+const PRODUCT_WORDS = [
+  'mix', 'mischung', 'seasoning', 'sauce', 'sosse', 'sose', 'paste', 'powder', 'pulver', 'stock', 'bruhe', 'fond', 'broth',
+  'dressing', 'marinade', 'fix', 'syrup', 'sirup', 'extract', 'extrakt', 'essence', 'essenz', 'aroma', 'juice', 'saft',
+  'flour', 'mehl', 'flakes', 'flocken', 'chips', 'butter', 'milch', 'milk', 'cream', 'creme', 'jam', 'marmelade', 'oil', 'ol',
+];
+function productWords(stems: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const w of stems) for (const p of PRODUCT_WORDS) if (w === p || w === stem(p) || (w.length > p.length + 2 && w.endsWith(p))) out.add(p);
+  return out;
+}
+
+/** A name as word stems, the head word last ("Tofu, firm" → [tofu]; "Rote Zwiebeln" → [rot, zwiebel]). */
+function nameStems(name: string): string[] {
+  const main = name.split(',')[0].replace(/\([^)]*\)/g, ' ');
+  return words(main).map(stem);
+}
+
+/** Same head word, also as the end of a German compound ("Tiefkühlerbsen" ~ "Erbsen"). */
+const sameHead = (a: string, b: string) => a === b || (b.length >= 4 && a.endsWith(b)) || (a.length >= 4 && b.endsWith(a));
+
+/** Aisles where one variety stands in for another (soba for wok noodles, red for brown lentils). */
+const SWAP_AISLES = new Set<Aisle>(['veg', 'fruit', 'grains', 'legumes', 'bread']);
+
+interface HaveItem {
+  name: string;
+  food?: string;
+  group?: number;
+  /** Stems of the item's names (its own, and its food's names in both languages). */
+  names: string[][];
+  products: Set<string>;
+}
+
 export interface Have {
   foods: Set<string>;
   names: Set<string>;
   basics: boolean;
+  items: HaveItem[];
+  groupOf: (food: string) => number | undefined;
 }
 
-export function haveFrom(pantry: PantryItem[], basics: boolean): Have {
+/** Names of a food in both languages (from the catalog), for matching a pantry item in either language. */
+export type FoodNames = (food: string) => string[];
+
+export function haveFrom(
+  pantry: PantryItem[],
+  basics: boolean,
+  groupOf: (food: string) => number | undefined = () => undefined,
+  foodNames: FoodNames = () => [],
+): Have {
   const foods = new Set<string>();
   const names = new Set<string>();
+  const items: HaveItem[] = [];
   for (const p of pantry) {
     if (p.food) foods.add(p.food);
     names.add(nameKey(p.name));
+    const all = [p.name, ...(p.food ? foodNames(p.food) : [])];
+    const stems = all.map(nameStems).filter((s) => s.length);
+    items.push({ name: p.name, food: p.food, group: p.food ? groupOf(p.food) : undefined, names: stems, products: productWords(stems.flat()) });
   }
-  return { foods, names, basics };
+  return { foods, names, basics, items, groupOf };
 }
 
-/** Whether the member has an ingredient: same food, same name (either language), or a basic. */
+export type ItemMatch = { kind: 'have' } | { kind: 'basic' } | { kind: 'swap'; using: string };
+
+/**
+ * Whether the member has an ingredient, and how:
+ * - have: the same food or the same name (either language)
+ * - basic: salt, pepper, oil or water, when the member counts those as always at home
+ * - swap: a similar item: the general one for a specific one or the other way round ("Nudeln" for
+ *   "Soba-Nudeln", "Erbsen" for "Tiefkühlerbsen"), or another variety in the same aisle ("soba" for
+ *   "wok noodles"). Foods of different aisles never match (bell pepper ≠ black pepper), and products
+ *   like "seasoning mix" or "onion powder" only match exactly.
+ */
+export function matchItem(item: Pick<Ingredient, 'name' | 'food'>, have: Have): ItemMatch | null {
+  if (item.food && have.foods.has(item.food)) return { kind: 'have' };
+  const texts = textsOf(item.name);
+  if (texts.some((n) => have.names.has(nameKey(n)))) return { kind: 'have' };
+  if (have.basics && isBasic(item.name)) return { kind: 'basic' };
+
+  const stems = texts.map(nameStems).filter((s) => s.length);
+  if (!stems.length) return null;
+  const products = productWords(stems.flat());
+  const group = item.food ? have.groupOf(item.food) : undefined;
+  let sibling: HaveItem | null = null;
+  for (const h of have.items) {
+    if (group && h.group && aisleOfGroup(group) !== aisleOfGroup(h.group)) continue;
+    if ([...products].some((p) => !h.products.has(p))) continue;
+    for (const a of stems) {
+      for (const b of h.names) {
+        if (!sameHead(a[a.length - 1], b[b.length - 1])) continue;
+        const restA = a.slice(0, -1);
+        const restB = b.slice(0, -1);
+        // the same words, only another form ("Zwiebeln" ~ "Zwiebel"): that's it
+        if (a.join(' ') === b.join(' ')) return { kind: 'have' };
+        // one is the other with more detail ("red onion" ~ "onion")
+        if (restA.every((w) => restB.includes(w)) || restB.every((w) => restA.includes(w))) return { kind: 'swap', using: h.name };
+        // two varieties of the same thing: only for known foods of the same aisle
+        if (!sibling && a[a.length - 1] === b[b.length - 1] && group && h.group && SWAP_AISLES.has(aisleOfGroup(group))) sibling = h;
+      }
+    }
+  }
+  return sibling ? { kind: 'swap', using: sibling.name } : null;
+}
+
+/** Whether the member has an ingredient (any kind of match). */
 export function hasItem(item: Pick<Ingredient, 'name' | 'food'>, have: Have): boolean {
-  if (item.food && have.foods.has(item.food)) return true;
-  if (textsOf(item.name).some((n) => have.names.has(nameKey(n)))) return true;
-  return have.basics && isBasic(item.name);
+  return matchItem(item, have) !== null;
 }
 
 /* ---------- what can I cook ---------- */
 
 export interface CookOption {
   info: RecipeInfo;
+  /** Needed and not at home. */
   missing: Ingredient[];
+  /** Optional and not at home (doesn't count as missing). */
+  optional: Ingredient[];
+  /** Ingredients a similar pantry item stands in for. */
+  swaps: { item: Ingredient; using: string }[];
+  /** Ingredients at home (also swaps; basics not counted). */
+  matched: number;
   total: number;
 }
 
-/** Recipes with at most `maxMissing` ingredients missing: fewest missing first, then the best rated. */
+function cookOption(info: RecipeInfo, have: Have): CookOption | null {
+  const items = (info.data?.groups ?? []).flatMap((g) => g.items);
+  if (!items.length) return null;
+  const out: CookOption = { info, missing: [], optional: [], swaps: [], matched: 0, total: items.length };
+  for (const i of items) {
+    const m = matchItem(i, have);
+    if (!m) (isOptional(i) ? out.optional : out.missing).push(i);
+    else if (m.kind === 'swap') {
+      out.swaps.push({ item: i, using: m.using });
+      out.matched++;
+    } else if (m.kind === 'have') out.matched++;
+  }
+  return out;
+}
+
+const byFit = (a: CookOption, b: CookOption) =>
+  a.missing.length - b.missing.length ||
+  a.swaps.length - b.swaps.length ||
+  (b.info.rating.overall ?? 0) - (a.info.rating.overall ?? 0) ||
+  textIn(a.info.recipe.title, 'en').localeCompare(textIn(b.info.recipe.title, 'en'));
+
+/** Recipes with at most `maxMissing` ingredients missing: fewest missing first, then fewest swaps, then the best rated. */
 export function cookOptions(infos: RecipeInfo[], have: Have, maxMissing = 2): CookOption[] {
   const out: CookOption[] = [];
   for (const info of infos) {
-    const items = (info.data?.groups ?? []).flatMap((g) => g.items);
-    if (!items.length) continue;
-    const missing = items.filter((i) => !hasItem(i, have));
-    if (missing.length <= maxMissing) out.push({ info, missing, total: items.length });
+    const o = cookOption(info, have);
+    if (o && o.missing.length <= maxMissing) out.push(o);
   }
-  return out.sort(
-    (a, b) =>
-      a.missing.length - b.missing.length ||
-      (b.info.rating.overall ?? 0) - (a.info.rating.overall ?? 0) ||
-      textIn(a.info.recipe.title, 'en').localeCompare(textIn(b.info.recipe.title, 'en')),
-  );
+  return out.sort(byFit);
+}
+
+/** The recipes closest to what's at home (at least one ingredient at home), for when none is within the limit. */
+export function closestOptions(infos: RecipeInfo[], have: Have, limit = 3): CookOption[] {
+  const out: CookOption[] = [];
+  for (const info of infos) {
+    const o = cookOption(info, have);
+    if (o && o.matched > 0) out.push(o);
+  }
+  return out.sort(byFit).slice(0, limit);
 }
 
 export interface PantryCandidate {

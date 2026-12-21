@@ -39,6 +39,12 @@ var RELAY_KEEP_MAX_CHARS = 45000;   // a sheet cell holds 50,000 characters
 var RELAY_MAX_MESSAGES = 10;        // per request (one per other device)
 var FEEDBACK_PER_USER_PER_DAY = 20;
 
+/* Phase 7: grocery prices (see Prices.js). */
+var PRICE_ITEMS_MAX = 100;               // lines per receipt
+var PRICE_ROWS_PER_USER_PER_DAY = 600;
+var PRICE_SUBMITS_PER_USER_PER_DAY = 40;
+var PRICE_MAX_AGE_D = 400;               // oldest purchase day accepted
+
 /**
  * Tables = sheet tabs. Rows are mapped by header name, so columns may be reordered in the sheet.
  * Columns listed here are created by setup(); missing ones are appended to existing tabs.
@@ -127,6 +133,32 @@ var SCHEMA = {
     cols: ['id', 'rev', 'targetType', 'targetId', 'parentId', 'kind', 'text', 'data'].concat(COMMON_COLS),
     json: ['data']
   },
+  /*
+   * Grocery prices: shared with the group without names (the author sits in private columns, needed for
+   * limits and for deleting one's own receipt). Scope "prices": own revision counter and snapshot, members
+   * only, loaded by the price pages, so the public sync doesn't grow with them.
+   */
+  Stores: {
+    sync: true,
+    scope: 'prices',
+    publicCols: ['id', 'rev', 'chain', 'branch', 'address', 'postcode', 'city', 'country', 'currency', 'deleted'],
+    cols: ['id', 'rev', 'chain', 'branch', 'address', 'postcode', 'city', 'country', 'currency'].concat(COMMON_COLS),
+    json: []
+  },
+  Products: {
+    sync: true,
+    scope: 'prices',
+    publicCols: ['id', 'rev', 'name', 'brand', 'size', 'unit', 'loose', 'food', 'aisle', 'aliases', 'deleted'],
+    cols: ['id', 'rev', 'name', 'brand', 'size', 'unit', 'loose', 'food', 'aisle', 'aliases'].concat(COMMON_COLS),
+    json: ['name', 'aliases']
+  },
+  Prices: {
+    sync: true,
+    scope: 'prices',
+    publicCols: ['id', 'rev', 'storeId', 'productId', 'date', 'price', 'qty', 'unitPrice', 'per', 'regular', 'currency', 'source', 'deleted'],
+    cols: ['id', 'rev', 'storeId', 'productId', 'date', 'price', 'qty', 'unitPrice', 'per', 'regular', 'currency', 'source'].concat(COMMON_COLS),
+    json: []
+  },
   Notifications: {
     sync: false,
     cols: ['id', 'rev', 'userId', 'type', 'targetType', 'targetId', 'actorId', 'priority', 'data', 'readAt', 'emailedAt', 'createdAt'],
@@ -139,8 +171,9 @@ var SCHEMA = {
   }
 };
 
+/** Tables of the public sync (the price tables have their own scope, see Db.js). */
 function syncTables_() {
-  return Object.keys(SCHEMA).filter(function (t) { return SCHEMA[t].sync; });
+  return scopeTables_('main');
 }
 
 /** Script Properties: SHEET_ID, ADMIN_EMAIL, APP_URL (set by hand); TOKEN_PEPPER, REV, EPOCH (set by setup). */
