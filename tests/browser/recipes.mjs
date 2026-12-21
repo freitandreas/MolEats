@@ -170,7 +170,7 @@ function wikipedia(url) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); }); // banner: see kitchen.mjs, tour: tour.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());
@@ -500,6 +500,8 @@ const av = pu?.args.avatar;
 check(av && av.char === 2 && av.face === 8 && av.acc === 1 && ['tint', 'bg'].every((k) => Number.isInteger(av[k])), `avatar saved (${JSON.stringify(av)})`);
 check(!!(await phone.$('.account-btn svg.avatar')), 'account button shows the drawn avatar');
 
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 const errors = logs.filter((l) => l.startsWith('[pageerror]') || (l.startsWith('[error]') && !l.includes('favicon')));
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(' / ')}` : ''}`);
 await browser.close();

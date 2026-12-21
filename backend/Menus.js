@@ -7,6 +7,10 @@
  * A dish keeps its identity across menu versions through its key (from the original name). Ratings,
  * comments and photos of a dish target "<placeId>.<key>", so they carry over to the next menu
  * version when the dish keeps its name.
+ *
+ * Price changes: a dish whose price differs from the same dish (key) in the menu it replaces gets
+ * prevPrice (the old price) and prevAt (that menu's month, "2026-03"). With an unchanged price the
+ * last change is carried over. Set by the server only.
  */
 
 var MAX_DISHES = 300;
@@ -56,9 +60,9 @@ function actionMenuImport_(args, ctx) {
       Object.keys(d).forEach(function (k) { row[k] = d[k]; });
       return stamp(row);
     });
-    var hide = snapRows_(snap, 'Dishes')
-      .filter(function (o) { return !o.deleted && o.placeId === place.id; })
-      .map(function (o) { return { id: o.id, rev: rev, deleted: true, updatedAt: now, updatedBy: user.id }; });
+    var current = snapRows_(snap, 'Dishes').filter(function (o) { return !o.deleted && o.placeId === place.id; });
+    markPriceChanges_(snap, rows, current, currency);
+    var hide = current.map(function (o) { return { id: o.id, rev: rev, deleted: true, updatedAt: now, updatedBy: user.id }; });
 
     var patch = { id: place.id, rev: rev, currentMenuId: menuId, updatedAt: now, updatedBy: user.id };
     var history = [historyRow_(rev, 'place', place.id, 'menu', place.currentMenuId ? { menuId: place.currentMenuId } : null,
@@ -80,6 +84,28 @@ function actionMenuImport_(args, ctx) {
   });
   if (res.noWrite) res.written = {}; // the device gets the rows with its next sync
   return writeResult_(res, { id: menuId });
+}
+
+/** Sets prevPrice/prevAt on the new dish rows from the dishes they replace (same key, same currency). */
+function markPriceChanges_(snap, rows, current, currency) {
+  var byKey = {};
+  current.forEach(function (o) { if (o.key) byKey[o.key] = o; });
+  var menus = {};
+  rows.forEach(function (row) {
+    var o = byKey[row.key];
+    if (!o || typeof row.price !== 'number' || typeof o.price !== 'number') return;
+    var menu = menus[o.menuId] || (menus[o.menuId] = snapFind_(snap, 'Menus', o.menuId) || {});
+    if (menu.currency && menu.currency !== currency) return;
+    if (o.price !== row.price) {
+      row.prevPrice = o.price;
+      var date = String(menu.menuDate || '');
+      row.prevAt = date.length >= 7 ? date.slice(0, 7) : String(menu.createdAt || o.createdAt || '').slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(row.prevAt)) delete row.prevAt;
+    } else if (typeof o.prevPrice === 'number') {
+      row.prevPrice = o.prevPrice;
+      if (o.prevAt) row.prevAt = o.prevAt;
+    }
+  });
 }
 
 /** One dish from the import → stored fields. `keys` collects keys already used in this menu. */

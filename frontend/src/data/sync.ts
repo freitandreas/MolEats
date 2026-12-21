@@ -2,6 +2,7 @@ import { BASE_URL, RESYNC_AFTER_MS } from '../config';
 import type { SyncData } from '../types';
 import { ApiError, apiConfigured, callApi } from './api';
 import { loadReplica, saveReplica } from './local';
+import { flushOutbox, loadOutbox, reshowWaiting, startOutbox, waiting } from './outbox';
 import { applySync, mergeRows, stripPending } from './replica';
 import { endSession, loadSession, sessionToken, updateMe } from './session';
 import { dataReady, lastSyncAt, replica, syncError, syncState } from './store';
@@ -25,6 +26,7 @@ export function syncNow(): Promise<void> {
       if (next !== replica.value) {
         replica.value = next;
         void saveReplica(next);
+        if (res.reset && waiting.value.length) reshowWaiting();
       }
       lastSyncAt.value = Date.now();
       syncState.value = 'idle';
@@ -62,9 +64,10 @@ async function loadSnapshot(): Promise<boolean> {
  * Called before the first render so the request is already on its way.
  */
 export async function startSync(): Promise<void> {
-  const [local] = await Promise.all([loadReplica(), loadSession()]);
+  const [local] = await Promise.all([loadReplica(), loadSession(), loadOutbox()]);
   if (local && local.tables) {
     replica.value = stripPending(local);
+    reshowWaiting();
     dataReady.value = true;
   }
   const pending = syncNow();
@@ -73,6 +76,8 @@ export async function startSync(): Promise<void> {
     if (await loadSnapshot()) dataReady.value = true;
   }
   await pending;
+  startOutbox();
+  if (waiting.value.length) void flushOutbox();
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - (lastSyncAt.value ?? 0) > RESYNC_AFTER_MS) void syncNow();

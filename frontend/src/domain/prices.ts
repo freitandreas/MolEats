@@ -337,6 +337,122 @@ export function chainIndex(
     .sort((a, b) => a.index - b.index || b.n - a.n);
 }
 
+/* ---------- price trends ---------- */
+
+export interface TrendPoint {
+  /** YYYY-MM */
+  month: string;
+  /** 100 = the first month; 104 = 4 % dearer since then. */
+  index: number;
+  /** Prices compared that month (0: no new prices, the index holds). */
+  n: number;
+}
+
+/** The last `count` months up to (and with) the month of `day`: ["2026-01", …, "2026-12"]. */
+export function monthsUpTo(day: string, count: number): string[] {
+  const [y, m] = day.split('-').map(Number);
+  const out: string[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+/**
+ * How the prices of the same things changed, month by month, per group (all, a chain or a store):
+ * each regular price seen in a month is compared with the last known one of the same product at the
+ * same chain (or store) – at most a year older – and a month's change is the geometric mean of those
+ * ratios (a chained Jevons index). Offers don't count, and neither do products seen only once.
+ * Groups start at 100 in their first month with a price.
+ */
+export function priceTrends(
+  prices: PriceRow[],
+  storeById: Map<string, Store>,
+  o: { currency: string; months: string[]; region?: Region; groupOf: (store: Store) => string | null; byStore?: boolean },
+): Map<string, TrendPoint[]> {
+  const first = o.months[0];
+  const end = o.months[o.months.length - 1];
+  // the year before the first month gives the starting prices
+  const from = `${String(Number(first.slice(0, 4)) - 1)}${first.slice(4)}`;
+  const rows = prices
+    .filter((p) => !p.deleted && p.currency === o.currency && p.date.slice(0, 7) >= from && p.date.slice(0, 7) <= end)
+    .sort(byTime);
+  const groups = new Map<string, { last: Map<string, { u: number; date: string }>; logs: Map<string, number[]>; seen: Set<string> }>();
+  for (const p of rows) {
+    const store = storeById.get(p.storeId);
+    if (!store || (o.region && !inRegion(store, o.region))) continue;
+    const g = o.groupOf(store);
+    if (!g) continue;
+    const group = groups.get(g) ?? { last: new Map(), logs: new Map(), seen: new Set<string>() };
+    groups.set(g, group);
+    const pair = `${p.productId}|${o.byStore ? store.id : chainKey(store.chain)}`;
+    const u = regularUnit(p);
+    const month = p.date.slice(0, 7);
+    const before = group.last.get(pair);
+    if (month >= first) {
+      group.seen.add(month);
+      if (before && before.date.slice(0, 7) < month && Date.parse(p.date) - Date.parse(before.date) <= 366 * 864e5 && u > 0 && before.u > 0) {
+        const list = group.logs.get(month) ?? [];
+        list.push(Math.log(u / before.u));
+        group.logs.set(month, list);
+      }
+    }
+    // the month's last price is what the next month compares with (several in one month: the latest)
+    group.last.set(pair, { u, date: p.date });
+  }
+  const out = new Map<string, TrendPoint[]>();
+  for (const [g, group] of groups) {
+    const start = o.months.findIndex((m) => group.seen.has(m) || group.logs.has(m));
+    if (start < 0) continue;
+    let index = 100;
+    const points: TrendPoint[] = [];
+    for (const month of o.months.slice(start)) {
+      const logs = group.logs.get(month) ?? [];
+      if (logs.length && points.length) index *= Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length);
+      points.push({ month, index, n: points.length ? logs.length : 0 });
+    }
+    out.set(g, points);
+  }
+  return out;
+}
+
+/** Change of a trend from its first to its last point (0.04 = 4 % dearer), or null without comparisons. */
+export function trendChange(points: TrendPoint[] | undefined): number | null {
+  if (!points || points.length < 2 || !points.some((p) => p.n > 0)) return null;
+  return points[points.length - 1].index / points[0].index - 1;
+}
+
+/**
+ * Change of one product's regular price since a day, per chain where it was seen before and after,
+ * averaged (geometric) over the chains: {change, from} or null.
+ */
+export function productTrend(prices: PriceRow[], storeById: Map<string, Store>, productId: string, since: string): { change: number; from: string } | null {
+  const byChain = new Map<string, PriceRow[]>();
+  for (const p of prices) {
+    if (p.deleted || p.productId !== productId) continue;
+    const s = storeById.get(p.storeId);
+    if (!s) continue;
+    const k = `${chainKey(s.chain)}|${p.currency}`;
+    byChain.set(k, [...(byChain.get(k) ?? []), p]);
+  }
+  const logs: number[] = [];
+  let from = '';
+  for (const rows of byChain.values()) {
+    rows.sort(byTime);
+    const start = [...rows].reverse().find((r) => r.date <= since) ?? rows.find((r) => r.date >= since);
+    const last = rows[rows.length - 1];
+    if (!start || start === last || last.date <= start.date) continue;
+    const a = regularUnit(start);
+    const b = regularUnit(last);
+    if (a > 0 && b > 0) {
+      logs.push(Math.log(b / a));
+      if (!from || start.date < from) from = start.date;
+    }
+  }
+  return logs.length ? { change: Math.exp(logs.reduce((x, y) => x + y, 0) / logs.length) - 1, from } : null;
+}
+
 /* ---------- what the shopping list costs where ---------- */
 
 /** Piece weight of a food in grams (from the nutrition catalog), for "2 onions" vs onions by the kg. */

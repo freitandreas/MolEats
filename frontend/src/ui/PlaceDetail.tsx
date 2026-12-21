@@ -11,6 +11,7 @@ import type { MessageKey } from '../i18n/en';
 import { DIETS, type Photo } from '../types';
 import { Stars, safeUrl } from './common';
 import { Icon } from './icons';
+import { OpeningHours } from './openingHours';
 import { ActionBar } from './place/ActionBar';
 import { CommentsSection } from './place/Comments';
 import { HistoryList } from './place/History';
@@ -60,7 +61,6 @@ export function PlaceDetail({ id }: { id: string }) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name}, ${address}`)}`;
   const website = safeUrl(p.website);
   const note = lt(p.note);
-  const hours = lt(p.hours);
   const creator = p.createdBy ? userById.value.get(p.createdBy)?.name : undefined;
 
   return (
@@ -137,11 +137,7 @@ export function PlaceDetail({ id }: { id: string }) {
           )}
         </div>
         <p class="address">{address}</p>
-        {hours && (
-          <p class="hours">
-            <Icon name="clock" size={16} /> <span>{hours}</span>
-          </p>
-        )}
+        <OpeningHours info={info} />
         <button
           type="button"
           class="link-btn ai-update"

@@ -1,6 +1,7 @@
 import { DIETS, type Diet, type Dish, type Menu, type Place, type Rating } from '../types';
 import { DEFAULT_COUNTRY, cityKey, countryName } from './geo';
 import { CUISINES, DISTRICTS, TAGS, districtOf } from './labels';
+import { timeZoneOf, weekOf, type Week } from './openingHours';
 import { dietInfo, summarizeRatings, type DietInfo, type RatingSummary } from './scores';
 
 /** Everything the list, map, filters and detail page need about a place, computed once per data change. */
@@ -15,6 +16,10 @@ export interface PlaceInfo {
   diets: Record<Diet, DietInfo>;
   menu: Menu | null;
   dishes: Dish[];
+  /** Regular opening hours, null when not known. */
+  opening: Week | null;
+  /** The place's time zone (undefined: the device's). */
+  timeZone?: string;
   /** Lower-case, accent-free text in both languages for search. */
   haystack: string;
 }
@@ -62,6 +67,7 @@ export function buildPlaceInfos(input: { places: Place[]; menus: Menu[]; dishes:
       ...dishes.flatMap((d) => [d.nameOrig ?? '', d.conceptKey ?? '', ...(typeof d.name === 'string' ? [d.name] : Object.values(d.name ?? {}))]),
     ];
     const city = cityKey(country, place.city);
-    return { place, district, country, city, rating, diets, menu, dishes, haystack: normalize(words.join(' \u0001 ')) };
+    const opening = weekOf(place.openingHours, place.hours);
+    return { place, district, country, city, rating, diets, menu, dishes, opening, timeZone: timeZoneOf(country), haystack: normalize(words.join(' \u0001 ')) };
   });
 }

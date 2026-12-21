@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { callApi } from '../../data/api';
+import { clearOutbox } from '../../data/outbox';
 import { forgetKitchen } from '../../data/kitchen';
 import { endSession, me } from '../../data/session';
 import { t } from '../../i18n';
@@ -10,7 +11,7 @@ import { PageTop } from './ProfilePage';
 
 const SECTIONS: { title: MessageKey; text: MessageKey[] }[] = [
   { title: 'privacy.device.title', text: ['privacy.device.text', 'privacy.device.cookies'] },
-  { title: 'privacy.server.title', text: ['privacy.server.text', 'privacy.server.devices'] },
+  { title: 'privacy.server.title', text: ['privacy.server.text', 'privacy.server.devices', 'privacy.server.errors'] },
   { title: 'privacy.kitchen.title', text: ['privacy.kitchen.text', 'privacy.kitchen.sync'] },
   { title: 'privacy.prices.title', text: ['privacy.prices.text', 'privacy.prices.receipts'] },
 ];
@@ -30,6 +31,7 @@ export function PrivacyPage() {
         /* the session also ends on its own */
       }
     }
+    clearOutbox();
     endSession();
     forgetKitchen();
     try {

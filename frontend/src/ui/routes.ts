@@ -17,11 +17,15 @@ export type Route =
   | { name: 'shelfNew' }
   | { name: 'receipt'; id: string }
   | { name: 'product'; id: string }
+  | { name: 'chain'; id: string }
+  | { name: 'store'; id: string }
   | { name: 'privacy' }
+  | { name: 'notifications' }
   | { name: 'recipe'; id: string; version?: number }
   | { name: 'recipeNew' }
   | { name: 'recipeEdit'; id: string }
   | { name: 'recipeVary'; id: string }
+  | { name: 'cooking'; id: string; servings?: number }
   | { name: 'me' }
   | { name: 'admin' }
   | { name: 'signin'; token: string }
@@ -49,18 +53,22 @@ export function parseHash(hash: string): Route {
   if (path === '/recipes/prices') return { name: 'prices' };
   if (path === '/prices/receipt') return { name: 'receiptNew' };
   if (path === '/prices/shelf') return { name: 'shelfNew' };
-  const price = /^\/prices\/(receipt|product)\/([^/?]+)$/.exec(path);
+  const price = /^\/prices\/(receipt|product|chain|store)\/([^/?]+)$/.exec(path);
   if (price) {
     const id = decode(price[2]);
     if (price[1] === 'receipt') return RECEIPT_ID.test(id) ? { name: 'receipt', id } : { name: 'prices' };
+    if (price[1] === 'chain') return /^[a-z0-9-]{1,40}$/.test(id) ? { name: 'chain', id } : { name: 'prices' };
+    if (price[1] === 'store') return /^st[0-9a-f]{16}$/.test(id) ? { name: 'store', id } : { name: 'prices' };
     return PRODUCT_ID.test(id) ? { name: 'product', id } : { name: 'prices' };
   }
   if (path === '/privacy') return { name: 'privacy' };
+  if (path === '/notifications') return { name: 'notifications' };
   if (path === '/recipe/new') return { name: 'recipeNew' };
-  const rec = /^\/recipe\/([^/?]+)(?:\/(edit|vary)|\/v\/(\d{1,5}))?$/.exec(path);
+  const rec = /^\/recipe\/([^/?]+)(?:\/(edit|vary)|\/v\/(\d{1,5})|\/(cook)(?:\/(\d{1,3}))?)?$/.exec(path);
   if (rec) {
     const id = decode(rec[1]);
     if (ID.test(id)) {
+      if (rec[4]) return rec[5] ? { name: 'cooking', id, servings: Number(rec[5]) } : { name: 'cooking', id };
       if (rec[2] === 'edit') return { name: 'recipeEdit', id };
       if (rec[2] === 'vary') return { name: 'recipeVary', id };
       return rec[3] ? { name: 'recipe', id, version: Number(rec[3]) } : { name: 'recipe', id };

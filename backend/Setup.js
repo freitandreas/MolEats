@@ -92,7 +92,7 @@ function importSeedPlaces_() {
 }
 
 function installTriggers_() {
-  var handlers = ['onSheetEdit', 'onSheetChange', 'cleanupAuthTokens'];
+  var handlers = ['onSheetEdit', 'onSheetChange', 'cleanupAuthTokens', 'mailNotifications'];
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (handlers.indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t);
   });
@@ -100,6 +100,7 @@ function installTriggers_() {
   ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('onSheetChange').forSpreadsheet(ss).onChange().create();
   ScriptApp.newTrigger('cleanupAuthTokens').timeBased().everyDays(1).atHour(4).create();
+  ScriptApp.newTrigger('mailNotifications').timeBased().everyHours(1).create();
 }
 
 /** Places from before restaurants outside Vienna were possible: the starting list is all in Vienna (AT). */

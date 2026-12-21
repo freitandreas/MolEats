@@ -9,6 +9,7 @@
  */
 import { DIETS, type Course, type Diet, type DietFlag, type MenuSource } from '../types';
 import { TAGS } from './labels';
+import { normalizeHours } from './openingHours';
 import { cuisineKey } from './osm';
 
 export const MENU_FORMAT = 'moleats.menu.v1';
@@ -49,7 +50,10 @@ export interface PlaceFacts {
   tags: string[];
   priceLevel?: number;
   description?: Both;
+  /** Notes on the opening hours (what openingHours cannot say). */
   hours?: Both;
+  /** Opening hours in the stored form (domain/openingHours.ts). */
+  openingHours?: string;
   wiki?: string;
   dietEstimate?: Partial<Record<Diet, number>>;
 }
@@ -436,8 +440,11 @@ function placeFacts(o: Obj): PlaceFacts {
   if (Number.isInteger(level) && level >= 1 && level <= 4) out.priceLevel = level;
   const description = names(o.description, 500, ['de', 'en']);
   if (description) out.description = description;
-  const hours = names(o.hours ?? o.openingHours, 300, ['de', 'en']);
-  if (hours) out.hours = hours;
+  const notes = names(o.hours ?? (isObj(o.openingHours) ? o.openingHours : undefined), 300, ['de', 'en']);
+  const fromNotes = notes && (normalizeHours(notes.en ?? '') ?? normalizeHours(notes.de ?? ''));
+  const opening = (typeof o.openingHours === 'string' && normalizeHours(o.openingHours)) || fromNotes;
+  if (opening) out.openingHours = opening;
+  if (notes && fromNotes !== opening) out.hours = notes; // a note that only repeats the hours is left out
   const wiki = wikiTitle(o.wikipedia ?? o.wiki);
   if (wiki) out.wiki = wiki;
   if (isObj(o.dietEstimate)) {

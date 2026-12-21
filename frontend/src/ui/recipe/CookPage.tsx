@@ -22,7 +22,7 @@ import { textIn } from '../../domain/recipes';
 import { label, lang, t, tn } from '../../i18n';
 import { DIETS, type Diet } from '../../types';
 import { Chip } from '../common';
-import { CopyButton } from '../copy';
+import { CopyButton, ShareButton } from '../copy';
 import { FeedbackLink } from '../feedback';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
@@ -390,7 +390,10 @@ function Ideas({ names, basics }: { names: string[]; basics: boolean }) {
         <span>{t('ideas.strict')}</span>
       </label>
       {names.length ? (
-        <CopyButton text={ideasPrompt(names, basics, o, lang.value)} label={t('ideas.copy')} primary />
+        <div class="form-actions start">
+          <CopyButton text={ideasPrompt(names, basics, o, lang.value)} label={t('ideas.copy')} primary />
+          <ShareButton text={ideasPrompt(names, basics, o, lang.value)} />
+        </div>
       ) : (
         <p class="muted">{t('ideas.pickFirst')}</p>
       )}

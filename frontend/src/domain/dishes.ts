@@ -71,6 +71,54 @@ export function recommended(dishes: Dish[], scores: Map<string, DishScore>): Dis
     .sort((a, b) => scores.get(dishRef(b))!.avg - scores.get(dishRef(a))!.avg || scores.get(dishRef(b))!.count - scores.get(dishRef(a))!.count);
 }
 
+/* ---------- price changes between menu versions ---------- */
+
+/** How much dearer (> 0) or cheaper (< 0) than on an earlier menu, or null if not known to have changed. */
+export function dishPriceChange(d: Pick<Dish, 'price' | 'prevPrice'>): number | null {
+  if (d.price == null || !d.prevPrice || d.prevPrice <= 0 || d.price === d.prevPrice) return null;
+  return d.price / d.prevPrice - 1;
+}
+
+export interface MenuPriceChanges {
+  up: number;
+  down: number;
+  /** Average change of the dearer and of the cheaper dishes (geometric). */
+  upAvg: number;
+  downAvg: number;
+}
+
+export function menuPriceChanges(dishes: Pick<Dish, 'price' | 'prevPrice'>[]): MenuPriceChanges | null {
+  const ups: number[] = [];
+  const downs: number[] = [];
+  for (const d of dishes) {
+    const c = dishPriceChange(d);
+    if (c !== null) (c > 0 ? ups : downs).push(c);
+  }
+  if (!ups.length && !downs.length) return null;
+  const avg = (xs: number[]) => (xs.length ? Math.exp(xs.reduce((s, c) => s + Math.log(1 + c), 0) / xs.length) - 1 : 0);
+  return { up: ups.length, down: downs.length, upAvg: avg(ups), downAvg: avg(downs) };
+}
+
+/** Latin slug as the server makes it (Util.js slugify_), '' for a name without Latin letters or digits. */
+function dishSlug(s: string): string {
+  const plain = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!/[a-z0-9]/i.test(plain)) return '';
+  return plain.replace(/ß/g, 'ss').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'item';
+}
+
+/** The keys the server gives these dishes on import (Menus.js cleanDish_): the same dish keeps its key across menus. */
+export function dishKeys(dishes: { nameOrig: string; name?: { de?: string; en?: string } | string | null }[]): string[] {
+  const used = new Set<string>();
+  return dishes.map((d) => {
+    const name = typeof d.name === 'string' ? d.name : d.name?.en || d.name?.de || '';
+    const base = dishSlug(d.nameOrig) || dishSlug(name) || 'dish';
+    let key = base;
+    for (let n = 2; used.has(key); n++) key = `${base}-${n}`;
+    used.add(key);
+    return key;
+  });
+}
+
 const priceFormats = new Map<string, Intl.NumberFormat>();
 /** "14,50 €" / "€14.50" / "¥980" in the UI language. */
 export function formatPrice(price: number | undefined, currency: string | undefined, lang: Lang): string {

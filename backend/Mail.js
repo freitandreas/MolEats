@@ -66,7 +66,10 @@ function appUrl_(hashPath) {
   return requireProp_('APP_URL').replace(/#.*$/, '').replace(/\/?$/, '/') + '#' + hashPath;
 }
 
-/** Minimal, email-client-safe HTML. parts: [{text}|{button:{url,label}}|{code}|{quote}|{small}] – all values escaped here. */
+/**
+ * Minimal, email-client-safe HTML. parts: [{text}|{heading}|{list:[…]}|{button:{url,label}}|{link:{url,label}}|{code}|{quote}|{small}]
+ * – all values escaped here.
+ */
 function mailHtml_(parts) {
   var body = parts.map(function (p) {
     if (p.button) {
@@ -81,6 +84,14 @@ function mailHtml_(parts) {
       return '<blockquote style="margin:8px 0 16px;padding:8px 14px;border-left:3px solid #e7e1d8;color:#444;white-space:pre-wrap">' +
         escapeHtml_(p.quote) + '</blockquote>';
     }
+    if (p.heading) return '<p style="font-weight:700;margin:20px 0 4px">' + escapeHtml_(p.heading) + '</p>';
+    if (p.list) {
+      return '<ul style="margin:0 0 12px;padding-left:20px">' +
+        p.list.map(function (x) { return '<li style="margin:4px 0">' + escapeHtml_(x) + '</li>'; }).join('') + '</ul>';
+    }
+    if (p.link) {
+      return '<p style="font-size:13px"><a href="' + escapeHtml_(p.link.url) + '" style="color:#6b665e">' + escapeHtml_(p.link.label) + '</a></p>';
+    }
     if (p.small) return '<p style="color:#6b665e;font-size:13px">' + escapeHtml_(p.small) + '</p>';
     return '<p>' + escapeHtml_(p.text) + '</p>';
   }).join('');
@@ -92,6 +103,9 @@ function mailHtml_(parts) {
 function mailPlain_(parts) {
   return parts.map(function (p) {
     if (p.button) return p.button.label + ': ' + p.button.url;
+    if (p.link) return p.link.label + ': ' + p.link.url;
+    if (p.heading) return String(p.heading).toUpperCase();
+    if (p.list) return p.list.map(function (x) { return '• ' + x; }).join('\n');
     if (p.code) return p.code;
     if (p.quote) return '> ' + String(p.quote).replace(/\n/g, '\n> ');
     return p.small || p.text;

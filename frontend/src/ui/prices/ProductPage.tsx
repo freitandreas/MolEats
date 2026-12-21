@@ -4,12 +4,13 @@ import { addShop } from '../../data/kitchen';
 import { prices, priceSync, productById, products, storeById, stores, syncPrices } from '../../data/prices';
 import { me, requireSignIn } from '../../data/session';
 import { addDays, isoDay } from '../../domain/kitchen';
-import { chainKey, chainNames, latestByChain, regularUnit, type PriceRow } from '../../domain/prices';
+import { chainKey, chainNames, latestByChain, productTrend, regularUnit, type PriceRow } from '../../domain/prices';
 import { formatDay, lt, t } from '../../i18n';
 import { PageTop } from '../account/ProfilePage';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
-import { chainSlot, money, productSub, productTitle, qtyText, storeText, unitText } from './format';
+import { chainSlot, money, pctText, productSub, productTitle, qtyText, storeText, unitText } from './format';
+import { hrefChain, hrefStore } from './PlacesPages';
 import { PriceChart, type ChartSeries } from './PriceChart';
 import { mainCurrency, ProductRow } from './PricesPage';
 
@@ -62,6 +63,7 @@ function ProductBody({ id }: { id: string }) {
   const sameFood = p.food ? products.value.filter((x) => x.food === p.food && x.id !== p.id && !x.deleted).slice(0, 12) : [];
   const history = [...rows].sort((a, b) => b.date.localeCompare(a.date) || (b.rev ?? 0) - (a.rev ?? 0));
   const cheapest = latest.length > 1 ? latest[0] : undefined;
+  const trend = productTrend(rows.filter((r) => r.currency === currency), storeById.value, id, addDays(isoDay(new Date()), -365));
 
   return (
     <div class="detail page product-page">
@@ -90,11 +92,11 @@ function ProductBody({ id }: { id: string }) {
                 <div class={`price-row${cheapest && cheapest.chain === chain ? ' is-best' : ''}`}>
                   <span class="price-row-main">
                     <strong>
-                      {names.get(chain) ?? chain}
+                      <a href={hrefChain(chain)}>{names.get(chain) ?? chain}</a>
                       {cheapest && cheapest.chain === chain && <span class="tag-best"> {t('prices.cheapest')}</span>}
                     </strong>
                     <span class="muted small">
-                      {[storeText(store).replace(`${store.chain} · `, ''), formatDay(new Date(row.date))].filter(Boolean).join(' · ')}
+                      <a href={hrefStore(store.id)}>{storeText(store).replace(`${store.chain} · `, '') || store.chain}</a> · {formatDay(new Date(row.date))}
                       {row.regular ? ` · ${t('prices.onOffer', { price: money(row.price, row.currency) })}` : ''}
                     </span>
                   </span>
@@ -114,6 +116,11 @@ function ProductBody({ id }: { id: string }) {
       {rows.length >= 2 && (
         <section class="detail-section">
           <h2>{t('prices.history')}</h2>
+          {trend && Math.abs(trend.change) >= 0.005 && (
+            <p class="trend-hero">
+              <strong class={trend.change > 0 ? 'is-up' : 'is-down'}>{pctText(trend.change)}</strong> <span>{t('trends.productSince', { day: formatDay(new Date(trend.from)) })}</span>
+            </p>
+          )}
           <PriceChart series={series} per={per} currency={currency} />
           <p class="muted small">{t('prices.chartHint')}</p>
         </section>

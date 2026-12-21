@@ -23,6 +23,7 @@ Restaurant and recipe recommendations shared within a group: a map with filters 
    - Phase 5 (recipes, nutrition, own foods, drawn avatars) needs no new permissions and no `setup()` run: the new columns (`Recipes.course`, `Recipes.image`, `CustomFoods.gml`, `CustomFoods.diet`, `Users.avatar`) are added by the backend on first use.
    - Phase 6 (what can I cook, week plan, shopping list, devices and encrypted device sync, feedback, privacy note) needs no new permissions and no `setup()` run: the new tabs (`DeviceInbox`, `Feedback`) and columns (`AuthTokens.deviceName`, `AuthTokens.deviceKey`) are created by the backend on first use. The existing daily cleanup trigger now also clears old sync messages and emails the admin a digest of new feedback.
    - Phase 7 (grocery prices, smarter "what can I cook") needs no new permissions and no `setup()` run: the new tabs (`Stores`, `Products`, `Prices`) are created by the backend on first use, and the prices get their own revision counter (`PREV` in the Script Properties), which the backend also sets by itself.
+   - Phase 8 (error log and status page, opening hours, menu price changes, notification centre and emails, …) needs no new permissions, but **run `setup()` once** after pushing: it installs the new hourly trigger `mailNotifications` (notification emails). Until then the status page (profile → Manage members → Status) says setup is needed. The new columns (`Places.openingHours`, `Dishes.prevPrice`, `Dishes.prevAt`) are added by the backend on first use; the error log lives in the Script Properties (`ERRLOG`). The old, empty `Notifications` tab is no longer used and can be deleted.
 3. **Web app access:** Deploy → Manage deployments → the web app must run as *Me* with access *Anyone*.
 4. **GitHub Pages:** repo Settings → Pages → Source: *GitHub Actions*.
 
@@ -35,6 +36,8 @@ npm run dev        # local dev server (uses the API from frontend/.env)
 npm test           # unit tests
 npm run build      # type-check + production build
 ```
+
+The Content Security Policy (with Trusted Types) is added to production builds only, so check anything that loads resources or writes to the page with `npm run build && npx vite preview`.
 
 Tests outside the app (see [tests/README.md](tests/README.md)):
 

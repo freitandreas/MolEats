@@ -6,6 +6,7 @@
 /** A cell range was edited by hand: give the touched rows a new revision (and an id if missing). */
 function onSheetEdit(e) {
   if (!e || !e.range || typeof e.range.getSheet !== 'function') return;
+  markRun_('onSheetEdit');
   var sheet = e.range.getSheet();
   var table = sheet.getName();
   if (!SCHEMA[table]) return;
@@ -41,6 +42,7 @@ function onSheetEdit(e) {
 /** Rows, columns or tabs were removed (or similar): devices must reload everything. */
 function onSheetChange(e) {
   if (!e || typeof e.changeType !== 'string') return;
+  markRun_('onSheetChange');
   if (['EDIT', 'INSERT_ROW', 'INSERT_COLUMN', 'FORMAT'].indexOf(e.changeType) !== -1) return;
   withScriptLock_(function () {
     var props = PropertiesService.getScriptProperties();

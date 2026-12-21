@@ -394,3 +394,38 @@ describe('recipe prompt and estimated amounts', () => {
     expect(gramsOf(salt, foodsFromCatalog(catalog)[0])).toBe(3);
   });
 });
+
+describe('nutrition of a planned week', async () => {
+  const { weekNutrition, intakeFlags } = await import('./domain/nutrition');
+  const result = (kcal: number, protein: number, counted = 3, total = 3) =>
+    ({ perPortion: { kcal, protein }, per100g: {}, coverage: {}, grams: 500, gramsPerPortion: 250, unmatched: [], noAmount: [], counted, total }) as never;
+  const byId: Record<string, unknown> = { soup: result(400, 20), curry: result(700, 25, 4, 5), nothing: result(0, 0, 0, 3) };
+  const days = ['2026-12-21', '2026-12-22', '2026-12-23'];
+  const w = weekNutrition(
+    [
+      { date: '2026-12-21', recipeId: 'soup' },
+      { date: '2026-12-21', recipeId: 'curry' },
+      { date: '2026-12-22', recipeId: 'soup' },
+      { date: '2026-12-22' }, // free text
+      { date: '2026-12-23', recipeId: 'nothing' },
+      { date: '2026-12-30', recipeId: 'soup' }, // another week
+    ],
+    days,
+    (id) => (byId[id] as never) ?? null,
+  );
+  it('adds one portion per meal and day', () => {
+    expect(w.days.map((d) => d.perPerson.kcal ?? null)).toEqual([1100, 400, null]);
+    expect(w.days.map((d) => [d.meals, d.counted])).toEqual([[2, 2], [2, 1], [1, 0]]);
+  });
+  it('averages over the days with data and counts what is missing', () => {
+    expect(w.countedDays).toBe(2);
+    expect(w.avg.kcal).toBe(750);
+    expect(w.avg.protein).toBe(32.5);
+    expect([w.meals, w.counted, w.uncounted, w.partial]).toEqual([5, 3, 2, 1]);
+  });
+  it('flags nutrients far from the reference intake', () => {
+    const f = intakeFlags({ kcal: 2600, protein: 20, salt: 5, b12: 0.5, vitC: 100 });
+    expect(f.high.map((x) => x.key)).toEqual(['kcal']);
+    expect(f.low.map((x) => x.key)).toEqual(['b12', 'protein']);
+  });
+});

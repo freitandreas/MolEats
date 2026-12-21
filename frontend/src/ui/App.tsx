@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { me, requireSignIn, sessionEnded, signInRequest } from '../data/session';
+import { refused, waiting } from '../data/outbox';
 import { filters, search, syncError, syncState } from '../data/store';
 import { activeFilterCount } from '../domain/filters';
 import { t } from '../i18n';
 import { applyUpdate, needRefresh } from '../pwa';
 import { FilterSheet } from './FilterSheet';
 import { Icon } from './icons';
+import { OutboxPill } from './Outbox';
 import { MapView } from './MapView';
 import { MoreSheet } from './MoreSheet';
 import { PlaceDetail } from './PlaceDetail';
@@ -23,6 +25,10 @@ import { deviceSync, keepQuestion } from '../data/deviceSettings';
 import { feedbackRequest } from './feedback';
 import { PrivacyBanner } from './PrivacyBanner';
 import { syncChunk } from './sync/lazy';
+import { tourChunk } from './tour/lazy';
+import { tourOpen } from './tour/state';
+import { unreadCount } from '../data/notify';
+import { TourOffer } from './tour/TourOffer';
 
 export function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -48,7 +54,7 @@ export function App() {
   }, [sessionEnded.value]);
 
   return (
-    <div class="app">
+    <div class={`app${r.name === 'cooking' ? ' is-cooking' : ''}`}>
       <header class="topbar">
         <a class="brand" href="#/" aria-label="MolEats">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
@@ -81,12 +87,13 @@ export function App() {
           />
         </div>
         {!recipes && (
-          <button type="button" class="icon-btn" onClick={() => setFiltersOpen(true)} aria-label={t('filters.open')}>
+          <button type="button" class="icon-btn filter-btn" onClick={() => setFiltersOpen(true)} aria-label={t('filters.open')}>
             <Icon name="filter" />
             {nFilters > 0 && <span class="dot-count">{nFilters}</span>}
           </button>
         )}
-        <button type="button" class="icon-btn" onClick={() => setMoreOpen(true)} aria-label={t('more.open')}>
+        <BellButton />
+        <button type="button" class="icon-btn more-btn" onClick={() => setMoreOpen(true)} aria-label={t('more.open')}>
           <Icon name="more" />
         </button>
         <AccountButton />
@@ -132,6 +139,8 @@ export function App() {
       {feedbackRequest.value && <contrib.With quiet render={(c) => <c.FeedbackSheet />} />}
       {keepQuestion.value && me.value && <syncChunk.With quiet render={(s) => <s.KeepConsentSheet />} />}
       <PrivacyBanner />
+      <TourOffer />
+      {tourOpen.value && <tourChunk.With quiet render={(m) => <m.Tour />} />}
     </div>
   );
 }
@@ -176,10 +185,18 @@ function Panel() {
       return <pricesChunk.With render={(m) => <m.ReceiptPage id={r.id} />} />;
     case 'product':
       return <pricesChunk.With render={(m) => <m.ProductPage id={r.id} />} />;
+    case 'chain':
+      return <pricesChunk.With render={(m) => <m.ChainPage chain={r.id} />} />;
+    case 'store':
+      return <pricesChunk.With render={(m) => <m.StorePage id={r.id} />} />;
     case 'privacy':
       return <accountPages.With render={(p) => <p.PrivacyPage />} />;
+    case 'notifications':
+      return <accountPages.With render={(p) => <p.NotificationsPage />} />;
     case 'recipe':
       return <recipeChunk.With render={(m) => <m.RecipePage id={r.id} version={r.version} />} />;
+    case 'cooking':
+      return <recipeChunk.With render={(m) => <m.CookMode id={r.id} servings={r.servings} />} />;
     case 'recipeNew':
       return <contrib.With render={(c) => <c.RecipeEditorPage mode="new" />} />;
     case 'recipeEdit':
@@ -191,11 +208,24 @@ function Panel() {
   }
 }
 
+/** Members only: the notification centre, with the number of unread notes. */
+function BellButton() {
+  if (!me.value) return null;
+  const n = unreadCount.value;
+  const label = n ? t('notify.openUnread', { n }) : t('notify.open');
+  return (
+    <a class={`icon-btn bell-btn${route.value.name === 'notifications' ? ' active' : ''}`} href="#/notifications" aria-label={label} title={label}>
+      <Icon name="bell" />
+      {n > 0 && <span class="dot-count">{n > 99 ? '99+' : n}</span>}
+    </a>
+  );
+}
+
 function AccountButton() {
   const m = me.value;
   if (!m) {
     return (
-      <button type="button" class="icon-btn" onClick={() => requireSignIn()} aria-label={t('account.signIn')} title={t('account.signIn')}>
+      <button type="button" class="icon-btn account-btn" onClick={() => requireSignIn()} aria-label={t('account.signIn')} title={t('account.signIn')}>
         <Icon name="user" />
       </button>
     );
@@ -219,7 +249,8 @@ function NoticeToast() {
 
 function SyncToast() {
   const s = syncState.value;
-  if (s === 'idle') return null;
+  if (waiting.value.length || refused.value.length) return <OutboxPill />;
+  if (s === 'idle') return <OutboxPill />;
   return (
     <div class={`toast toast-${s}`} role="status" aria-live="polite">
       {s === 'syncing' && <span class="spinner" aria-hidden="true" />}

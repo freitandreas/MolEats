@@ -3,7 +3,7 @@ import { applySync, applyWrite, emptyReplica, mergeRows, stripPending } from './
 import { cityKey, priceSymbol } from './domain/geo';
 import { appendAnswer, dishPictures, parseMenuAnswer, parsePrice, placePictures, toServerDish } from './domain/menuImport';
 import { applyFacts, bilingual, factChanges } from './domain/placeImport';
-import { dishHits, dishRef, dishScores, formatPrice, menuSections, recommended } from './domain/dishes';
+import { dishHits, dishKeys, dishPriceChange, dishRef, dishScores, formatPrice, menuPriceChanges, menuSections, recommended } from './domain/dishes';
 import { applyOsmTags, emptyDraft, findExisting, photonToDraft, type PhotonFeature } from './domain/osm';
 import { coverPhoto, initials, photoUrl } from './domain/photos';
 import { parseHash } from './ui/routes';
@@ -371,7 +371,7 @@ describe('restaurant import', () => {
       restaurant: {
         name: 'Tofu und Chili', address: 'Burggasse 76', postcode: '1070', city: 'Wien', country: 'at', website: 'https://tofu.example/',
         phone: '+43 1 234567', cuisines: ['Chinese', 'Sichuan', 'noodle'], tags: ['takeaway', 'free_wifi'], priceLevel: 2, currency: 'EUR',
-        description: { de: 'Sichuanküche.', en: 'Sichuan food.' }, hours: { de: 'Di–So 11–22', en: 'Tue–Sun 11–22' }, wikipedia: null,
+        description: { de: 'Sichuanküche.', en: 'Sichuan food.' }, openingHours: 'Di-So 11-22; Mo off', hours: { de: 'Küche bis 21:30', en: 'Kitchen until 21:30' }, wikipedia: null,
         dietEstimate: { vegan: 4, glutenFree: 2, keto: 5, halal: 9 },
       },
       pictures: [{ url: 'https://tofu.example/img/room.jpg' }, { url: 'https://tofu.example/img/mapo.jpg', dish: 'Mapo Tofu' }, { url: 'https://tofu.example/logo.svg' }, { url: 'javascript:alert(1)' }, 'https://tofu.example/img/x.webp', { url: 'https://tofu.example/img/old.jpg', dish: 'Not on the menu' }],
@@ -387,6 +387,13 @@ describe('restaurant import', () => {
     expect(r.kind).toBe('restaurant');
     expect(r.place).toMatchObject({ name: 'Tofu und Chili', country: 'AT', cuisines: ['chinese', 'asian'], cuisineDetail: 'Sichuan', tags: ['takeaway'], priceLevel: 2, dietEstimate: { vegan: 4, gluten_free: 2 } });
     expect(r.place!.wiki).toBeUndefined();
+    expect(r.place).toMatchObject({ openingHours: 'Tu-Su 11:00-22:00; Mo off', hours: { en: 'Kitchen until 21:30' } });
+    // older answers: the hours as text only
+    const old = parseMenuAnswer(answer().replace('"openingHours":"Di-So 11-22; Mo off","hours":{"de":"Küche bis 21:30","en":"Kitchen until 21:30"}', '"hours":{"de":"Di–So 11–22, Mo Ruhetag","en":"Tue–Sun 11–22"}'), 'EUR');
+    expect(old.place!.openingHours).toBe('Tu-Su 11:00-22:00; Mo off');
+    expect(old.place!.hours).toBeUndefined(); // only repeated the hours
+    const odd = parseMenuAnswer(answer().replace('"openingHours":"Di-So 11-22; Mo off"', '"openingHours":"Mo-Fr 11:00+"'), 'EUR');
+    expect(odd.place!.openingHours).toBeUndefined();
     expect(r.dishes.map((d) => [d.nameOrig, d.picture])).toEqual([['Mapo Tofu', 'https://tofu.example/img/mapo.jpg'], ['Dan Dan Mian', 'https://tofu.example/img/dandan.jpg']]);
     expect(r.pictures.map((p) => p.url)).toEqual(['https://tofu.example/img/room.jpg', 'https://tofu.example/img/mapo.jpg', 'https://tofu.example/img/x.webp', 'https://tofu.example/img/old.jpg', 'https://tofu.example/img/dandan.jpg']);
     expect(placePictures(r).map((p) => p.url)).toEqual(['https://tofu.example/img/room.jpg', 'https://tofu.example/img/x.webp', 'https://tofu.example/img/old.jpg']);
@@ -404,9 +411,11 @@ describe('restaurant import', () => {
   it('fills only the empty fields of the add form', () => {
     const r = parseMenuAnswer(answer(), 'EUR');
     const start = { ...emptyDraft(), name: 'Tofu & Chili', city: 'Vienna', tags: ['cash_only'] };
-    const { draft, filled } = applyFacts(start, r.place!, 'en');
-    expect(draft).toMatchObject({ name: 'Tofu & Chili', city: 'Vienna', address: 'Burggasse 76', country: 'AT', cuisines: ['chinese', 'asian'], tags: ['cash_only', 'takeaway'], note: 'Sichuan food.', hours: 'Tue–Sun 11–22', lat: null });
-    expect(filled).toEqual(['address', 'postcode', 'country', 'website', 'phone', 'cuisineDetail', 'cuisines', 'tags', 'priceLevel', 'note', 'hours']);
+    const words = { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], closed: 'closed', always: 'Open 24 hours' };
+    const { draft, filled } = applyFacts(start, r.place!, 'en', words);
+    expect(draft).toMatchObject({ name: 'Tofu & Chili', city: 'Vienna', address: 'Burggasse 76', country: 'AT', cuisines: ['chinese', 'asian'], tags: ['cash_only', 'takeaway'], note: 'Sichuan food.', hours: 'Kitchen until 21:30', openingHours: 'Tue–Sun 11:00–22:00; Mon closed', lat: null });
+    expect(filled).toEqual(['address', 'postcode', 'country', 'website', 'phone', 'cuisineDetail', 'cuisines', 'tags', 'priceLevel', 'note', 'hours', 'openingHours']);
+    expect(applyFacts({ ...start, openingHours: 'Mo-Fr 9-17' }, r.place!, 'en', words).draft.openingHours).toBe('Mo-Fr 9-17');
     expect(bilingual('Sichuan food.', r.place!.description, 'en')).toEqual({ de: 'Sichuanküche.', en: 'Sichuan food.' });
     expect(bilingual('My own words', r.place!.description, 'en')).toBe('My own words');
     expect(bilingual('', r.place!.description, 'en')).toBe('');
@@ -415,7 +424,9 @@ describe('restaurant import', () => {
     const r = parseMenuAnswer(answer(), 'EUR');
     const p = place({ address: 'Burggasse 76', website: 'https://tofu.example', priceSource: 'menu', note: { en: 'Old note' } });
     const changes = Object.fromEntries(factChanges(p, r.place!).map((c) => [c.field, c]));
-    expect(Object.keys(changes).sort()).toEqual(['city', 'country', 'cuisineDetail', 'cuisines', 'dietEstimate', 'hours', 'note', 'phone', 'postcode', 'tags'].sort());
+    expect(Object.keys(changes).sort()).toEqual(['city', 'country', 'cuisineDetail', 'cuisines', 'dietEstimate', 'hours', 'note', 'openingHours', 'phone', 'postcode', 'tags'].sort());
+    expect(changes.openingHours).toMatchObject({ from: '', to: 'Tu-Su 11:00-22:00; Mo off', on: true });
+    expect(factChanges(place({ openingHours: 'Tu-Su 11:00-22:00; Mo off' }), r.place!).some((c) => c.field === 'openingHours')).toBe(false);
     expect(changes.postcode).toMatchObject({ from: '1060', to: '1070', on: false });
     expect(changes.city).toMatchObject({ to: 'Wien', on: true });
     expect(changes.tags).toMatchObject({ to: ['cash_only', 'takeaway'], on: true });
@@ -428,6 +439,23 @@ describe('restaurant import', () => {
 });
 
 describe('dishes', () => {
+  it('keys dishes like the server, so a dish keeps its key across menus', () => {
+    // same cases as tests/backend/menu.mjs
+    expect(dishKeys([{ nameOrig: 'Mapo Tofu' }, { nameOrig: 'Gong Bao' }, { nameOrig: 'Gong Bao' }, { nameOrig: 'ผัดไทย', name: { en: 'Pad thai' } }, { nameOrig: '麻婆' }, { nameOrig: 'Frühlingsrolle' }, { nameOrig: 'Käsespätzle mit Röstzwiebeln' }]))
+      .toEqual(['mapo-tofu', 'gong-bao', 'gong-bao-2', 'pad-thai', 'dish', 'fruhlingsrolle', 'kasespatzle-mit-rostzwiebeln']);
+  });
+  it('finds price changes against earlier menus', () => {
+    expect(dishPriceChange({ price: 15.9, prevPrice: 13.9 })).toBeCloseTo(0.1439, 3);
+    expect(dishPriceChange({ price: 13.9, prevPrice: 13.9 })).toBeNull();
+    expect(dishPriceChange({ price: 13.9 })).toBeNull();
+    expect(dishPriceChange({ prevPrice: 13.9 })).toBeNull();
+    const c = menuPriceChanges([{ price: 11, prevPrice: 10 }, { price: 12.1, prevPrice: 10 }, { price: 9, prevPrice: 10 }, { price: 5 }])!;
+    expect([c.up, c.down]).toEqual([2, 1]);
+    expect(c.upAvg).toBeCloseTo(0.1537, 3); // geometric mean of +10 % and +21 %
+    expect(c.downAvg).toBeCloseTo(-0.1, 6);
+    expect(menuPriceChanges([{ price: 5 }])).toBeNull();
+  });
+
   const dish = (id: string, key: string, section: string): Dish => ({ id: `dabc-${id}`, placeId: 'p1', menuId: 'm1', key, section: { de: section, en: section } });
   it('groups by section in menu order and finds recommendations', () => {
     const list = [dish('2', 'b', 'Mains'), dish('a', 'c', 'Drinks'), dish('0', 'a', 'Starters'), dish('1', 'd', 'Mains')];
@@ -456,5 +484,52 @@ describe('dishes', () => {
     expect(formatPrice(14.5, 'EUR', 'de').replace(/\s/g, ' ')).toBe('€ 14,50');
     expect(formatPrice(980, 'JPY', 'en')).toBe('JP¥980');
     expect(formatPrice(undefined, 'EUR', 'en')).toBe('');
+  });
+});
+
+describe('trusted types HTML check', async () => {
+  const { checkHtml } = await import('./trustedTypes');
+  it('lets Leaflet markup through', () => {
+    for (const html of [
+      '<svg/>',
+      '<span aria-hidden="true">&#215;</span>',
+      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+      '<a href="https://leafletjs.com" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"/></svg> Leaflet</a>',
+      'plain text',
+    ])
+      expect(checkHtml(html)).toBe(html);
+  });
+  it('blocks anything that could run code', () => {
+    for (const html of [
+      '<img src=x onerror=alert(1)>',
+      '<img src="https://x.example/a.png">',
+      '<a href="javascript:alert(1)">x</a>',
+      '<span onclick="alert(1)">x</span>',
+      '<span style="background:url(x)">x</span>',
+      '<script>alert(1)</script>',
+      '<svg><script>alert(1)</script></svg>',
+      '<a href=https://x.example>x</a>',
+      'a < b <',
+      '<iframe srcdoc="x"></iframe>',
+    ])
+      expect(() => checkHtml(html)).toThrow();
+  });
+});
+
+describe('error reports', async () => {
+  const { vi } = await import('vitest');
+  vi.stubGlobal('location', new URL('https://ann.github.io/MolEats/#/prices/receipt'));
+  const { codePlace, stackPlace } = await import('./data/errorReport');
+  it('keeps only places in the app’s own code', () => {
+    expect(codePlace('https://ann.github.io/MolEats/assets/index-Ab12.js', 1, 2345)).toBe('assets/index-Ab12.js:1:2345');
+    expect(codePlace('chrome-extension://abc/content.js', 1, 2)).toBe('');
+    expect(codePlace('https://other.example/x.js', 1, 2)).toBe('');
+    expect(codePlace('', 1, 2)).toBe('');
+  });
+  it('finds the first app line of a stack', () => {
+    const stack = 'TypeError: x is undefined\n    at f (chrome-extension://abc/c.js:1:1)\n    at g (https://ann.github.io/MolEats/assets/prices-Zz9.js:3:77)\n    at h (https://ann.github.io/MolEats/assets/index-Ab12.js:1:5)';
+    expect(stackPlace(stack)).toBe('assets/prices-Zz9.js:3:77');
+    expect(stackPlace('g@https://ann.github.io/MolEats/assets/index-Ab12.js:1:5')).toBe('assets/index-Ab12.js:1:5');
+    expect(stackPlace(undefined)).toBe('');
   });
 });

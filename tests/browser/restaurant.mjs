@@ -25,6 +25,15 @@ for (const t of ['Users', 'Ratings', 'Comments', 'Photos', 'History', 'Menus', '
 tables.Users.push({ id: 'u1', rev: 1, name: 'Ann Berg', role: 'admin' }, { id: 'u2', rev: 1, name: 'Bob Kim', role: 'member' });
 tables.Ratings.push({ id: 'rbob', rev: 1, targetType: 'place', targetId: 'thai-isaan-kitchen', userId: 'u2', overall: 5, details: { food: 5 }, diets: { vegan: 5 }, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', createdBy: 'u2' });
 tables.Comments.push({ id: 'cbob', rev: 1, targetType: 'place', targetId: 'thai-isaan-kitchen', kind: 'comment', text: 'Best larb in town!\nTry the som tam.', createdAt: '2026-12-02T10:00:00Z', updatedAt: '2026-12-02T10:00:00Z', createdBy: 'u2' });
+// Open now: one place always open, one that opens in two hours (Vienna time)
+const [vh, vm] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
+const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const later = (vh * 60 + vm + 120) % 1440;
+const LATER_HOURS = `Mo-Su ${hhmm(later)}-${hhmm(later + 60)}`;
+tables.Places.push(
+  { id: 'night-owl-ab12cd', rev: 1, name: 'Night Owl Diner', cuisines: ['burger'], address: 'Lerchenfelder Straße 3', postcode: '1070', city: 'Wien', country: 'AT', lat: 48.2045, lng: 16.348, openingHours: '24/7', createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', createdBy: 'u2' },
+  { id: 'later-bar-ab12cd', rev: 1, name: 'Later Bar', cuisines: ['burger'], address: 'Lerchenfelder Straße 5', postcode: '1070', city: 'Wien', country: 'AT', lat: 48.2046, lng: 16.3485, openingHours: LATER_HOURS, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', createdBy: 'u2' },
+);
 let rev = snapshot.rev || 1;
 const state = { me: null, calls: [], images: [], osm: [], previews: [], wiki: [] };
 const ok = (data) => ({ ok: true, v: 1, data });
@@ -223,7 +232,7 @@ function wikipedia(url) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); }); // banner: see kitchen.mjs, tour: tour.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());
@@ -285,7 +294,7 @@ const PHO = {
     name: 'Pho Bar', address: 'Neubaugasse 1', postcode: '1070', city: 'Wien', country: 'AT', website: 'https://pho.example/', phone: '+43 1 5550100',
     cuisines: ['vietnamese', 'Northern Vietnamese'], tags: ['takeaway', 'lunch_spot'], priceLevel: 1, currency: 'EUR', menuDate: '2026-11',
     description: { de: 'Kleine Pho-Küche mit Suppen aus dem Norden Vietnams.', en: 'Small pho kitchen with soups from northern Vietnam.' },
-    hours: { de: 'Mo–Sa 11–21', en: 'Mon–Sat 11am–9pm' }, wikipedia: null, dietEstimate: { vegan: 3, vegetarian: 4 },
+    openingHours: 'Mo-Sa 11:00-21:00', hours: { de: 'Küche bis 20:30', en: 'Kitchen until 8.30 pm' }, wikipedia: null, dietEstimate: { vegan: 3, vegetarian: 4 },
   },
   pictures: [
     { url: 'https://pho.example/img/room.jpg', page: 'https://pho.example/' },
@@ -347,7 +356,8 @@ check((await val('.editor select')) === 'AT', 'country filled in');
 const chips = await texts(phone, '.editor .chip-btn.active');
 check(chips.includes('Vietnamese') && chips.includes('Takeaway') && chips.includes('Lunch spot') && chips.includes('€'), `cuisine, tags and price (${chips.join(', ')})`);
 const areas = await phone.$$eval('.editor textarea', (els) => els.map((el) => el.value));
-check(areas.includes('Mon–Sat 11am–9pm') && areas.includes('Small pho kitchen with soups from northern Vietnam.'), 'hours and note in English');
+check(areas.includes('Mon–Sat 11:00–21:00; Sun closed') && areas.includes('Kitchen until 8.30 pm') && areas.includes('Small pho kitchen with soups from northern Vietnam.'), `opening hours, their note and the description in English (${JSON.stringify(areas)})`);
+check((await text(phone, '.hours-preview')) === 'Understood: Mon–Sat 11:00–21:00; Sun closed', `how the hours were understood (${await text(phone, '.hours-preview')})`);
 check((await phone.$$('.field.is-ai')).length >= 9, `filled fields marked (${(await phone.$$('.field.is-ai')).length})`);
 await phone.waitForFunction(() => document.querySelector('.editor [role=status]')?.textContent.includes('Pin set'), { timeout: 4000 }).catch(() => {});
 check((await text(phone, '.editor fieldset [role=status]')) === 'Pin set from the address – please check it.', `pin from the address (${await text(phone, '.editor fieldset [role=status]')})`);
@@ -368,7 +378,8 @@ await phone.click('.editor button[type=submit]');
 await phone.waitForFunction(() => location.hash.endsWith('/menu'), { timeout: 5000 }).catch(() => {});
 const pc = last('place.create');
 const np = pc?.args.place ?? {};
-check(np.note === 'Tiny place, great broth.' && np.hours?.de === 'Mo–Sa 11–21' && np.hours?.en === 'Mon–Sat 11am–9pm', `edited note alone, untouched hours in both languages (${JSON.stringify([np.note, np.hours])})`);
+check(np.note === 'Tiny place, great broth.' && np.hours?.de === 'Küche bis 20:30' && np.hours?.en === 'Kitchen until 8.30 pm', `edited note alone, untouched hours note in both languages (${JSON.stringify([np.note, np.hours])})`);
+check(np.openingHours === 'Mo-Sa 11:00-21:00; Su off', `opening hours sent in the stored form (${np.openingHours})`);
 check(np.dietEstimate?.vegan === 3 && !np.wiki && Math.abs(np.lat - 48.2) < 0.01, 'diet estimate and pin sent');
 const newId = pc && JSON.parse(JSON.stringify(state.calls)).find((c) => c.action === 'place.importPictures')?.args.placeId;
 const pics1 = state.calls.find((c) => c.action === 'place.importPictures');
@@ -390,7 +401,9 @@ const pics2 = last('place.importPictures');
 check(pics2 && pics2.args.scan === false && JSON.stringify(pics2.args.pictures) === JSON.stringify([{ url: 'https://pho.example/img/bowl.jpg', dish: 'Phở Bò' }, { url: 'https://pho.example/img/rolls.jpg', dish: 'Gỏi Cuốn' }]), `dish pictures imported after the menu (${JSON.stringify(pics2?.args)})`);
 await phone.waitForSelector('#menu .dish-row');
 check((await phone.$$('#menu img.dish-thumb')).length >= 2, `dish rows with pictures (${(await phone.$$('#menu img.dish-thumb')).length})`);
-check((await text(phone, '.hours span')) === 'Mon–Sat 11am–9pm', 'opening hours on the place page');
+check(/^(Open until 21:00|Closes soon · 21:00|Closed · opens (tomorrow |Mon )?11:00)$/.test(await text(phone, '.hours-box .open-mark')), `open or closed on the place page (${await text(phone, '.hours-box .open-mark')})`);
+check((await text(phone, '.hours-note')) === 'Kitchen until 8.30 pm', 'the note under the hours');
+check((await phone.$$('.hours-week tr')).length === 7 && (await phone.$$('.hours-week tr.is-today')).length === 1, 'the week, today marked');
 check(!!(await phone.$('.detail-hero img')), 'hero picture');
 check(/^Source: pho\.example$/.test(await text(phone, '.detail-hero figcaption a')), `hero credits the website (${await text(phone, '.detail-hero figcaption a')})`);
 await phone.click('#menu a.dish-row:has(img.dish-thumb)');
@@ -411,6 +424,24 @@ await phone.screenshot({ path: `${OUT}/r4-place.png`, fullPage: true });
 await phone.goto(BASE + '#/list', { waitUntil: 'networkidle2' });
 await phone.waitForSelector('.card');
 check(await phone.$$eval('.card', (els) => els.some((el) => el.textContent.includes('Pho Bar') && el.querySelector('img.card-thumb'))), 'list card with picture');
+
+// 7b. open now: on the cards, and as a filter
+const mark = (name) => phone.$$eval('.card', (els, n) => els.find((el) => el.textContent.includes(n))?.querySelector('.open-mark')?.textContent ?? null, name);
+check((await mark('Night Owl Diner')) === 'Open 24 hours', `always open (${await mark('Night Owl Diner')})`);
+check(/^(Opens \d\d:\d\d|Closed)$/.test((await mark('Later Bar')) ?? ''), `opens later (${await mark('Later Bar')}, ${LATER_HOURS})`);
+check((await mark('Kojiro Sushi')) === null, 'no mark without known hours');
+await phone.click('button[aria-label="Open filters"]');
+await phone.waitForSelector('.sheet label.check');
+await phone.$$eval('.sheet label.check', (els) => els.find((el) => el.textContent.startsWith('Open now')).querySelector('input').click());
+await sleep(150);
+check(/Open now \(opening hours known for \d+ places\)/.test((await texts(phone, '.sheet label.check')).join('|')), 'the filter says how many places have known hours');
+await clickText(phone, '.sheet .btn-primary', 'Show');
+await sleep(200);
+const openCards = await texts(phone, '.card .card-title');
+check(openCards.includes('Night Owl Diner') && !openCards.includes('Later Bar') && !openCards.includes('Kojiro Sushi'), `only places open now (${openCards.join(', ')})`);
+check((await phone.$$('.card .open-mark.is-closed')).length === 0, 'no closed place listed');
+await phone.screenshot({ path: `${OUT}/r4b-open-now.png` });
+await phone.evaluate(() => localStorage.removeItem('moleats.filters'));
 check((await overflowX(phone)) <= 0, 'list has no horizontal overflow');
 
 // 8. update an existing place with AI
@@ -427,7 +458,7 @@ check(clip2.includes('Restaurant: Thai Isaan Kitchen') && clip2.includes('Gumpen
 const thai = snapshot.tables.Places.find((p) => p.id === 'thai-isaan-kitchen');
 const upd = {
   ...PHO,
-  restaurant: { ...PHO.restaurant, name: 'Thai Isaan Kitchen', address: thai.address, postcode: '1061', city: 'Wien', website: 'https://thai.example/', phone: '+43 1 5550199', cuisines: ['thai'], cuisineDetail: 'Isaan', tags: ['takeaway'], hours: { de: 'Täglich 11–22', en: 'Daily 11am–10pm' }, description: { de: 'Isaan-Küche.', en: 'Isaan food.' }, dietEstimate: { vegan: 4 } },
+  restaurant: { ...PHO.restaurant, name: 'Thai Isaan Kitchen', address: thai.address, postcode: '1061', city: 'Wien', website: 'https://thai.example/', phone: '+43 1 5550199', cuisines: ['thai'], cuisineDetail: 'Isaan', tags: ['takeaway'], openingHours: undefined, hours: { de: 'Täglich 11–22', en: 'Daily 11am–10pm' }, description: { de: 'Isaan-Küche.', en: 'Isaan food.' }, dietEstimate: { vegan: 4 } },
   pictures: [{ url: 'https://thai.example/img/larb.jpg', dish: 'Larb' }],
   dishes: [],
 };
@@ -447,13 +478,13 @@ await clickText(phone, '.sticky-actions .btn-primary', 'Save');
 await phone.waitForFunction(() => location.hash === '#/place/thai-isaan-kitchen', { timeout: 5000 }).catch(() => {});
 const pu = last('place.update');
 const changed = Object.keys(pu?.args.changes ?? {}).sort();
-check(pu && pu.args.id === 'thai-isaan-kitchen' && changed.includes('postcode') && changed.includes('hours') && changed.includes('website') && pu.args.changes.postcode === '1061', `place.update with the ticked facts (${changed.join(',')})`);
-check(JSON.stringify(pu.args.changes.hours) === JSON.stringify({ de: 'Täglich 11–22', en: 'Daily 11am–10pm' }), 'hours in both languages');
+check(pu && pu.args.id === 'thai-isaan-kitchen' && changed.includes('postcode') && changed.includes('openingHours') && changed.includes('website') && pu.args.changes.postcode === '1061', `place.update with the ticked facts (${changed.join(',')})`);
+check(pu.args.changes.openingHours === 'Mo-Su 11:00-22:00' && !changed.includes('hours'), 'an older answer’s text hours become the stored form, without a repeated note');
 check(!state.calls.some((c, i) => c.action === 'menu.import' && i > state.calls.indexOf(pu)), 'no menu import without dishes');
 await sleep(2000);
 const pics3 = last('place.importPictures');
 check(pics3 && pics3.args.placeId === 'thai-isaan-kitchen' && pics3.args.scan === true && JSON.stringify(pics3.args.pictures) === JSON.stringify([{ url: 'https://thai.example/img/larb.jpg' }]), `pictures with scan, unmatched dish picture counts for the place (${JSON.stringify(pics3?.args)})`);
-check((await text(phone, '.hours span')) === 'Daily 11am–10pm', 'new hours shown');
+check(/^(Open until 22:00|Closes soon · 22:00|Closed · opens (tomorrow )?11:00)$/.test(await text(phone, '.hours-box .open-mark')), `new hours shown (${await text(phone, '.hours-box .open-mark')})`);
 check((await phone.evaluate(() => localStorage.getItem('moleats.placeImport.thai-isaan-kitchen'))) === null, 'update draft cleared');
 await phone.click('.history summary').catch(() => {});
 await sleep(200);
@@ -464,12 +495,16 @@ const desk = await newPage({ width: 1280, height: 860 });
 await desk.evaluateOnNewDocument(() => localStorage.setItem('moleats.lang', 'de'));
 await desk.goto(BASE + `#/place/thai-isaan-kitchen`, { waitUntil: 'networkidle2' });
 await desk.waitForSelector('.hours');
-check((await text(desk, '.hours span')) === 'Täglich 11–22', 'German opening hours');
+check(/^(Geöffnet bis 22:00|Schließt bald · 22:00|Geschlossen · öffnet (morgen )?11:00)$/.test(await text(desk, '.hours-box .open-mark')), `German opening hours (${await text(desk, '.hours-box .open-mark')})`);
+await desk.click('.hours-box summary');
+check((await texts(desk, '.hours-week th')).join(' ') === 'Mo Di Mi Do Fr Sa So' && (await text(desk, '.hours-week tr.is-today td')) === '11:00–22:00', 'German week');
 check((await text(desk, '.ai-update')) === 'Details, Karte und Bilder mit KI aktualisieren', 'German update button');
 await desk.screenshot({ path: `${OUT}/r6-desktop-de.png` });
 
 console.log('\nAPI calls:', state.calls.map((c) => `${c.action}${c.token ? '*' : ''}`).join(' '));
 console.log('OSM:', state.osm.join(' · '));
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 console.log('--- console');
 console.log(logs.filter((l) => !l.includes('[vite-plugin-pwa]') && !l.includes('Banner not shown')).join('\n') || '(none)');
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

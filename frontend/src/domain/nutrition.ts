@@ -257,3 +257,93 @@ export function bestFood(names: (string | undefined)[], foods: Food[]): Food | u
 
 export const foodName = (f: Food, lang: 'de' | 'en') => f.name[lang] || f.name.en;
 export const ltBoth = (v: LText | undefined): string[] => (!v ? [] : typeof v === 'string' ? [v] : [v.en, v.de].filter((x): x is string => !!x));
+
+/* ---------- a week of planned meals ---------- */
+
+export interface DayNutrition {
+  date: string;
+  /** Planned meals that day, and those with nutrition (a recipe with at least one counted ingredient). */
+  meals: number;
+  counted: number;
+  /** Sum of one portion of each counted meal (what one person eats of the plan). */
+  perPerson: Partial<Record<NutrientKey, number>>;
+}
+
+export interface WeekNutrition {
+  days: DayNutrition[];
+  /** Per person and day, over the days with at least one counted meal. */
+  avg: Partial<Record<NutrientKey, number>>;
+  countedDays: number;
+  meals: number;
+  counted: number;
+  /** Planned as free text (no recipe), or a recipe without nutrition. */
+  uncounted: number;
+  /** Counted meals that leave out some ingredients (no food or no weight). */
+  partial: number;
+}
+
+/**
+ * Nutrition per person for the planned meals of some days: one portion of each recipe meal (the
+ * number of servings planned is for how many people, not how much one eats).
+ */
+export function weekNutrition(
+  entries: { date: string; recipeId?: string }[],
+  days: string[],
+  nutritionOf: (recipeId: string) => NutritionResult | null,
+): WeekNutrition {
+  const cache = new Map<string, NutritionResult | null>();
+  const of = (id: string) => {
+    if (!cache.has(id)) cache.set(id, nutritionOf(id));
+    return cache.get(id)!;
+  };
+  let meals = 0;
+  let counted = 0;
+  let partial = 0;
+  const out: DayNutrition[] = days.map((date) => {
+    const day: DayNutrition = { date, meals: 0, counted: 0, perPerson: {} };
+    for (const e of entries) {
+      if (e.date !== date) continue;
+      day.meals++;
+      const n = e.recipeId ? of(e.recipeId) : null;
+      if (!n || !n.counted) continue;
+      day.counted++;
+      if (n.counted < n.total) partial++;
+      for (const k of NUTRIENTS) {
+        const v = n.perPortion[k];
+        if (v != null) day.perPerson[k] = (day.perPerson[k] ?? 0) + v;
+      }
+    }
+    meals += day.meals;
+    counted += day.counted;
+    return day;
+  });
+  const withData = out.filter((d) => d.counted > 0);
+  const avg: Partial<Record<NutrientKey, number>> = {};
+  for (const k of NUTRIENTS) {
+    const vals = withData.map((d) => d.perPerson[k]).filter((v): v is number => v != null);
+    if (vals.length) avg[k] = vals.reduce((a, b) => a + b, 0) / withData.length;
+  }
+  return { days: out, avg, countedDays: withData.length, meals, counted, uncounted: meals - counted, partial };
+}
+
+/**
+ * Nutrients far from the reference intake in a daily average: high (> 120 %) for the ones to limit,
+ * low (< 50 %) for protein, vitamins and minerals (energy and carbohydrates aren't goals).
+ */
+export function intakeFlags(avg: Partial<Record<NutrientKey, number>>): { low: { key: NutrientKey; pct: number }[]; high: { key: NutrientKey; pct: number }[] } {
+  const LIMIT: NutrientKey[] = ['kcal', 'fat', 'satFat', 'sugars', 'salt'];
+  const NOT_GOALS: NutrientKey[] = ['carbs'];
+  const low: { key: NutrientKey; pct: number }[] = [];
+  const high: { key: NutrientKey; pct: number }[] = [];
+  for (const key of NUTRIENTS) {
+    const v = avg[key];
+    const pct = v == null ? null : percentOfIntake(key, v);
+    if (pct == null) continue;
+    if (LIMIT.includes(key)) {
+      if (pct > 120) high.push({ key, pct });
+    } else if (pct < 50 && !NOT_GOALS.includes(key)) low.push({ key, pct });
+  }
+  low.sort((a, b) => a.pct - b.pct);
+  high.sort((a, b) => b.pct - a.pct);
+  return { low, high };
+}

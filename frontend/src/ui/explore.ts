@@ -1,4 +1,5 @@
 import { computed } from '@preact/signals';
+import { minute } from '../data/clock';
 import { savedSet } from '../data/session';
 import { filters, here, placeInfos, search, sortMode } from '../data/store';
 import { matchesFilters, matchesSearch, sortInfos } from '../domain/filters';
@@ -9,7 +10,8 @@ export const visibleInfos = computed(() => {
   const q = search.value.trim();
   const f = filters.value;
   const saved = savedSet.value;
-  const matched = placeInfos.value.filter((i) => matchesFilters(i, f, saved) && (!q || matchesSearch(i, q)));
+  const now = f.openNow ? minute.value : new Date(); // the list follows the clock only while "open now" is on
+  const matched = placeInfos.value.filter((i) => matchesFilters(i, f, saved, now) && (!q || matchesSearch(i, q)));
   const mode = here.value ? 'distance' : sortMode.value;
   return sortInfos(matched, mode, here.value, lang.value === 'de' ? 'de-AT' : 'en-GB');
 });

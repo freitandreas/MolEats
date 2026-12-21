@@ -1,13 +1,14 @@
 import { useState } from 'preact/hooks';
 import { requireSignIn } from '../../data/session';
 import { dishScoreByRef, filters, photosByTarget, userById } from '../../data/store';
-import { dietFlag, dishRef, formatPrice, menuSections, recommended, type DishScore } from '../../domain/dishes';
+import { dietFlag, dishPriceChange, dishRef, formatPrice, menuPriceChanges, menuSections, recommended, type DishScore } from '../../domain/dishes';
 import { DIET_LABELS } from '../../domain/labels';
 import { coverPhoto, photoUrl } from '../../domain/photos';
 import type { PlaceInfo } from '../../domain/places';
 import { formatDate, formatNumber, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Diet, type Dish, type Menu } from '../../types';
+import { ChangeBadge, pctText } from '../change';
 import { safeUrl } from '../common';
 import { contrib } from '../contrib/lazy';
 import { Icon } from '../icons';
@@ -17,6 +18,18 @@ import { go, hrefDish, hrefMenuImport } from '../router';
 export const DIET_MARK: Record<Diet, string> = { vegan: 'VG', vegetarian: 'V', gluten_free: 'GF', lactose_free: 'LF', halal: 'H' };
 const OPEN_ALL_UP_TO = 30;
 const OUTDATED_MS = 365 * 24 * 3600 * 1000;
+
+/** "was €12.90 (Nov 2026)" for a dish whose price changed. */
+export function wasText(dish: Dish, currency: string | undefined): string {
+  const price = formatPrice(dish.prevPrice, currency, lang.value);
+  return dish.prevAt ? t('menu.wasPrice', { price, date: formatMenuDate(dish.prevAt) }) : t('menu.wasPriceNoDate', { price });
+}
+
+/** "12 dishes dearer (on average +8 %), 2 cheaper (−5 %)" */
+export function changesText(c: { up: number; down: number; upAvg: number; downAvg: number }): string {
+  const part = (base: string, n: number, avg: number) => t(`${base}.${n === 1 ? 'one' : 'other'}` as MessageKey, { n, pct: pctText(avg) });
+  return [c.up ? part('menu.changesUp', c.up, c.upAvg) : '', c.down ? part('menu.changesDown', c.down, c.downAvg) : ''].filter(Boolean).join(', ');
+}
 
 /** "2026" / "Nov 2026" / "2 Nov 2026". */
 export function formatMenuDate(d: string | undefined): string {
@@ -61,6 +74,7 @@ export function MenuSection({ info }: { info: PlaceInfo }) {
   const by = menu.createdBy ? userById.value.get(menu.createdBy)?.name : undefined;
   const sources = (menu.sources ?? []).filter((s) => safeUrl(s.url));
   const openAll = shown.length <= OPEN_ALL_UP_TO || !!diet;
+  const changes = menuPriceChanges(info.dishes);
 
   return (
     <section class="detail-section" id="menu">
@@ -96,6 +110,12 @@ export function MenuSection({ info }: { info: PlaceInfo }) {
             ))}
           </ul>
         </details>
+      )}
+
+      {changes && (
+        <p class="menu-changes small">
+          <Icon name="trend" size={14} /> <span>{t('menu.changesIntro')} {changesText(changes)}.</span>
+        </p>
       )}
 
       <label class="select menu-diet">
@@ -148,6 +168,7 @@ function DishRow({ dish, currency, score }: { dish: Dish; currency?: string; sco
   const orig = dish.nameOrig && dish.nameOrig.toLowerCase() !== name.toLowerCase() ? dish.nameOrig : '';
   const desc = lt(dish.description);
   const thumb = dishThumb(dish);
+  const change = dishPriceChange(dish);
   return (
     <li>
       <a class={`dish-row${thumb ? ' has-thumb' : ''}`} href={hrefDish(dish.placeId, dish.key ?? dish.id)}>
@@ -160,6 +181,7 @@ function DishRow({ dish, currency, score }: { dish: Dish; currency?: string; sco
         </span>
         <span class="dish-side">
           <span class="dish-price">{formatPrice(dish.price, currency, lang.value)}</span>
+          {change !== null && <ChangeBadge change={change} title={wasText(dish, currency)} />}
           {score && (
             <span class="dish-score" title={tn('rating.count', score.count)}>
               ★ {formatNumber(score.avg)} <small>({score.count})</small>

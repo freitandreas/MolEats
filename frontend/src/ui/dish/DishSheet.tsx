@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { me, requireSignIn } from '../../data/session';
 import { dataReady, dishScoreByRef, dishes, photosByTarget, placeInfoById, ratingsByTarget, userById } from '../../data/store';
 import { checkTitles, wikiSummary, wikiUrl, type WikiPage, type WikiSummary } from '../../data/wiki';
-import { newClientId, optimistic, write } from '../../data/write';
-import { dietFlag, dishRef, formatPrice, pickName } from '../../domain/dishes';
+import { send } from '../../data/outbox';
+import { newClientId } from '../../data/write';
+import { dietFlag, dishPriceChange, dishRef, formatPrice, pickName } from '../../domain/dishes';
 import { DIET_LABELS } from '../../domain/labels';
 import { coverPhoto, photoUrl } from '../../domain/photos';
 import { errorText } from '../../errors';
 import { formatNumber, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import { DIETS, type Dish, type Photo, type Rating } from '../../types';
+import { ChangeBadge } from '../change';
 import { Sheet, safeUrl } from '../common';
 import { contrib } from '../contrib/lazy';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { CommentsSection } from '../place/Comments';
+import { wasText } from '../place/Menu';
 import { PhotoGrid } from '../place/Photos';
 import { uploading } from '../place/state';
 import { back, hrefDish, hrefPlace } from '../router';
@@ -105,7 +108,17 @@ function DishView({ dish, currency, placeName, onClose }: { dish: Dish; currency
           <p class="dish-where muted small">
             {[placeName, pickName(dish.section, l) || t(`menu.course.${dish.course ?? 'main'}` as MessageKey)].join(' · ')}
           </p>
-          {dish.price != null && <p class="dish-price-lg">{formatPrice(dish.price, currency, l)}</p>}
+          {dish.price != null && (
+            <p class="dish-price-lg">
+              {formatPrice(dish.price, currency, l)}
+              {dishPriceChange(dish) !== null && (
+                <>
+                  {' '}
+                  <ChangeBadge change={dishPriceChange(dish)!} /> <span class="dish-was muted">{wasText(dish, currency)}</span>
+                </>
+              )}
+            </p>
+          )}
           {desc && <p>{desc}</p>}
         </div>
 
@@ -165,11 +178,14 @@ function DishRating({ dish }: { dish: Dish }) {
     const now = new Date().toISOString();
     if (v === null) {
       if (!mine) return;
-      const undo = optimistic('Ratings', [{ id: mine.id, deleted: true }]);
       try {
-        await write('rating.delete', { targetType: 'dish', targetId: ref });
+        const r = await send('rating.delete', { targetType: 'dish', targetId: ref }, {
+          kind: 'rating',
+          label: t('outbox.label.ratingRemoved', { name: lt(dish.name) }),
+          show: [{ table: 'Ratings', rows: [{ id: mine.id, deleted: true }] }],
+        });
+        if (r.queued) showNotice(t('outbox.queued'));
       } catch (e) {
-        undo();
         showNotice(errorText(e), 'error');
       }
       return;
@@ -183,11 +199,14 @@ function DishRating({ dish }: { dish: Dish }) {
       overall: v,
       updatedAt: now,
     };
-    const undo = optimistic('Ratings', [{ ...row, pending: true } as Rating]);
     try {
-      await write('rating.set', { targetType: 'dish', targetId: ref, overall: v, clientId });
+      const r = await send('rating.set', { targetType: 'dish', targetId: ref, overall: v, clientId }, {
+        kind: 'rating',
+        label: t('outbox.label.rating', { name: lt(dish.name) }),
+        show: [{ table: 'Ratings', rows: [row] }],
+      });
+      if (r.queued) showNotice(t('outbox.queued'));
     } catch (e) {
-      undo();
       showNotice(errorText(e), 'error');
     }
   }

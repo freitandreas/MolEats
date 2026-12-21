@@ -23,7 +23,8 @@ export const hrefPlace = (id: string) => `#/place/${encodeURIComponent(id)}`;
 export const hrefMenuImport = (id: string) => `${hrefPlace(id)}/menu`;
 export const hrefPlaceImport = (id: string) => `${hrefPlace(id)}/import`;
 export const hrefRecipe = (id: string, version?: number) => `#/recipe/${encodeURIComponent(id)}${version ? `/v/${version}` : ''}`;
-export const RECIPE_ROUTES = new Set(['recipes', 'recipe', 'recipeNew', 'recipeEdit', 'recipeVary', 'cook', 'plan', 'shopping', 'prices', 'receiptNew', 'shelfNew', 'receipt', 'product']);
+export const hrefCooking = (id: string, servings?: number) => `#/recipe/${encodeURIComponent(id)}/cook${servings ? `/${servings}` : ''}`;
+export const RECIPE_ROUTES = new Set(['recipes', 'recipe', 'cooking', 'recipeNew', 'recipeEdit', 'recipeVary', 'cook', 'plan', 'shopping', 'prices', 'receiptNew', 'shelfNew', 'receipt', 'product', 'chain', 'store']);
 /** The recipe section's own pages (sub-tabs). */
 export const KITCHEN_ROUTES = new Set(['recipes', 'cook', 'plan', 'shopping', 'prices']);
 export const hrefDish = (placeId: string, key: string) => `${hrefPlace(placeId)}/dish/${encodeURIComponent(key)}`;

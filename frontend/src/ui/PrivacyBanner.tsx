@@ -17,6 +17,8 @@ function seen(): boolean {
 }
 
 const open = signal(!seen());
+/** The first-visit note is showing (the tour offer waits for it). */
+export const privacyNoticeOpen = open;
 
 export function PrivacyBanner() {
   if (!open.value) return null;

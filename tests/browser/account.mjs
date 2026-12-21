@@ -66,6 +66,32 @@ function api(action, args, token) {
       });
     case 'admin.setStatus':
       return ok({ status: args.status, mailed: args.status === 'active' });
+    case 'admin.status':
+      return ok({
+        version: 3,
+        serverTime: new Date().toISOString(),
+        revs: { main: 812, prices: 40, epoch: 'e1' },
+        mailQuota: 88,
+        setupNeeded: true,
+        tabs: [
+          { name: 'Places', rows: 210, missingCols: [] },
+          { name: 'Prices', rows: 0, missing: true, missingCols: ['id', 'rev'] },
+        ],
+        jobs: [
+          { handler: 'onSheetEdit', installed: true, type: 'ON_EDIT', lastRun: new Date(Date.now() - 3600e3).toISOString() },
+          { handler: 'onSheetChange', installed: false, type: '', lastRun: '' },
+          { handler: 'cleanupAuthTokens', installed: true, type: 'CLOCK', lastRun: '' },
+        ],
+        errors: state.errorsCleared
+          ? []
+          : [
+              { k: 'server', a: 'prices.sync', m: 'Unable to parse range: Stores!A:Z', d: 'Db:25', n: 4, f: '2026-12-20T10:00:00Z', l: new Date(Date.now() - 600e3).toISOString() },
+              { k: 'client', a: 'recipes', m: "TypeError: Cannot read properties of undefined (reading 'steps')", d: 'assets/recipe-Ab1.js:1:2345 · 2026-12-21T18:00', n: 1, f: '2026-12-21T09:00:00Z', l: '2026-12-21T09:00:00Z' },
+            ],
+      });
+    case 'admin.clearErrors':
+      state.errorsCleared = true;
+      return ok({ errors: [] });
     case 'review.info':
       return args.token === REVIEW
         ? ok({ user: { name: 'Neu Ling', email: 'new@x.com', requestNote: 'Hi!', createdAt: '2026-12-18T10:00:00Z', status: 'pending' }, used: false, expired: false })
@@ -83,7 +109,7 @@ function api(action, args, token) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); }); // banner: see kitchen.mjs, tour: tour.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('request', (req) => {
@@ -183,6 +209,19 @@ await phone.waitForSelector('.user-list');
 await sleep(300);
 await phone.screenshot({ path: `${OUT}/a8-admin.png`, fullPage: true });
 check((await overflowX(phone)) <= 0, 'admin page has no horizontal overflow');
+await phone.waitForSelector('.admin-status .error-entry');
+const statusText = await text(phone, '.admin-status');
+check(/Run setup\(\) once/.test(statusText) && /Tab Prices is missing/.test(statusText), 'status: setup and the missing tab are flagged');
+check(/Rows or tabs removed in the sheet: trigger missing/.test(statusText) && /Edits in the sheet: last run 1 hour ago/.test(statusText), 'status: triggers with their last run');
+check(/Emails left today: 88/.test(statusText) && /Data version 812/.test(statusText), 'status: email quota and revisions');
+check((await phone.$$('.admin-status .error-entry')).length === 2 && /4×/.test(statusText) && /prices\.sync/.test(statusText), 'status: the error log with counts');
+await phone.evaluate(() => document.querySelector('.admin-status').scrollIntoView());
+await phone.screenshot({ path: `${OUT}/a8b-admin-status.png` });
+const clearBtn = await phone.evaluateHandle(() => [...document.querySelectorAll('.admin-status .link-btn')].find((b) => b.textContent === 'Clear log'));
+phone.once('dialog', (d) => void d.accept());
+await clearBtn.click();
+await sleep(400);
+check(state.errorsCleared && (await text(phone, '.admin-status')).includes('No errors logged.'), 'clearing the log');
 await phone.click('.user-actions .btn-primary');
 await sleep(500);
 check((await text(phone, '.notice-toast')) === 'Approved – welcome email sent to new@x.com.', 'approve → welcome notice');
@@ -238,6 +277,8 @@ console.log('\nAPI calls:', state.calls.map((c) => `${c.action}${c.token ? '*' :
 const leaked = state.calls.filter((c) => c.action === 'sync' && c.token && state.calls.indexOf(c) < state.calls.findIndex((x) => x.action === 'auth.verifyCode' && x.args.code === '123456'));
 check(leaked.length === 0, 'no token sent before signing in');
 
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 console.log('--- console');
 console.log(logs.filter((l) => !l.includes('[vite-plugin-pwa]')).join('\n') || '(none)');
 await browser.close();

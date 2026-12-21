@@ -9,6 +9,7 @@ import { Icon } from '../icons';
 import { hrefRecipe } from '../router';
 import { PlanSheet, ShopSheet, slotLabel } from './KitchenSheets';
 import { KitchenNote, RecipeTabs } from './RecipeTabs';
+import { WeekNutrition } from './WeekNutrition';
 
 /** The week on screen (kept while moving around the app). */
 export const planWeek = signal(weekStart(isoDay(new Date())));
@@ -104,6 +105,7 @@ export function PlanPage() {
           <Icon name="cart" size={18} /> {t('plan.toShopping')}
         </button>
       </div>
+      <WeekNutrition entries={entries} days={days} />
       <FeedbackLink area="plan" />
 
       {adding && <PlanSheet date={adding} onClose={() => setAdding(null)} />}

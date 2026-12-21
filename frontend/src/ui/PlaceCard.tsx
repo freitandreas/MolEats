@@ -8,6 +8,7 @@ import type { Diet, Dish } from '../types';
 import { savedSet } from '../data/session';
 import { scoreClass } from './common';
 import { Icon } from './icons';
+import { OpenMark } from './openingHours';
 import { hrefPlace } from './router';
 
 /** Price level in the local currency's symbol: "€€", "££", "¥¥". */
@@ -65,6 +66,7 @@ export function PlaceCard({ info, onOpen, dishes }: { info: PlaceInfo; onOpen?: 
       <div class="card-meta">
         {p.priceLevel ? <span class="price">{priceText(p.priceLevel, info.country)}</span> : null}
         {whereText(info) ? <span>{whereText(info)}</span> : null}
+        <OpenMark info={info} />
         {saved ? <span class="saved-mark" title={t('save.saved')}><Icon name="bookmark" size={14} /></span> : null}
         {lens.value === 'rating' && vegan !== null ? (
           <span class="diet-mini">

@@ -33,6 +33,7 @@ import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { hrefRecipe, replaceRoute } from '../router';
 import { FoodPicker } from './FoodPicker';
+import { ShareButton } from '../copy';
 import { AnswerBox, CopyButton } from './MenuImport';
 import { CuisinePicker, PageTop } from './PlaceEditor';
 import { recipeFixPrompt, recipePrompt } from './recipePrompt';
@@ -709,6 +710,7 @@ function ImportPanel(props: {
           <strong>{t('menu.step.copy')}</strong>
           <div class="form-actions start">
             <CopyButton text={prompt} label={t('menu.copyPrompt')} primary />
+            <ShareButton text={prompt} photos={!validUrl} />
           </div>
         </li>
         <li>

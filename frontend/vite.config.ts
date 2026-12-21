@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 /**
  * Content Security Policy (GitHub Pages can't send headers, so it goes into a <meta> tag).
- * Scripts only from the app itself; network only to the services the app uses.
+ * Scripts only from the app itself; network only to the services the app uses; Trusted Types.
  * Only added to production builds (the dev server needs inline scripts for hot reload).
  */
 const CSP = [
@@ -19,6 +19,10 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
+  // No HTML or script strings into the DOM; script URLs only through src/trustedTypes.ts.
+  "require-trusted-types-for 'script'",
+  "trusted-types default",
+  "upgrade-insecure-requests",
 ].join('; ');
 
 function contentSecurityPolicy(): Plugin {
@@ -34,6 +38,7 @@ function contentSecurityPolicy(): Plugin {
 export default defineConfig({
   base: '/MolEats/',
   build: { target: 'es2022' },
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
   plugins: [
     preact(),
     contentSecurityPolicy(),

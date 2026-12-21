@@ -1,4 +1,5 @@
 import { computed } from '@preact/signals';
+import { minute } from '../data/clock';
 import { me, savedSet } from '../data/session';
 import { filters, placeInfos, search } from '../data/store';
 import { emptyFilters, matchesFilters, matchesSearch, type Filters } from '../domain/filters';
@@ -15,7 +16,9 @@ const options = computed(() => {
   const tags = new Set<string>();
   const cities = new Map<string, { name: string; country: string; count: number }>();
   let anyMenu = false;
+  let withHours = 0;
   for (const i of placeInfos.value) {
+    if (i.opening) withHours++;
     i.place.cuisines?.forEach((c) => cuisines.add(c));
     i.place.tags?.forEach((tag) => tags.add(tag));
     if (i.district) districts.add(i.district);
@@ -33,6 +36,7 @@ const options = computed(() => {
     districts: [...districts].sort((a, b) => a - b),
     tags: [...tags].sort((a, b) => label(TAGS, a).localeCompare(label(TAGS, b), locale)),
     anyMenu,
+    withHours,
   };
 });
 
@@ -48,7 +52,8 @@ export function FilterSheet({ open, onClose }: { open: boolean; onClose: () => v
   const countriesInView = new Set(f.cities.map((c) => c.split('|')[0]));
   const priceCountry = countriesInView.size === 1 ? [...countriesInView][0] : undefined;
   const saved = savedSet.value;
-  const count = placeInfos.value.filter((i) => matchesFilters(i, f, saved) && (!q || matchesSearch(i, q))).length;
+  const now = minute.value;
+  const count = placeInfos.value.filter((i) => matchesFilters(i, f, saved, now) && (!q || matchesSearch(i, q))).length;
   // Districts only make sense while Vienna is in view.
   const viennaInView = !f.cities.length || f.cities.some((c) => /^AT\|(Wien|Vienna)$/i.test(c));
 
@@ -160,6 +165,13 @@ export function FilterSheet({ open, onClose }: { open: boolean; onClose: () => v
             ))}
           </div>
         </fieldset>
+      )}
+
+      {o.withHours > 0 && (
+        <label class="check">
+          <input type="checkbox" checked={f.openNow} onChange={(e) => set({ openNow: e.currentTarget.checked })} />
+          {t('filters.openNow')} <span class="muted small">{tn('filters.openNowKnown', o.withHours)}</span>
+        </label>
       )}
 
       {me.value && (

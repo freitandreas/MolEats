@@ -53,7 +53,8 @@ Phone / browser — PWA on GitHub Pages
                                          ├─ Google Sheet: all data
                                          ├─ Drive folder: photos
                                          ├─ MailApp: emails (~100/day)
-                                         └─ time triggers: email outbox, digests, cleanup
+                                         ├─ Script Properties: settings, error log
+                                         └─ time triggers: notification emails (hourly), cleanup and digests (daily)
 ```
 
 ### Stack
@@ -73,6 +74,7 @@ Phone / browser — PWA on GitHub Pages
 ```
 backend/              Apps Script (clasp)
 frontend/             Vite + Preact app
+tests/                backend checks (mocked Apps Script) and browser checks (headless Chromium)
 tools/                one-off scripts: nutrition catalog, geocoding seed data
 data/seed/            initial restaurants
 docs/                 this concept
@@ -111,9 +113,11 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Until the server confirms, comments are marked "Sending…". Unconfirmed rows are dropped when the app restarts; the next sync brings what was really saved.
   - Every new row's id is derived from an id made on the device, so a retry never creates duplicates. Writes that change nothing don't raise the revision.
   - On the server, a write reads the cached public data under the lock instead of the sheet, so it costs one append or update call.
-  - An offline queue for writes may follow later.
+  - **Offline queue:** a rating, comment, photo, save, restaurant edit or feedback made without a connection (or when the request times out) is kept on the device and sent when the connection is back, in order (a comment before its photos), also after the app was closed. Its rows stay on screen marked as waiting; a pill in the top bar counts them. Only actions the server deduplicates are queued (they carry a client id or set a value), so sending one twice changes nothing. Adding a restaurant or a recipe and receipts need a connection. A change the server refuses later is undone on screen and listed as "couldn't send" with the reason and its text, so nothing is lost silently.
 - **Loading:**
   - The map library loads only when the map is shown.
+  - Only the active language is loaded: each dictionary is its own chunk, and switching loads the other one first.
+  - Recipes, the kitchen, prices, contributions, account pages, device sync, dish pages and the app tour are separate chunks, loaded when first opened.
   - The service worker keeps the app itself on the device.
   - Photos are resized on the phone before upload (max 1600 px) and served by Drive's image server in the size needed. They load only when scrolled into view.
 
@@ -136,7 +140,8 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Contribution limits per member: 30 new restaurants and 40 photos per day, 40 comments per hour, 4 photos per comment, 1000 saved items.
 - **Browser protection:** the session token has to be stored in the browser, so preventing malicious scripts in the page (XSS) is the main defence.
   - User and LLM content is always shown as text, never as HTML.
-  - A Content Security Policy allows scripts only from the app itself, network connections only to the services listed above (Apps Script, Photon, Nominatim, the English and German Wikipedia), and pictures only from Google's photo server and `upload.wikimedia.org`. Pictures from restaurant websites are never loaded from there: the backend stores a copy.
+  - A Content Security Policy allows scripts and styles only from the app itself, network connections only to the services listed above (Apps Script, Photon, Nominatim, the English and German Wikipedia), and pictures only from the map tiles, Google's photo server and `upload.wikimedia.org`. Pictures from restaurant websites are never loaded from there: the backend stores a copy. No plugins (`object-src 'none'`), no form posts, no `<base>` changes.
+  - **Trusted Types:** the policy requires them, so no HTML or script string can reach the page by accident. The app never writes HTML; only the map library does, for its own controls and the attribution, and that passes a narrow check (a few tags, no event handlers or styles, links only to https) or is refused. Script URLs (the service worker) only from this site.
   - All libraries are bundled; there are no third-party scripts.
   - API calls send no cookies (`credentials: 'omit'`). The token is in the request body, so cross-site request forgery doesn't apply.
 - **OpenStreetMap services:** the device talks to Photon and Nominatim directly. They receive only the typed search text and a map position, never anything about the member.
@@ -147,6 +152,7 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
   - Both are rate-limited, so the app can't be used to spam people.
   - The admin review link works once and needs a button press.
 - **Logs and dependencies:** logs contain no email addresses or tokens. Dependencies are pinned by the lockfile.
+- **Error log:** server errors and errors the app reports (`log.client`: message, file and line, screen, app build; at most 3 per page load, 20 from all devices together per 10 minutes) go into a short log in the Script Properties (40 entries, the same error counted instead of repeated). No user ids or names; email addresses and long tokens or ids in messages are masked. Only the admin sees it.
 - **Known limits:**
   - GitHub Pages can't send security headers. The CSP is set in the page instead, and the app refuses to run inside a frame.
   - Anyone can call the public API. Caching and rate limits keep that cheap, but a deliberate attacker could use up Apps Script quotas. That's acceptable for a small group app.
@@ -155,7 +161,7 @@ Each Apps Script call takes about 1–3 s. The rule: nobody waits for one.
 - **Device sync limits:** a device sets only its own key and lists or signs out only its member's devices. A message is at most 90,000 characters (45,000 when kept in the sheet), with at most 10 per request, and goes only to the member's own live sessions.
 - **Feedback:** members only, 20 per day, 3 to 2000 characters, shown as text. It is private: only the admin sees it in the app.
 - **No tracking:** no cookies, analytics or ads. The app only stores what it needs on the device. A one-time banner says so and links to the privacy note (`#/privacy`).
-- **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup`, the two sheet triggers and the daily `cleanupAuthTokens`.
+- **No HTML from the script:** the script never serves HtmlService pages. Any such page would let every visitor call every public script function through `google.script.run` with the admin's rights. Internal functions end with `_`, and the only public ones are `doGet`, `doPost`, `setup`, the two sheet triggers, the daily `cleanupAuthTokens` and the hourly `mailNotifications`.
 - **Transport:** plain `fetch` to the web app (text/plain body, no cookies) works in Chromium and Firefox, tested in Phase 1. The iframe bridge from Notfallplan is not needed.
 
 ## 4. Shared building blocks
@@ -232,12 +238,14 @@ Restaurants, dishes and recipes use the same parts.
   - diets, each with a minimum number of stars: vegan, vegetarian, gluten-free, lactose-free, halal
   - minimum overall rating, city, and district (Vienna only)
   - tags: cash only, book ahead, no reservations, takeaway, open late, dinner only
-  - saved by me, has a menu
+  - saved by me, has a menu, **open now** (only restaurants with known hours; the count says how many have them)
+- The cards show whether a restaurant is open now ("Open until 22:00", "Closed · opens 17:30"). The state follows the clock while the app is in view.
 - **Search** covers restaurant names, cuisines and dishes ("khinkali" finds Crazy Khinkali).
 
 ### Restaurant page
 
 - **Header:** the leading picture, name, cuisine, price level, diet scores, overall rating and criteria, tags, opening hours, website, Wikipedia article, and the address with an **Open in Google Maps** link.
+- **Opening hours:** whether it is open now and until when (or when it opens), and the week with today highlighted. Times are the restaurant's local time; outside its time zone the page says so. Notes that are not times ("kitchen until 21:30", "closed in August") are shown below.
 - **Then:** recommended dishes, the menu (sections, prices, diet flags, menu date, a picture per dish), photos, comments, ratings and history.
 - **Buttons:** Rate, Comment, Add photo, Save, Import/update menu, Update with AI, Edit info. Visitors see them too; tapping one asks them to sign in.
 - The list cards show the leading picture as a thumbnail.
@@ -254,6 +262,13 @@ Restaurants, dishes and recipes use the same parts.
 6. **With an AI assistant:** a button on the search step, or the AI panel in the form, gives a copyable request for the whole restaurant (section 6). The answer fills the empty fields only (name, address, cuisine, website, phone, tags, price level, description, opening hours, Wikipedia article, diet estimate); they stay highlighted until the member edits them. Without a pin yet, the app places it from the name and city, or else from the address.
 7. **After saving:** pictures are fetched in the background (section 4, Photos). If the answer contained dishes, the menu review opens next with them.
 8. Work in progress (form, AI answer) stays on the device until the place is saved or discarded.
+
+### Opening hours
+
+- Stored in `Places.openingHours` in a small subset of the OpenStreetMap `opening_hours` syntax, the same form everywhere: `Tu-Su 11:30-14:30,17:30-22:00; Mo off`, or `24/7`. At most 7 rules and 6 time spans per day; times after midnight are written as the closing time ("18:00-02:00"). The server accepts only this form.
+- **Where it comes from:** the OpenStreetMap tag when a restaurant is added from the search, the assistant's answer (restaurant import, menu import, "Update with AI"), or the editor. The editor reads what members type in either language ("Mo–Fr 11–22 Uhr, Sa 12–23, So Ruhetag", "daily 11am–10pm", "rund um die Uhr") and shows how it understood it; it accepts only what it understood completely.
+- `Places.hours` keeps notes in both languages that are not times. When the notes only repeat the hours, they are dropped.
+- **Time zone:** for countries with one time zone it comes from the country; otherwise the device's zone is assumed.
 
 ### Places outside Vienna
 
@@ -335,6 +350,8 @@ There are two kinds of request:
 
 **On the restaurant page** the menu shows its sections (collapsed for long menus), dishes with a small picture, price, diet marks (VG vegan, V vegetarian, GF gluten-free, LF lactose-free, H halal; dashed = on request) and member ratings, a diet selector, **Recommended by members** (4★ or more), the menu date, how it was made ("read from photos by AI" / "researched online by AI", with sources) and who imported it, and a note that AI-read diet flags are hints, not allergy information.
 
+**Price changes:** when a menu is updated, the server compares each dish with the previous menu (same dish key, same currency) and stores the old price and the month it was from (`Dishes.prevPrice`, `prevAt`). An unchanged price keeps the earlier change. The review screen already shows the changes ("12 dishes dearer (on average +8 %)") and warns about jumps of 50 % or more, which are often reading errors. The menu shows the same summary, each changed dish has a badge ("+10 %") and its old price ("was €12.90 (Mar 2026)"), and so does the dish page.
+
 **Dish search:** the search box also finds dishes (original and translated names, dish concept); the restaurant card then names the matching dishes.
 
 ### Dish page and pictures
@@ -363,6 +380,14 @@ There are two kinds of request:
 - steps
 - diet flags per diet: ✓ yes, (✓) with a suitable product (vegan cheese, gluten-free pasta, halal meat), ✗ no, ? unsure. They follow the ingredients' foods; the author can set any flag, and the editor then shows what the ingredients say.
 - The recipe list (the **Recipes** tab: bottom switch on phones, top bar on desktop, where recipes use the full width instead of the map) has search, diet, "quick" (≤ 30 min), saved and course filters.
+
+### Cooking mode
+
+- **Cook** on a recipe page opens one step at a time in large type (`#/recipe/<id>/cook`, with the chosen servings). The screen stays on where the browser allows it.
+- It starts with **Get everything ready**: all ingredients for the chosen servings.
+- A duration in a step ("10 min", "1 Std. 20 Min.", "5–7 minutes") starts a timer with one tap. It rings and vibrates at the end, also while another step is shown. Running timers stay listed (pause, remove, jump to their step).
+- Each step lists the ingredients it mentions, with the amounts for the chosen servings.
+- Swipe, arrow keys or buttons move between steps. Step and timers survive a reload.
 
 ### Versions and variations
 
@@ -410,6 +435,7 @@ The source URL is stored with the recipe.
 ### Week plan and shopping list
 
 - **Week plan:** weeks from Monday to Sunday with breakfast, lunch, dinner and snack. An entry is a recipe with servings, or free text. Recipes are planned from the recipe page ("Plan") or the plan itself.
+- **Nutrition per week:** under the plan, what one person gets from the planned recipes: energy per day as bars against the reference intake, the daily average of the main nutrients, and the vitamins and minerals far below or above the reference. Only planned recipes count (free-text entries don't), which the note says.
 - **Shopping list:**
   - Items come from a recipe page (scaled to the chosen servings), from the week plan (today to the end of the shown week, recipes combined: 200 g + 300 g → 500 g, ≥ 1000 g → kg), from the Cook results, or are typed ("500 g flour").
   - Before adding, a sheet shows what will be added. Pantry items and items already on the list are unticked, and pantry items are listed last.
@@ -453,7 +479,7 @@ What a product costs depends on the market, the branch, the brand, the pack size
   - **Receipt page:** per line the change since the last time and, if the same product is cheaper at another chain, where.
   - **Product page:** latest price per chain (cheapest first), the price history as a stepped line per chain, all prices as a table, other products of the same food.
   - **Shopping list:** what the open items cost at the chains with the most of them (whole packs; by weight via the catalog's piece weights), compared by the items every listed chain has, in the city of the last receipt; per item the cheapest chain.
-- **Later:** with enough data, the price development of a product and of groceries in general per chain and city (a basket index over time).
+- **Price trends:** how the prices of the same things changed, month by month, for all shops, per chain and per shop. Each regular price seen in a month is compared with the last known one of the same product at the same chain (or shop), at most a year older; a month's change is the geometric mean of those ratios (a chained index). Offers and products seen only once don't count. Shown as lines from each one's first month (0 % = as then) with a table view, on the Prices page (chains compared), on a chain's page (`#/prices/chain/<key>`: its trend, its shops and products with their latest change) and on a shop's page (`#/prices/store/<id>`: the shop against its chain).
 - **Limits:** 100 items per receipt, 40 receipts and 600 prices per member per day, prices at most 400 days old.
 
 ### Nutrition table
@@ -496,6 +522,7 @@ What a product costs depends on the market, the branch, the brand, the pack size
 | Missing or odd fields | "Dish 12 'Mapo Tofu': price missing" | allowed, highlighted in review |
 | Fixed automatically | "3 prices converted from '14,50 €'" | allowed, shown as info |
 
+- **Share to the assistant:** next to every copy button, phones that can share offer **Share**: it copies the request and opens the share sheet, so it goes straight to the assistant app. Where photos belong to the request (menu photos, receipts, a cookbook page), the member can add up to 10 photos to the same share.
 - **Copy correction prompt:** when no data could be read, a ready-made message asks the assistant to send the menu again in the right format.
 - The assistant's restaurant name is compared with the place; a different name gets a warning ("Is that really this restaurant?").
 
@@ -503,21 +530,27 @@ What a product costs depends on the market, the branch, the brand, the pack size
 
 The admin's Gmail account can email about 100 recipients per day. Sign-in emails count toward that.
 
-- **In the app:** a notification bell with an unread count covers everything and costs no emails.
-- **Email:** an outbox processed by a time trigger (every 15 minutes), with three priorities:
+- **What counts:**
+  - **For you:** a comment, rating or variation on your restaurant, recipe or a dish of your restaurant, and a reply in a thread you wrote in (after your comment).
+  - **In the group:** a new restaurant, recipe or menu by someone else. A variation of your own recipe is told once, as "for you". Rows without an author (the starting list) are not news.
+  - Never your own doings, deleted or unsent rows.
+- **Nothing is stored per notification:** each device works the notes out from the data it already syncs (comments, ratings, recipes, restaurants, menus), and the email job applies the same rules on the server. Commenting or rating costs no extra writes.
+- **In the app:** members get a bell in the top bar with the unread count. The page (`#/notifications`) lists the last 30 days, newest first, with who, what, where and when, and filters for all, for you and in the group. Each note links to its restaurant, dish or recipe (a variation to the new recipe). New ones stay highlighted during the visit.
+- **Seen:** opening the page stores "seen up to" the newest note in the member's private `notify` column, so all their devices agree. Without a connection the device keeps it and sends it later.
+- **Email:** an hourly trigger (`mailNotifications`), at most one email per member per run, with both groups in one email:
 
-| Priority | What | When |
+| Group | Settings (default first) | When |
 |---|---|---|
-| 1 – always | sign-in link and code, join request to admin, welcome after approval | immediately |
-| 2 – personal | a comment, rating or variation on your contribution, a reply to your comment | bundled, at most one email per person per hour |
-| 3 – news | new restaurant, recipe or menu | one daily digest per person (18:00) |
+| sign-in link and code, join request to admin, welcome after approval | – | immediately |
+| for you | within the hour / once a day / off | hourly run, or 18:00 |
+| in the group | once a day / once a week / off | 18:00, or Sunday 18:00 |
 
-- **Reserve:** priorities 2 and 3 are only sent while at least 30 emails of the daily quota are left. Otherwise they wait for the next run. Nothing is lost; the digest just gets longer.
-- **No duplicates:** notifications already read in the app are not emailed.
-- **Settings per member:** personal = hourly / daily / off; news = daily / weekly / off.
-- **Worst case for 20 members:** 20 digests + about 20 personal bundles ≈ 40 emails a day, leaving about 60 for sign-ins.
+- **No duplicates:** an email lists only what is newer than both what the member has seen in the app and what earlier emails sent (a watermark per group in `notify`), at most 7 days back and 15 lines ("and 4 more"). Its button opens the notification page; a link goes to the settings in the profile. Times are Vienna time.
+- **Reserve:** notification emails are only sent while more than 30 emails of the daily quota are left. Otherwise they wait for the next run; nothing is lost.
+- **Start:** the first run after an update only notes the time, so members don't get a burst of old news.
+- **Worst case for 20 members:** 20 daily digests + about 20 personal emails ≈ 40 emails a day, leaving about 60 for sign-ins.
 - **Limits:** at most 3 sign-in emails per address per hour, and about 10 join requests per day overall.
-- **Feedback:** the daily cleanup emails the admin one digest of new feedback (at most one email a day, only while at least 10 emails of the quota are left).
+- **Feedback and errors:** the daily cleanup emails the admin one digest of new feedback and one of new errors (each at most once a day, only while at least 10 emails of the quota are left).
 
 ## 10. Accounts and profile
 
@@ -528,11 +561,14 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 - **Feedback:** "Send feedback" in the menu, and "Feedback on this page" on the Cook, Plan and Shopping pages and in the device settings. Members choose the area (places, menus, recipes, nutrition, cook, plan, shopping, devices, account, the app in general, or an idea for something new), the kind (bug, idea, praise, question), the text and an optional rating (not for new ideas).
 - **Privacy:** a one-time banner (no tracking cookies; the app stores only what it needs on the device) links to the privacy note (`#/privacy`, also in the menu). The note covers what stays on the device, what is in the sheet, the lists and their sync, and the services the app talks to. A button there deletes everything MolEats stored on this device (signs out, clears its storage and reloads), and a feedback button writes to the admin.
 - **Admin screen:** pending requests, members (block/unblock), feedback (new or all, mark as done or reopen), and editing or deleting any content. The sheet remains available for manual fixes.
+- **Status (admin):** a health check (sheet tabs and columns, installed triggers and their last run, the email quota left, revisions, server version) with a hint when `setup()` should run again, and the error log (section 3, Security) with a button to clear it.
+- **App tour:** a short walk through the app (map, search, filters, a restaurant, adding one, recipes, cook, plan, shopping, prices, notifications for members, the profile and the menu). Each step opens its page and highlights the control, or shows a card in the middle where that control isn't on screen. It is offered once after the privacy note (start or "no thanks") and can be started again from the menu.
 
 ## 11. Languages
 
 - The UI is in German and English. It starts in the phone's language and can be switched.
-- Imported menus and recipes arrive in both languages from the LLM.
+- Imported menus and recipes arrive in both languages from the LLM. The prompts always ask for both, whatever language the app is in.
+- Only the dictionary of the active language is loaded.
 - Content typed by hand stays in the language it was written in. Recipes store that language. Comments are shown as written.
 
 ## 12. Installing on a phone
@@ -552,11 +588,11 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 
 | Tab | Main columns |
 |---|---|
-| Users | email, name, avatarPhotoId, avatar (drawn avatar, public: {char, tint, face, acc, bg}), lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify, saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
+| Users | email, name, avatarPhotoId, avatar (drawn avatar, public: {char, tint, face, acc, bg}), lang, role (admin/member), status (pending/active/rejected/blocked), requestNote, notify (private: {personal, news, seenAt, mailed: {personal, news}}), saved (private: ["place:<id>", …]), approvedAt, lastSeenAt |
 | AuthTokens | type (signin/session/approval), tokenHash, codeHash, userId, expiresAt, attempts, deviceName and deviceKey (sessions only: the device's name and its public sync key) |
-| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, hours {de,en}, wiki (English Wikipedia title), priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
+| Places | name, cuisines (keys), cuisineDetail, address, postcode, city, country (ISO 3166, e.g. AT), lat, lng, osmId, website, phone, tags (keys), note {de,en}, openingHours (OSM subset, section 5), hours {de,en} (notes on the hours), wiki (English Wikipedia title), priceLevel (1–4), priceSource (estimate/menu), priceUpdatedAt, dietEstimate ({vegan: 1–5, …}), currentMenuId |
 | Menus | placeId, method (photo/web/manual), sources ([{url, date, note}]), menuDate (YYYY, YYYY-MM or YYYY-MM-DD), currency (ISO 4217) |
-| Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title), image (Wikipedia picture of the concept, `upload.wikimedia.org` only) |
+| Dishes | placeId, menuId, key (from the original name, stable across menu versions), section {orig,de,en}, course, nameOrig, name {de,en}, description {de,en}, price, ingredients ([{de,en,wiki}]), diet ({vegan: yes/no/on_request, …}; unknown left out), conceptKey (English Wikipedia title), image (Wikipedia picture of the concept, `upload.wikimedia.org` only), prevPrice and prevAt (set by the server: the price on an earlier menu and its month, YYYY-MM) |
 | Recipes | title {de,en}, lang, description {de,en}, conceptKey, cuisines (keys), tags (keys), course, servings, prepMin, cookMin, diet ({vegan: yes/no/on_request, …}), parentId, parentVersion, version (current), sourceUrl, image (Wikipedia picture of the concept) |
 | RecipeVersions | recipeId, version, data ({servings, prepMin, cookMin, groups: [{title, items: [{name, amount, unit, note, food, grams, wiki}]}], steps}), changeNote |
 | Glossary | key (English Wikipedia title or slug), type (dish/ingredient), name {de,en}, wiki {de,en}, foodId |
@@ -564,7 +600,6 @@ The admin's Gmail account can email about 100 recipients per day. Sign-in emails
 | Photos | targetType, targetId, conceptKey, driveFileId, width, height, caption, source (page a web picture came from; empty for member photos), hash (content hash of a web picture, to skip duplicates) |
 | Ratings | targetType, targetId, userId, overall (1–5), details ({food: 4, value: 5, …}), diets ({vegan: 4, …}) |
 | Comments | targetType, targetId, parentId, kind (comment/variation/menu-update), text, data |
-| Notifications | userId, type, targetType, targetId, actorId, priority, readAt, emailedAt |
 | History | targetType, targetId, field (or `location`, `deleted`), oldValue, newValue |
 | DeviceInbox | private: id (`<to>:<from>`), userId, toDevice, fromDevice, data (encrypted sync message), at, expiresAt |
 | Feedback | private: userId, area, kind (bug/idea/praise/question), rating (1–5, optional), text, lang, status (new/done), mailedAt |
@@ -590,13 +625,14 @@ Stores, Products and Prices have their own revision counter (`PREV`) and cached 
   - **Phase 5:** `recipe.create({clientId, lang, recipe, data, variation?: {parentId, parentVersion, note}})` (a variation also adds the "variation" comment to the original), `recipe.update({id, baseVersion, clientId, lang, recipe, data, changeNote?})` (author or admin; a stale `baseVersion` gives `conflict` with the current version), `recipe.delete`, `food.create/update/delete` (own foods; creator or admin). Ratings (details `taste`, `ease`), comments, photos and saves accept `targetType: 'recipe'`. `profile.update` accepts `avatar` (a drawn avatar retires the uploaded photo and vice versa).
   - **Phase 6:** `device.list`, `device.update({id?, name?, key?})` (a device may rename any of its member's devices but set only its own key; `key: null` turns its sync off), `device.signOut({id})`, `relay.sync({send?: [{to, data, keep?}], since?})` (delivers messages, returns those waiting for this device, newest per sender, and the device list), `feedback.send({clientId, area, kind, text, rating?, lang})`, `admin.feedback`, `admin.feedbackStatus({id, status})`. Every call with a session updates the device's "last seen" in the cache.
   - **Phase 7:** `prices.sync({since, epoch})` (members only, like `sync` for the price tables), `price.submit({clientId, source, date, store: {id} | {chain, branch?, address?, postcode?, city, country, currency}, items: [{product: {id} | {name, brand?, size?, unit?, loose?, food?, aisle?}, text?, price, qty?, regular?}]})` (finds or creates the store and products, remembers receipt texts, returns the rows, `ids`, `storeId` and `products`; a repeated `clientId` writes nothing), `price.delete({ids})` (own prices; the admin any).
-  - **Writing (later):** `dish.update`, `notifications.markRead`
+  - **Batch after Phase 7:** `log.client({message, where?, route?, build?})` (anyone; see Error log), `admin.status`, `admin.clearErrors`, `notify.seen({at})` (moves forward only, never past now), `notify.settings({personal?, news?})`. `sync` with a session returns `me.notify` ({personal, news, seenAt}). `place.create`/`place.update` accept `openingHours`.
+  - **Writing (later):** `dish.update`
 - **`doGet`:** plain text only. The admin's review page is part of the app (see Security).
 - **Writes:**
   - Use LockService.
   - Check the session and the member's permissions.
   - Ignore repeated client ids.
-- **Triggers:** email outbox every 15 minutes, daily digest, daily cleanup (expired tokens, compacting AuthTokens, old DeviceInbox rows, the admin's feedback digest).
+- **Triggers:** the two sheet triggers, the daily cleanup at 4:00 (expired tokens, compacting AuthTokens, old DeviceInbox rows, the admin's feedback and error digests) and the hourly notification emails.
 
 ## 15. Phases
 
@@ -616,4 +652,7 @@ Each phase ends with a deployed, usable app.
 5. **Recipes and nutrition:** editor, import, versions, variations with automatic change comments, nutrition catalog and table, custom foods.
 6. **Kitchen, devices and feedback:** what can I cook with an ideas prompt, week plan, shopping list (all on the device), device list, encrypted sync between a member's devices with optional storage in the sheet, feedback with an admin list and digest, privacy banner and note.
 7. **Grocery prices:** receipts via an AI assistant and shelf prices, recognised stores and products, price changes, markets compared, product history chart, shopping-list estimate; smarter ingredient matching and an aisle-grouped Cook tab.
-8. **Notifications:** notification bell, email outbox with priorities and digests, settings.
+8. **Everyday use, robustness and notifications:**
+   - Only the active language loaded, Content Security Policy with Trusted Types, error log and status page, offline write queue.
+   - Cooking mode, nutrition per week, price trends per chain and shop, open now, menu price changes, sharing prompts (with photos) to the assistant, app tour.
+   - Notification centre: bell and page worked out on the device, seen time and email settings per member, hourly and daily emails within the quota reserve.

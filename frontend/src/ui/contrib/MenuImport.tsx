@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { CopyButton } from '../copy';
+import { CopyButton, ShareButton } from '../copy';
 import { me, requireSignIn } from '../../data/session';
 import { dataReady, placeInfoById } from '../../data/store';
 import { checkTitles, type WikiPage } from '../../data/wiki';
 import { newClientId, write } from '../../data/write';
-import { COURSE_ORDER, pickName } from '../../domain/dishes';
+import { COURSE_ORDER, dishKeys, dishPriceChange, formatPrice, menuPriceChanges, pickName } from '../../domain/dishes';
 import { currencyCode } from '../../domain/geo';
 import { DIET_LABELS } from '../../domain/labels';
 import {
@@ -29,7 +29,8 @@ import { DIETS, type Course, type Diet, type DietFlag } from '../../types';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { fieldLabel, valueText } from '../place/History';
-import { DIET_MARK } from '../place/Menu';
+import { ChangeBadge } from '../change';
+import { DIET_MARK, changesText } from '../place/Menu';
 import { back, hrefPlace, replaceRoute } from '../router';
 import { continuePrompt, fixPrompt, menuPrompt, restaurantPrompt, type MenuMethod } from './menuPrompt';
 import { importPictures } from './pictures';
@@ -176,6 +177,7 @@ function PromptStep({ info, scope, draft, setDraft }: { info: PlaceInfo; scope: 
           <strong>{t('menu.step.copy')}</strong>
           <div class="form-actions start">
             <CopyButton text={prompt} label={t('menu.copyPrompt')} primary />
+            <ShareButton text={prompt} photos={scope !== 'place' && draft.method === 'photo'} />
           </div>
           <details class="prompt-preview">
             <summary>{t('menu.showPrompt')}</summary>
@@ -317,6 +319,16 @@ function ReviewStep(props: { info: PlaceInfo; scope: ImportScope; draft: ImportD
     return n && 'last' in n ? n.last : (r.dishes[r.dishes.length - 1]?.nameOrig ?? '');
   })();
   const withIssues = r.dishes.filter((d) => d.issues.length).length;
+  // the current menu's prices by dish key, to show what changes (same currency only)
+  const before = useMemo(() => {
+    const m = new Map<string, number>();
+    if (!info.menu || (info.menu.currency ?? 'EUR') !== r.meta.currency) return m;
+    for (const d of info.dishes) if (d.key && d.price != null) m.set(d.key, d.price);
+    return m;
+  }, [info.menu?.id, r.meta.currency]);
+  const keys = useMemo(() => dishKeys(r.dishes.map((d) => ({ nameOrig: d.nameOrig, name: d.name }))), [r.dishes]);
+  const wasOf = (i: number) => before.get(keys[i]);
+  const reviewChanges = before.size ? menuPriceChanges(r.dishes.map((d, i) => ({ price: d.price ?? undefined, prevPrice: wasOf(i) }))) : null;
   const notices = r.notices.filter((n) => n.code !== 'truncated' && n.code !== 'partial');
   const checked = wiki ? titles.filter((x) => wiki.has(x)) : [];
   const found = wiki ? checked.filter((x) => wiki.get(x)).length : 0;
@@ -394,6 +406,12 @@ function ReviewStep(props: { info: PlaceInfo; scope: ImportScope; draft: ImportD
       {r.dishes.length > 0 ? (
         <p class="review-summary">
           <strong>{tn('menu.found', r.dishes.length)}</strong> {t('menu.reviewHint')}
+          {reviewChanges && (
+            <span class="review-changes">
+              {' '}
+              {t('menu.reviewChanges')} {changesText(reviewChanges)}.
+            </span>
+          )}
         </p>
       ) : (
         <p class="muted">{t('import.noMenu')}</p>
@@ -471,6 +489,8 @@ function ReviewStep(props: { info: PlaceInfo; scope: ImportScope; draft: ImportD
               <DishEditor
                 key={`${i}|${d.nameOrig}|${d.price}`}
                 dish={d}
+                was={wasOf(i)}
+                currency={r.meta.currency}
                 thumb={d.conceptKey ? wiki?.get(d.conceptKey)?.thumb : undefined}
                 onChange={(patch, fixed) => setDish(i, patch, fixed)}
                 onRemove={() => removeDish(i)}
@@ -506,14 +526,22 @@ function ReviewStep(props: { info: PlaceInfo; scope: ImportScope; draft: ImportD
   );
 }
 
+/** A price this far from the current menu's is probably misread ("139" for "13.90"). */
+const JUMP = 1.5;
+
 function DishEditor(props: {
   dish: ImportDish;
+  /** The dish's price on the current menu. */
+  was?: number;
+  currency: string;
   thumb?: string;
   onChange: (patch: Partial<ImportDish>, fixed?: DishIssue[]) => void;
   onRemove: () => void;
 }) {
   const d = props.dish;
   const translated = pickName(d.name, lang.value);
+  const change = props.was && d.price != null ? dishPriceChange({ price: d.price, prevPrice: props.was }) : null;
+  const jump = change !== null && (1 + change > JUMP || 1 + change < 1 / JUMP);
   return (
     <li class={`dish-edit${d.issues.length ? ' has-issue' : ''}`}>
       {props.thumb ? (
@@ -548,6 +576,7 @@ function DishEditor(props: {
               props.onChange({ price }, price === null ? ['price_range'] : ['price_missing', 'price_range']);
             }}
           />
+          {change !== null && <ChangeBadge change={change} title={t('menu.wasPriceNoDate', { price: formatPrice(props.was, props.currency, lang.value) })} />}
           <select
             value={d.course}
             aria-label={t('menu.course')}
@@ -579,6 +608,7 @@ function DishEditor(props: {
           })}
         </div>
         {d.issues.length > 0 && <p class="dish-edit-issues">{d.issues.map((x) => t(`menu.issue.${x}` as MessageKey)).join(' · ')}</p>}
+        {jump && <p class="dish-edit-issues">{t('menu.priceJump', { price: formatPrice(props.was, props.currency, lang.value) })}</p>}
       </div>
       <button type="button" class="icon-btn" onClick={props.onRemove} aria-label={t('menu.removeDish', { name: d.nameOrig })}>
         <Icon name="close" size={18} />

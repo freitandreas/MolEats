@@ -11,6 +11,7 @@ import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { go } from '../router';
 import { ChangeBadge, money, productSub, productTitle, qtyText, storeText, unitText } from './format';
+import { hrefStore } from './PlacesPages';
 import { hrefProduct } from './PricesPage';
 
 /** Lower price elsewhere worth mentioning (at least 3 %). */
@@ -75,7 +76,7 @@ export function ReceiptPage({ id }: { id: string }) {
   return (
     <div class="detail page receipt-view">
       <PageTop fallback="#/recipes/prices" />
-      <h1>{store ? store.chain : t('prices.unknownStore')}</h1>
+      <h1>{store ? <a href={hrefStore(store.id)}>{store.chain}</a> : t('prices.unknownStore')}</h1>
       <p class="muted">
         {[store && storeText(store).replace(`${store.chain} · `, ''), formatDay(new Date(r.date), true)].filter(Boolean).join(' · ')}
       </p>

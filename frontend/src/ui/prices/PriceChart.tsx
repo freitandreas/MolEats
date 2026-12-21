@@ -37,7 +37,7 @@ function niceStep(range: number, count: number): number {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
 }
 
-function yTicks(min: number, max: number): number[] {
+export function yTicks(min: number, max: number): number[] {
   if (min === max) {
     min = min * 0.9;
     max = max * 1.1 || 1;
@@ -78,7 +78,7 @@ function xTicks(t0: number, t1: number, width: number): { t: number; label: stri
   return out;
 }
 
-function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
+export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
   useEffect(() => {

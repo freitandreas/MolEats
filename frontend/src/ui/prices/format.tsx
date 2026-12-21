@@ -29,19 +29,7 @@ export function storeText(s: Pick<Store, 'chain' | 'branch' | 'address' | 'city'
   return where ? `${s.chain} · ${where}` : s.chain;
 }
 
-export function pctText(change: number): string {
-  return new Intl.NumberFormat(locale(), { style: 'percent', signDisplay: 'always', maximumFractionDigits: Math.abs(change) < 0.1 ? 1 : 0 }).format(change);
-}
-
-/** Price went up (↑, warm) or down (↓, green): arrow and text, never colour alone. */
-export function ChangeBadge({ change }: { change: number }) {
-  const up = change > 0;
-  return (
-    <span class={`change-badge ${up ? 'is-up' : 'is-down'}`} title={t(up ? 'prices.dearer' : 'prices.cheaper')}>
-      <span aria-hidden="true">{up ? '↑' : '↓'}</span> {pctText(change)}
-    </span>
-  );
-}
+export { ChangeBadge, pctText } from '../change';
 
 /** "2 × 2,29 €" or "0,834 kg × 1,99 €/kg" */
 export function qtyText(row: Pick<PriceRow, 'qty' | 'price' | 'currency'>, loose: boolean | undefined): string {

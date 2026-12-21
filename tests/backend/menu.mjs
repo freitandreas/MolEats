@@ -104,6 +104,21 @@ assert(call('rating.set', { targetType: 'dish', targetId: `${PLACE}.gong-bao`, o
 const sheetDishes = tabs.Dishes.length - 1;
 assert(sheetDishes === 11, `old version kept in the sheet (${sheetDishes} rows)`);
 
+// ---------- price changes between menu versions
+const byKey = (rows) => Object.fromEntries(rows.filter((d) => !d.deleted).map((d) => [d.key, d]));
+let v2 = byKey(live);
+assert(v2['mapo-tofu'].prevPrice === 13.9 && v2['mapo-tofu'].prevAt === '2026-11', `dearer dish keeps the old price and its month (${JSON.stringify([v2['mapo-tofu'].prevPrice, v2['mapo-tofu'].prevAt])})`);
+assert(!('prevPrice' in v2['dan-dan-mian']), 'a new dish has no old price');
+r = call('menu.import', { ...base, menu: { method: 'web', currency: 'EUR', menuDate: '2026-12' }, clientId: cid(), dishes: [dish('Mapo Tofu', 15.9), dish('Dan Dan Mian', 12.5), dish('Wonton', 9.5, 'main', { prevPrice: 1, prevAt: '1999-01' })] }, bob);
+let v3 = byKey(r.data.tables.Dishes);
+assert(v3['mapo-tofu'].prevPrice === 13.9 && v3['mapo-tofu'].prevAt === '2026-11', 'unchanged price: the last change is carried over');
+assert(v3['dan-dan-mian'].prevPrice === 13.5 && /^\d{4}-\d{2}$/.test(v3['dan-dan-mian'].prevAt), `cheaper dish: old price and the month of the menu it replaces (${v3['dan-dan-mian'].prevAt})`);
+assert(!('prevPrice' in v3.wonton) && !('prevAt' in v3.wonton), 'members cannot set old prices');
+r = call('menu.import', { ...base, menu: { method: 'web', currency: 'CHF' }, clientId: cid(), dishes: [dish('Mapo Tofu', 19.9)] }, bob);
+assert(!('prevPrice' in byKey(r.data.tables.Dishes)['mapo-tofu']), 'no comparison across currencies');
+r = call('menu.import', { ...base, menu: { method: 'web', currency: 'EUR' }, clientId: cid(), dishes: menu2 }, bob);
+assert(r.ok, 'menu restored for the next checks');
+
 // ---------- non-euro: price level from the LLM estimate
 const tokyo = call('place.create', { clientId: cid(), place: { name: 'Ramen Ya', lat: 35.68, lng: 139.76, country: 'JP', city: 'Tokyo' } }, ann).data.id;
 r = call('menu.import', { placeId: tokyo, menu: { method: 'web', currency: 'JPY', priceLevel: 1 }, clientId: cid(), dishes: [dish('Shoyu Ramen', 980), dish('Gyoza', 450, 'side'), dish('Chashu Don', 1200)] }, ann);

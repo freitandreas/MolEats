@@ -38,8 +38,10 @@ export interface Place extends Row {
   priceUpdatedAt?: string;
   dietEstimate?: Partial<Record<Diet, number>>;
   currentMenuId?: string;
-  /** Regular opening hours, as text per language. */
+  /** Notes on the opening hours (kitchen times, holidays), as text per language. Older places: the hours themselves. */
   hours?: LText;
+  /** Regular opening hours in the stored form "Tu-Su 11:30-22:00; Mo off" (domain/openingHours.ts). */
+  openingHours?: string;
   /** English Wikipedia article about the restaurant. */
   wiki?: string;
 }
@@ -73,6 +75,14 @@ export interface Me {
   avatar?: AvatarParts | null;
   /** Saved for later: "place:<id>", newest first. */
   saved?: string[];
+  /** Notification centre: email settings and the newest notification seen (on any device). */
+  notify?: NotifySettings;
+}
+
+export interface NotifySettings {
+  personal: 'hourly' | 'daily' | 'off';
+  news: 'daily' | 'weekly' | 'off';
+  seenAt: string;
 }
 
 export interface Photo extends Row {
@@ -133,6 +143,10 @@ export interface Dish extends Row {
   conceptKey?: string;
   /** Picture of the dish's Wikipedia article (upload.wikimedia.org). */
   image?: string;
+  /** The price on an earlier menu, when it was different (set by the server on import). */
+  prevPrice?: number;
+  /** That menu's month ("2026-03"). */
+  prevAt?: string;
 }
 
 /* ---------- recipes ---------- */

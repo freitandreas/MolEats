@@ -1,9 +1,11 @@
 import { userById } from '../../data/store';
 import { countryName } from '../../domain/geo';
 import { CUISINES, DIET_LABELS, TAGS } from '../../domain/labels';
+import { hoursText, parseHours } from '../../domain/openingHours';
 import { formatDate, label, lang, lt, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 import type { HistoryEntry, LText } from '../../types';
+import { hoursWords } from '../openingHours';
 import { priceText } from '../PlaceCard';
 
 export const PLACE_FIELD_KEYS = [
@@ -21,6 +23,7 @@ export const PLACE_FIELD_KEYS = [
   'priceLevel',
   'note',
   'hours',
+  'openingHours',
   'wiki',
   'dietEstimate',
   'osmId',
@@ -43,6 +46,10 @@ export function valueText(field: string, value: unknown, country: string): strin
     case 'note':
     case 'hours':
       return lt(value as LText) || '—';
+    case 'openingHours': {
+      const week = parseHours(String(value));
+      return week ? hoursText(week, hoursWords()) : String(value);
+    }
     case 'dietEstimate':
       return typeof value === 'object'
         ? Object.entries(value as Record<string, number>).map(([k, n]) => `${label(DIET_LABELS, k)} ${n}/5`).join(', ')

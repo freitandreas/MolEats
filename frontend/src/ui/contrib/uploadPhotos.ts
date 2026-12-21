@@ -1,5 +1,6 @@
 import { ApiError } from '../../data/api';
-import { newClientId, write } from '../../data/write';
+import { send } from '../../data/outbox';
+import { newClientId } from '../../data/write';
 import { errorCode, errorText } from '../../errors';
 import { t } from '../../i18n';
 import { jpegFromFile } from '../imageFile';
@@ -29,13 +30,15 @@ export async function uploadPhotos(
   if (!list.length) return 0;
   uploading.value = { targetKey, done: 0, total: list.length };
   let ok = 0;
+  let queued = 0;
   let lastError = '';
   try {
     for (const file of list) {
       try {
         const jpeg = await jpegFromFile(file, { maxSide: 1600, quality: 0.82 });
         URL.revokeObjectURL(jpeg.previewUrl);
-        await write('photo.add', { ...target, image: jpeg.base64, clientId: newClientId(), source: opts.source }, 90_000);
+        const r = await send('photo.add', { ...target, image: jpeg.base64, clientId: newClientId(), source: opts.source }, { kind: 'photo', label: t('outbox.label.photo'), timeoutMs: 90_000 });
+        if (r.queued) queued++;
         ok++;
       } catch (e) {
         lastError = e instanceof ApiError ? errorText(e) : t('photos.unreadable');
@@ -47,7 +50,8 @@ export async function uploadPhotos(
   } finally {
     uploading.value = null;
   }
-  if (ok === list.length) showNotice(ok === 1 ? t('photos.addedOne') : t('photos.added', { n: ok }));
+  if (queued) showNotice((queued === 1 ? t('outbox.queuedPhotos.one') : t('outbox.queuedPhotos', { n: queued })));
+  else if (ok === list.length) showNotice(ok === 1 ? t('photos.addedOne') : t('photos.added', { n: ok }));
   else showNotice(`${t('photos.someFailed', { ok, total: list.length })} ${lastError}`, 'error', 7000);
   return ok;
 }

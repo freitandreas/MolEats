@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ApiError } from '../../data/api';
 import { isAdmin, me, requireSignIn } from '../../data/session';
 import { dataReady, here, places } from '../../data/store';
+import { send } from '../../data/outbox';
 import { newClientId, write } from '../../data/write';
 import { countryName, currencyCode, priceSymbol } from '../../domain/geo';
 import { CUISINES, TAGS } from '../../domain/labels';
 import { parseMenuAnswer, placePictures, RESTAURANT_FORMAT, type ImportResult } from '../../domain/menuImport';
+import { hoursText, normalizeHours, parseHours, weekOf } from '../../domain/openingHours';
 import { normalize } from '../../domain/places';
 import { applyFacts, bilingual } from '../../domain/placeImport';
 import {
@@ -25,8 +27,10 @@ import { Icon } from '../icons';
 import type { PickerController } from '../map/pickerMap';
 import { VIENNA_VIEW, loadMapView } from '../map/view';
 import { showNotice } from '../notice';
+import { hoursWords } from '../openingHours';
 import { back, hrefMenuImport, hrefPlace, replaceRoute } from '../router';
 import { COUNTRY_CODES } from './countries';
+import { ShareButton } from '../copy';
 import { AnswerBox, CopyButton, ProblemBox, storeImportDraft } from './MenuImport';
 import { restaurantPrompt } from './menuPrompt';
 import { geocodeAddress, osmTags, reverseGeocode, searchPlaces } from './osmSearch';
@@ -172,7 +176,7 @@ function SearchStep({ onPick }: { onPick: (d: PlaceDraft, aiOpen?: boolean) => v
     const key = `${f.properties.osm_type}${f.properties.osm_id}`;
     setPicking(key);
     let d = photonToDraft(f);
-    d = applyOsmTags(d, await osmTags(d.osmId));
+    d = applyOsmTags(d, await osmTags(d.osmId), hoursWords());
     const kind = KIND_CUISINE[f.properties.osm_value ?? ''];
     if (kind && !d.cuisines.length) d = { ...d, cuisines: [kind] };
     setPicking(null);
@@ -258,12 +262,36 @@ const trimmed = (d: PlaceDraft): PlaceDraft => ({
   phone: d.phone.trim(),
   note: d.note.trim(),
   hours: d.hours.trim(),
+  openingHours: d.openingHours.trim(),
 });
+
+/** The opening hours of a place for the form: its stored hours, or the old text if that is understood. */
+function openingText(p: Place): string {
+  const week = weekOf(p.openingHours, p.hours);
+  return week ? hoursText(week, hoursWords()) : '';
+}
+
+/** Below the opening hours field: how the app understood them. */
+function HoursPreview({ text }: { text: string }) {
+  if (!text.trim()) return null;
+  const week = parseHours(text);
+  return (
+    <small class={`hours-preview${week ? '' : ' is-unknown'}`} role="status">
+      {week ? (
+        <>
+          <Icon name="check" size={14} /> {t('editor.openingUnderstood')} {hoursText(week, hoursWords())}
+        </>
+      ) : (
+        t('editor.openingNotUnderstood')
+      )}
+    </small>
+  );
+}
 const looseName = (s: string) => normalize(s).replace(/[^a-z0-9]+/g, '');
 
 function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddState; onRestart?: () => void }) {
   const start = useMemo(
-    () => (original ? placeToDraft(original, lt(original.note), lt(original.hours)) : (add?.draft ?? emptyDraft())),
+    () => (original ? placeToDraft(original, lt(original.note), lt(original.hours), openingText(original)) : { ...emptyDraft(), ...add?.draft }),
     [original?.id],
   );
   const [d, setD] = useState<PlaceDraft>(start);
@@ -293,7 +321,7 @@ function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddSt
     setAi(r);
     setAnswer('');
     if (!r.place) return showNotice(t('ai.nothingNew'));
-    const { draft, filled } = applyFacts(d, r.place, lang.value);
+    const { draft, filled } = applyFacts(d, r.place, lang.value, hoursWords());
     setD(draft);
     setAiFilled((cur) => [...new Set([...cur, ...filled])]);
     showNotice(filled.length ? t('ai.filled', { n: filled.length }) : t('ai.nothingNew'));
@@ -368,6 +396,9 @@ function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddSt
     }
     if (a.note !== b.note) out.note = b.note;
     if (a.hours !== b.hours) out.hours = b.hours;
+    // compared with what is stored: hours read from an older place's text are saved in the stored form
+    const opening = normalizeHours(b.openingHours) ?? '';
+    if (opening !== (original?.openingHours ?? '')) out.openingHours = opening;
     return out;
   }
 
@@ -378,6 +409,7 @@ function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddSt
     const v = trimmed(d);
     if (!v.name) return setError(t('editor.needName'));
     if (v.lat == null || v.lng == null) return setError(t('editor.needPin'));
+    if (v.openingHours && !parseHours(v.openingHours)) return setError(t('editor.openingInvalid'));
     if (shownDupe) return;
     setBusy(true);
     try {
@@ -387,11 +419,11 @@ function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddSt
           back(hrefPlace(original!.id));
           return;
         }
-        await write('place.update', { id: original!.id, changes: diff, lang: lang.value });
-        showNotice(t('editor.saved'));
+        const r = await send('place.update', { id: original!.id, changes: diff, lang: lang.value }, { kind: 'place', label: t('outbox.label.place', { name: original!.name }) });
+        showNotice(r.queued ? t('outbox.queuedPlace') : t('editor.saved'));
         back(hrefPlace(original!.id));
       } else {
-        const place: Record<string, unknown> = { ...v };
+        const place: Record<string, unknown> = { ...v, openingHours: normalizeHours(v.openingHours) ?? '' };
         const facts = ai?.place;
         if (facts) {
           // texts the member left as the assistant wrote them keep their translation
@@ -562,6 +594,11 @@ function PlaceForm({ original, add, onRestart }: { original?: Place; add?: AddSt
         <span class="field-label">{t('field.phone')}</span>
         <input type="tel" value={d.phone} maxLength={40} onInput={(e) => set({ phone: e.currentTarget.value })} />
       </label>
+      <label class={`field${aiClass('openingHours')}`}>
+        <span class="field-label">{t('field.openingHours')}</span>
+        <textarea value={d.openingHours} maxLength={300} rows={2} placeholder={t('editor.openingHint')} onInput={(e) => set({ openingHours: e.currentTarget.value })} />
+        <HoursPreview text={d.openingHours} />
+      </label>
       <label class={`field${aiClass('hours')}`}>
         <span class="field-label">{t('field.hours')}</span>
         <textarea value={d.hours} maxLength={300} rows={2} placeholder={t('editor.hoursHint')} onInput={(e) => set({ hours: e.currentTarget.value })} />
@@ -655,6 +692,7 @@ function AiPanel(props: {
               {name ? (
                 <div class="form-actions start">
                   <CopyButton text={prompt} label={t('menu.copyPrompt')} primary />
+                  <ShareButton text={prompt} />
                 </div>
               ) : (
                 <p class="muted small">{t('ai.needName')}</p>

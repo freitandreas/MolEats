@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { me } from '../../data/session';
 import { placeInfoById, ratingsByTarget, recipeInfoById } from '../../data/store';
-import { newClientId, optimistic, write } from '../../data/write';
+import { send } from '../../data/outbox';
+import { newClientId } from '../../data/write';
 import { DIET_LABELS } from '../../domain/labels';
 import { errorText } from '../../errors';
 import { label, lt, t } from '../../i18n';
@@ -54,24 +55,30 @@ function RatingForm({ targetType, targetId, name, mine, userId }: { targetType: 
       diets: targetType === 'place' && Object.keys(diets).length ? diets : undefined,
       updatedAt: now,
     };
-    const undo = optimistic('Ratings', [{ ...row, pending: true } as Rating]);
     close();
     try {
-      await write('rating.set', { targetType, targetId, overall, details, ...(targetType === 'place' ? { diets } : {}), clientId });
+      const r = await send('rating.set', { targetType, targetId, overall, details, ...(targetType === 'place' ? { diets } : {}), clientId }, {
+        kind: 'rating',
+        label: t('outbox.label.rating', { name }),
+        show: [{ table: 'Ratings', rows: [row] }],
+      });
+      if (r.queued) showNotice(t('outbox.queued'));
     } catch (e) {
-      undo();
       showNotice(errorText(e), 'error');
     }
   }
 
   async function remove() {
     if (!mine) return;
-    const undo = optimistic('Ratings', [{ id: mine.id, deleted: true }]);
     close();
     try {
-      await write('rating.delete', { targetType, targetId });
+      const r = await send('rating.delete', { targetType, targetId }, {
+        kind: 'rating',
+        label: t('outbox.label.ratingRemoved', { name }),
+        show: [{ table: 'Ratings', rows: [{ id: mine.id, deleted: true }] }],
+      });
+      if (r.queued) showNotice(t('outbox.queued'));
     } catch (e) {
-      undo();
       showNotice(errorText(e), 'error');
     }
   }

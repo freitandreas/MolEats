@@ -79,6 +79,18 @@ assert(websiteCell === '', 'cleared cell is empty in the sheet (not "")');
 assert(call('place.update', { id: parisId, changes: { name: 'Tofu und Chili', lat: 48.19877, lng: 16.36307 } }, bob).error.code === 'duplicate', 'edit cannot turn a place into a duplicate');
 assert(call('place.update', { id: 'nope', changes: { name: 'X' } }, bob).error.code === 'not_found', 'unknown place');
 
+// opening hours: only the app's stored form
+r = call('place.update', { id: parisId, changes: { openingHours: 'Mo-Fr 11:30-14:30,17:30-22:00; Sa 18:00-02:00; Su off' } }, bob);
+assert(r.ok && r.data.tables.Places[0].openingHours === 'Mo-Fr 11:30-14:30,17:30-22:00; Sa 18:00-02:00; Su off', 'opening hours saved');
+assert(tabs.Places[0].includes('openingHours'), 'the new column is added to the sheet on the fly');
+assert(call('place.update', { id: parisId, changes: { openingHours: '24/7' } }, bob).ok, '24/7 accepted');
+for (const bad of ['Mo-Fr 11-22', 'Mon-Fri 11:00-22:00', 'Mo-Fr 11:00-22:00;Sa off', 'Mo-Fr 25:00-26:00', 'Mo-Fr 11:60-12:00', 'Mo-Fr 10:00-10:00',
+  'Mo-Fr 24:00-02:00', 'Mo 10:00-11:00; Tu off; We off; Th off; Fr off; Sa off; Su off; Mo off', '<b>Mo</b> off', 'Mo-Fr 11:00-22:00 "kitchen"', { a: 1 }]) {
+  assert(call('place.update', { id: parisId, changes: { openingHours: bad } }, bob).error?.code === 'invalid_input', `opening hours refused: ${JSON.stringify(bad)}`);
+}
+r = call('place.update', { id: parisId, changes: { openingHours: '' } }, bob);
+assert(r.ok && !('openingHours' in r.data.tables.Places[0]) && r.data.tables.History[0].field === 'openingHours', 'opening hours cleared and logged');
+
 // ---------- ratings
 assert(call('rating.set', { targetType: 'place', targetId: parisId, overall: 6, clientId: cid() }, bob).error.code === 'invalid_input', 'overall must be 1–5');
 assert(call('rating.set', { targetType: 'place', targetId: parisId, overall: 4, details: { taste: 3 }, clientId: cid() }, bob).error.code === 'invalid_input', 'unknown detail key refused');

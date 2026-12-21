@@ -42,6 +42,17 @@ recipe('omelette', 'Spinach omelette', 'Spinat-Omelett', [
   { name: { en: 'Salt', de: 'Salz' }, food: SALT },
 ]);
 
+tables.Recipes.push({ id: 'dal', rev: 2, title: { en: 'Red lentil dal', de: 'Rotes Linsen-Dal' }, lang: 'en', course: 'main', servings: 2, version: 1, createdAt: '2026-12-01T10:00:00Z', createdBy: 'u2' });
+tables.RecipeVersions.push({ id: 'vdal', rev: 2, recipeId: 'dal', version: 1, createdAt: '2026-12-01T10:00:00Z', createdBy: 'u2', data: { servings: 2, groups: [{ items: [
+  { name: { en: 'Red lentils', de: 'Rote Linsen' }, amount: 200, unit: 'g' },
+  { name: { en: 'Onion', de: 'Zwiebel' }, amount: 1 },
+  { name: { en: 'Olive oil', de: 'Olivenöl' }, amount: 2, unit: 'tbsp' },
+  { name: { en: 'Coconut milk', de: 'Kokosmilch' }, amount: 400, unit: 'ml' },
+] }], steps: [
+  { en: 'Chop the onion and fry it in the oil for 5–7 minutes.', de: 'Die Zwiebel hacken und im Öl 5–7 Minuten anbraten.' },
+  { en: 'Add the lentils and the coconut milk and simmer for 2 seconds.', de: 'Linsen und Kokosmilch dazugeben und 2 Sekunden köcheln.' },
+  { en: 'Season and serve.', de: 'Abschmecken und servieren.' },
+] } });
 const rev = Math.max(snapshot.rev || 1, 2);
 const state = { calls: [], tokens: 0, sessions: new Map(), relay: new Map(), offline: new Set(), feedback: [] };
 const ok = (data) => ({ ok: true, v: 1, data });
@@ -134,6 +145,7 @@ const logs = [];
 async function newPage(context, viewport) {
   const page = await context.newPage();
   await page.setViewport(viewport);
+  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.tour', 'declined')); // tour: see tour.mjs
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());
   page.on('request', (req) => {
@@ -217,7 +229,7 @@ await phone.waitForSelector('.recipe-card');
 check(!(await phone.$('.privacy-banner')), 'banner stays closed after a reload');
 await phone.click('.topbar button[aria-label="Settings and info"]');
 await phone.waitForSelector('dialog[open] .more-links');
-check((await texts(phone, 'dialog[open] .more-links .btn')).join('|') === 'Send feedback|Privacy', 'More sheet: feedback and privacy');
+check((await texts(phone, 'dialog[open] .more-links .btn')).join('|') === 'Send feedback|App tour|Privacy', 'More sheet: feedback, app tour and privacy');
 await phone.keyboard.press('Escape');
 
 // 2. tabs and "What can I cook?"
@@ -291,6 +303,16 @@ await clickText(phone, 'dialog[open] .segmented button', 'Lunch');
 await clickText(phone, 'dialog[open] .btn-primary', 'Add to plan');
 await sleep(150);
 check((await texts(phone, '.day.is-today .meal-title')).join('|') === 'Pizza with friends|Spinach omelette', 'free-text meal, sorted by meal');
+await phone.waitForSelector('.week-nutrition .kcal-day');
+await sleep(300);
+const wn = await text(phone, '.week-nutrition');
+check(/Nutrition this week/.test(wn) && /Counted: 1 of 2 planned meals, on 1 days\. 1 are free text/.test(wn), `week nutrition counts the omelette, not the pizza (${wn.slice(0, 40)}…)`);
+check((await phone.$$('.week-nutrition .kcal-day:not(.is-empty)')).length === 1 && (await phone.$$('.week-nutrition .kcal-day')).length === 7, 'one bar of seven days');
+const detail = await text(phone, '.kcal-detail');
+check(/\d+ kcal · Protein \d/.test(detail), `today’s numbers (${detail})`);
+check((await texts(phone, '.week-nutrition tbody th')).slice(0, 2).join('|') === 'Energy|Protein', 'daily averages table');
+await phone.evaluate(() => document.querySelector('.week-nutrition').scrollIntoView());
+await phone.screenshot({ path: `${OUT}/k4b-week-nutrition.png` });
 const range = await text(phone, '.week-nav strong');
 await phone.click('.week-nav .flip');
 await sleep(50);
@@ -453,6 +475,54 @@ await clickText(phone, 'dialog[open] .btn-primary', 'Send');
 await sleep(300);
 check(last('feedback.send').args.rating === 5 && last('feedback.send').args.kind === 'praise', 'feedback with a rating');
 
+// 11. cooking mode: one step at a time, ingredients per step, timers that ring
+await phone.goto(BASE + '#/recipe/dal', { waitUntil: 'networkidle2' });
+await phone.waitForSelector('.recipe-page .steps');
+await phone.click('.recipe-page .stepper button:last-child'); // 3 servings
+await sleep(100);
+await clickText(phone, '.recipe-page a.btn', 'Cooking mode');
+await phone.waitForSelector('.cook-mode');
+await sleep(300);
+check(phone.url().endsWith('#/recipe/dal/cook/3'), `the servings come along (${phone.url().split('#')[1]})`);
+check((await texts(phone, '.cook-checklist .amount'))[0] === '300 g', 'checklist scaled to 3 servings');
+check((await text(phone, '.cook-title small')).startsWith('Get ready'), 'starts with getting ready');
+await phone.click('.cook-checklist input');
+await clickText(phone, '.cook-foot .btn-primary', 'Start cooking');
+await sleep(200);
+check((await text(phone, '.cook-title small')).startsWith('Step 1 of 3'), 'step 1 of 3');
+check((await text(phone, '.cook-timer-chip')) === '5–7 minutes', 'the duration is a button');
+check((await texts(phone, '.cook-uses li')).join('|') === '1½ Onion|3 tbsp Olive oil', `ingredients of this step (${(await texts(phone, '.cook-uses li')).join('|')})`);
+await phone.screenshot({ path: `${OUT}/k8-cooking.png` });
+await phone.click('.cook-timer-chip');
+await sleep(300);
+check((await text(phone, '.cook-timer-time')).match(/^4:5\d|^5:00$/), `a 5-minute timer runs (${await text(phone, '.cook-timer-time')})`);
+// swipe to the next step
+await phone.touchscreen.touchStart(330, 400);
+await phone.touchscreen.touchMove(120, 410);
+await phone.touchscreen.touchEnd();
+await sleep(200);
+if (!(await text(phone, '.cook-title small')).startsWith('Step 2')) await phone.keyboard.press('ArrowRight');
+check((await text(phone, '.cook-title small')).startsWith('Step 2 of 3'), 'next step');
+check((await texts(phone, '.cook-uses li')).join('|') === '300 g Red lentils|600 ml Coconut milk', 'lentils and coconut milk for step 2');
+await phone.click('.cook-timer-chip');
+await sleep(2800);
+check((await texts(phone, '.cook-timer.is-done .cook-timer-time')).includes("Time's up!"), 'the short timer rang');
+check((await phone.$$('.cook-timer')).length === 2, 'the first timer keeps running on the other step');
+await phone.screenshot({ path: `${OUT}/k9-timer-done.png` });
+await phone.reload({ waitUntil: 'networkidle2' });
+await phone.waitForSelector('.cook-mode');
+await sleep(300);
+check((await text(phone, '.cook-title small')).startsWith('Step 2 of 3') && (await phone.$$('.cook-timer')).length === 2, 'step and timers survive a reload');
+await phone.click('.cook-timer:not(.is-done) .cook-timer-step');
+await sleep(200);
+check((await text(phone, '.cook-title small')).startsWith('Step 1'), 'a timer leads back to its step');
+await phone.keyboard.press('ArrowRight');
+await phone.keyboard.press('ArrowRight');
+await sleep(200);
+await clickText(phone, '.cook-foot .btn-primary', 'Done');
+await sleep(400);
+check(phone.url().endsWith('#/recipe/dal') && !(await phone.$('.cook-mode')), `done → back to the recipe (${phone.url().split('#')[1]}, ${await text(phone, '.cook-title small')})`);
+
 // admin reads it
 const ctxC = await browser.createBrowserContext();
 const desk = await newPage(ctxC, { width: 1280, height: 800 });
@@ -471,6 +541,8 @@ check(last('admin.feedbackStatus').args.status === 'done' && (await desk.$$('.fe
 await desk.screenshot({ path: `${OUT}/k7-admin.png` });
 await ctxC.close();
 
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 const errors = logs.filter((l) => l.startsWith('[pageerror]') || (l.startsWith('[error]') && !l.includes('favicon') && !l.includes('401')));
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(' / ')}` : ''}`);
 await browser.close();

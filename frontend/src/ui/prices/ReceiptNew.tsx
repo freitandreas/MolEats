@@ -24,7 +24,7 @@ import { parseNumber, parseReceiptAnswer, receiptSum, type ReceiptImport, type R
 import { errorText } from '../../errors';
 import { formatDay, formatDecimal, t, tn } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
-import { CopyButton } from '../copy';
+import { CopyButton, ShareButton } from '../copy';
 import { Icon } from '../icons';
 import { showNotice } from '../notice';
 import { go } from '../router';
@@ -188,6 +188,7 @@ function ImportSteps({ onDraft }: { onDraft: (d: Draft) => void }) {
           <strong>{t('receipt.step.copy')}</strong>
           <div class="form-actions start">
             <CopyButton text={receiptPrompt()} label={t('menu.copyPrompt')} primary />
+            <ShareButton text={receiptPrompt()} photos />
           </div>
           <details class="prompt-preview">
             <summary>{t('menu.showPrompt')}</summary>

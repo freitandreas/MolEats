@@ -173,7 +173,7 @@ async function newPage(context, viewport) {
   });
   page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1'));
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); });
   return page;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -354,6 +354,31 @@ await phone.screenshot({ path: `${OUT}/p4-product.png`, fullPage: true });
 await clickText(phone, '.product-page .btn', 'Add to shopping list');
 await sleep(100);
 
+// 5b. trends: overall, per chain, per shop, per product
+await phone.goto(BASE + '#/recipes/prices', { waitUntil: 'networkidle2' });
+await phone.waitForSelector('.price-trends .trend-chart svg');
+const hero = await text(phone, '.price-trends .trend-hero');
+check(/^\+\d+%/.test(hero) && hero.includes('All shops, since'), `overall trend: up, like the oat drinks (${hero})`);
+check((await texts(phone, '.price-trends .chart-legend li')).join('|') === 'All shops|BILLA|HOFER', 'all shops and both chains');
+check((await phone.$$('.price-trends .trend-table tbody tr')).length >= 3, 'trend as a table');
+await phone.evaluate(() => document.querySelector('.price-trends').scrollIntoView());
+await phone.screenshot({ path: `${OUT}/p4b-trends.png` });
+await clickText(phone, '.index-row a', 'BILLA');
+await phone.waitForSelector('.chain-page');
+await sleep(300);
+check((await text(phone, '.chain-page h1')) === 'BILLA' && /2 prices|shop/.test(await text(phone, '.chain-page > p.muted')), 'chain page');
+check(/^\+\d+% BILLA, since/.test(await text(phone, '.chain-page .trend-hero')), `BILLA trend (${await text(phone, '.chain-page .trend-hero')})`);
+const here = await texts(phone, '.chain-page section:last-of-type .price-row');
+check(here.length >= 4 && here.some((h) => h.startsWith('Oat drink') && /\+\d/.test(h)), `products bought at BILLA with their change (${here.join(' / ')})`);
+await phone.click('.chain-page section:nth-of-type(2) .price-row');
+await phone.waitForSelector('.store-page');
+await sleep(300);
+check((await text(phone, '.store-page h1')) === 'BILLA' && (await text(phone, '.store-page > p.muted')).includes('Neubaugasse 1'), 'store page');
+check(/^\+\d+%/.test(await text(phone, '.store-page .trend-hero')) && (await texts(phone, '.store-page .chart-legend li')).join('|') === 'All BILLA|This shop', `store trend next to its chain (${await text(phone, '.store-page .trend-hero')} · ${(await texts(phone, '.store-page .chart-legend li')).join('|')})`);
+await phone.goto(BASE + `#/prices/product/${OAT_H}`, { waitUntil: 'networkidle2' });
+await phone.waitForSelector('.product-page .price-chart svg');
+check(/^\+11%/.test(await text(phone, '.product-page .trend-hero')), `product trend (${await text(phone, '.product-page .trend-hero')})`);
+
 // 6. shopping list: where it is cheapest
 await phone.goto(BASE + '#/recipes/shopping', { waitUntil: 'networkidle2' });
 await phone.waitForSelector('.shop-list');
@@ -412,6 +437,8 @@ check(!!(await desk.$('.price-chart svg')), 'desktop: chart');
 check(!(await desk.$('.chart-legend')), 'one chain: no legend');
 await desk.screenshot({ path: `${OUT}/p6-product-desktop.png`, fullPage: true });
 
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 const errors = logs.filter((l) => l.startsWith('[pageerror]') || (l.startsWith('[error]') && !l.includes('Failed to load resource')));
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();

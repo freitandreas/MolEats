@@ -285,6 +285,7 @@ function actionAuthSignOutAll_(args, ctx) {
  * fetched sync messages, and mails the admin new feedback. Rewrites values in place (no row deletes).
  */
 function cleanupAuthTokens() {
+  markRun_('cleanupAuthTokens');
   withScriptLock_(function () {
     var now = Date.now();
     var removed = compactTab_('AuthTokens', function (t) {
@@ -294,11 +295,12 @@ function cleanupAuthTokens() {
     });
     if (removed) console.log('AuthTokens cleanup: removed ' + removed);
   });
-  [cleanupDeviceInbox_, mailFeedbackDigest_].forEach(function (job) {
+  [cleanupDeviceInbox_, mailFeedbackDigest_, mailErrorDigest_].forEach(function (job) {
     try {
       job();
     } catch (e) {
       console.error('Daily job failed: ' + (e && e.stack ? e.stack : e));
+      logError_('job', job.name || 'daily', (e && e.message) || String(e), errorWhere_(e));
     }
   });
 }

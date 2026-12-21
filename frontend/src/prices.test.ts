@@ -270,3 +270,54 @@ describe('receipts on the device', () => {
     expect(c.receipts['0123456789abcdef']).toEqual({ id: '0123456789abcdef', at: 1, date: '2026-12-18', store: 'st0123456789abcdef', n: 3, total: 6.68, currency: 'EUR' });
   });
 });
+
+describe('price trends', async () => {
+  const { monthsUpTo, priceTrends, productTrend, trendChange } = await import('./domain/prices');
+  const hist: PriceRow[] = [
+    row('t1', 'st1', 'p4', '2026-09-03', 2.0),
+    row('t2', 'st3', 'p4', '2026-09-04', 1.8),
+    row('t3', 'st1', 'p5', '2026-09-03', 3.0),
+    row('t4', 'st1', 'p4', '2026-10-02', 2.2), // +10 %
+    row('t5', 'st1', 'p5', '2026-10-02', 3.0), // ±0
+    row('t6', 'st1', 'p4', '2026-11-20', 1.5, 2.2), // offer: regular unchanged
+    row('t7', 'st3', 'p4', '2026-12-01', 1.98), // +10 % after three months
+    row('t8', 'st4', 'p4', '2026-12-05', 2.49), // SPAR: first price, nothing to compare
+  ];
+  const months = monthsUpTo('2026-12-21', 4);
+  it('counts months back', () => {
+    expect(months).toEqual(['2026-09', '2026-10', '2026-11', '2026-12']);
+    expect(monthsUpTo('2027-01-02', 3)).toEqual(['2026-11', '2026-12', '2027-01']);
+  });
+  const all = priceTrends(hist, storeById, { currency: 'EUR', months, groupOf: () => 'all' }).get('all')!;
+  it('chains the monthly changes of the same products (offers left out)', () => {
+    expect(all.map((p) => p.month)).toEqual(months);
+    expect(all[0]).toEqual({ month: '2026-09', index: 100, n: 0 });
+    // October: geometric mean of +10 % and ±0
+    expect(all[1].index).toBeCloseTo(100 * Math.sqrt(1.1), 6);
+    expect(all[1].n).toBe(2);
+    // November: only an offer, compared at its regular price → no change
+    expect(all[2].index).toBeCloseTo(all[1].index, 6);
+    // December: HOFER tofu +10 % since September
+    expect(all[3].index).toBeCloseTo(all[2].index * 1.1, 6);
+    expect(trendChange(all)).toBeCloseTo(Math.sqrt(1.1) * 1.1 - 1, 6);
+  });
+  it('per chain, and only from a chain’s first month', () => {
+    const by = priceTrends(hist, storeById, { currency: 'EUR', months, groupOf: (s) => chainKey(s.chain) });
+    expect(by.get('billa')!.map((p) => Math.round(p.index * 10) / 10)).toEqual([100, 104.9, 104.9, 104.9]);
+    expect(by.get('hofer')!.map((p) => Math.round(p.index))).toEqual([100, 100, 100, 110]);
+    expect(by.get('spar')!.map((p) => p.month)).toEqual(['2026-12']);
+    expect(trendChange(by.get('spar'))).toBeNull();
+  });
+  it('filters by region and currency', () => {
+    const graz = priceTrends(hist, storeById, { currency: 'EUR', months, region: { country: 'AT', city: 'Graz' }, groupOf: () => 'all' });
+    expect(graz.get('all')!.every((p) => p.index === 100)).toBe(true);
+    expect(priceTrends(hist, storeById, { currency: 'CHF', months, groupOf: () => 'all' }).size).toBe(0);
+  });
+  it('a product’s change since a day', () => {
+    const t = productTrend(hist, storeById, 'p4', '2026-09-01')!;
+    // BILLA 2.0 → 2.2 (regular), HOFER 1.8 → 1.98: both +10 %
+    expect(t.change).toBeCloseTo(0.1, 6);
+    expect(t.from).toBe('2026-09-03');
+    expect(productTrend(hist, storeById, 'p1', '2026-09-01')).toBeNull();
+  });
+});

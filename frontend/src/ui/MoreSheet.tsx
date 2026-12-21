@@ -8,6 +8,7 @@ import { Sheet } from './common';
 import { setLanguage } from './account/language';
 import { Icon } from './icons';
 import { openFeedback } from './feedback';
+import { startTour } from './tour/state';
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const synced = lastSyncAt.value;
@@ -54,6 +55,16 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
           }}
         >
           <Icon name="feedback" size={18} /> {t('feedback.open')}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          onClick={() => {
+            onClose();
+            startTour();
+          }}
+        >
+          <Icon name="help" size={18} /> {t('more.tour')}
         </button>
         <a class="btn btn-ghost" href="#/privacy" onClick={onClose}>
           <Icon name="shield" size={18} /> {t('privacy.title')}

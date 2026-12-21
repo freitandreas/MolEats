@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { callApi } from '../../data/api';
 import { endSession, isAdmin, me, requireSignIn, updateMe } from '../../data/session';
+import { clearOutbox, waiting } from '../../data/outbox';
 import { applyWritten } from '../../data/sync';
 import { errorText } from '../../errors';
-import { lang, t } from '../../i18n';
+import { lang, t, tn } from '../../i18n';
 import type { Lang, Me, Photo } from '../../types';
 import { setLanguage } from './language';
 import { Icon } from '../icons';
@@ -13,6 +14,7 @@ import { back, go } from '../router';
 import { Avatar } from './Avatar';
 import { AvatarMaker, publicUser, saveAvatar } from './AvatarMaker';
 import { syncChunk } from '../sync/lazy';
+import { NotifySettingsSection } from './NotifySettings';
 
 export function ProfilePage() {
   const m = me.value;
@@ -101,12 +103,15 @@ export function ProfilePage() {
 
   async function signOut(all: boolean) {
     if (all && !confirm(t('profile.signOutAllConfirm'))) return;
+    const unsent = waiting.value.length;
+    if (unsent && !confirm(tn('outbox.signOutConfirm', unsent))) return;
     setBusy('signout');
     try {
       await callApi(all ? 'auth.signOutAll' : 'auth.signOut');
     } catch {
       /* signing out locally is what matters; the session also expires on its own */
     }
+    clearOutbox();
     endSession();
     setBusy('');
     showNotice(t('profile.signedOut'));
@@ -191,6 +196,8 @@ export function ProfilePage() {
         </div>
         <p class="muted small">{t('profile.languageHint')}</p>
       </section>
+
+      <NotifySettingsSection />
 
       <syncChunk.With quiet render={(s) => <s.DevicesSection />} />
 

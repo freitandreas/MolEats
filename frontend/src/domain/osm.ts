@@ -1,4 +1,5 @@
 import { CUISINES } from './labels';
+import { formatHours, hoursText, parseHours } from './openingHours';
 import { normalize } from './places';
 import type { Place } from '../types';
 
@@ -19,12 +20,18 @@ export interface PlaceDraft {
   tags: string[];
   priceLevel: number | null;
   note: string;
+  /** Notes on the opening hours. */
   hours: string;
+  /** The opening hours as typed ("Di–So 11–22; Mo geschlossen"); saved in the stored form. */
+  openingHours: string;
 }
+
+/** How the form writes opening hours (ui/openingHours.tsx hoursWords). */
+export type HoursWords = Parameters<typeof hoursText>[1];
 
 export const emptyDraft = (): PlaceDraft => ({
   name: '', cuisines: [], cuisineDetail: '', address: '', postcode: '', city: '', country: '',
-  lat: null, lng: null, osmId: '', website: '', phone: '', tags: [], priceLevel: null, note: '', hours: '',
+  lat: null, lng: null, osmId: '', website: '', phone: '', tags: [], priceLevel: null, note: '', hours: '', openingHours: '',
 });
 
 /** A Photon (OpenStreetMap search) result. */
@@ -85,8 +92,8 @@ export function cuisineKey(raw: string): string | undefined {
   return alias === '' || (alias && CUISINES[alias]) ? alias : undefined;
 }
 
-/** OSM extra tags (from Nominatim) → our cuisines, detail text, tags, website and phone. */
-export function applyOsmTags(draft: PlaceDraft, tags: Record<string, string>): PlaceDraft {
+/** OSM extra tags (from Nominatim) → our cuisines, detail text, tags, website, phone and opening hours. */
+export function applyOsmTags(draft: PlaceDraft, tags: Record<string, string>, words?: HoursWords): PlaceDraft {
   const next = { ...draft, cuisines: [...draft.cuisines], tags: [...draft.tags] };
   const rest: string[] = [];
   for (const raw of (tags.cuisine ?? '').split(';')) {
@@ -105,6 +112,8 @@ export function applyOsmTags(draft: PlaceDraft, tags: Record<string, string>): P
   if (!next.website && /^https?:\/\//i.test(website)) next.website = website.slice(0, 300);
   const phone = (tags.phone || tags['contact:phone'] || '').split(';')[0].trim();
   if (!next.phone && /^[+0-9 ()/.-]{3,40}$/.test(phone)) next.phone = phone;
+  const week = next.openingHours.trim() ? null : parseHours(tags.opening_hours);
+  if (week) next.openingHours = words ? hoursText(week, words) : formatHours(week);
   const add = (tag: string) => {
     if (!next.tags.includes(tag)) next.tags.push(tag);
   };
@@ -138,12 +147,12 @@ export function metres(a: { lat: number; lng: number }, b: { lat: number; lng: n
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
-/** The draft of an existing place (edit form); note and hours in the reader's language. */
-export function placeToDraft(p: Place, noteText: string, hoursText = ''): PlaceDraft {
+/** The draft of an existing place (edit form); texts in the reader's language. */
+export function placeToDraft(p: Place, noteText: string, hoursNote = '', openingText = ''): PlaceDraft {
   return {
     name: p.name ?? '', cuisines: p.cuisines ?? [], cuisineDetail: p.cuisineDetail ?? '', address: p.address ?? '',
     postcode: p.postcode != null ? String(p.postcode) : '', city: p.city ?? '', country: p.country ?? '',
     lat: p.lat ?? null, lng: p.lng ?? null, osmId: p.osmId ?? '', website: p.website ?? '', phone: p.phone ?? '',
-    tags: p.tags ?? [], priceLevel: p.priceLevel ?? null, note: noteText, hours: hoursText,
+    tags: p.tags ?? [], priceLevel: p.priceLevel ?? null, note: noteText, hours: hoursNote, openingHours: openingText,
   };
 }

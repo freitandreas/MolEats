@@ -51,7 +51,12 @@ function actions_() {
     'admin.feedbackStatus': { fn: actionAdminFeedbackStatus_ },
     'prices.sync': { fn: actionPricesSync_ },
     'price.submit': { fn: actionPriceSubmit_ },
-    'price.delete': { fn: actionPriceDelete_ }
+    'price.delete': { fn: actionPriceDelete_ },
+    'log.client': { fn: actionLogClient_ },
+    'admin.status': { fn: actionAdminStatus_ },
+    'admin.clearErrors': { fn: actionAdminClearErrors_ },
+    'notify.seen': { fn: actionNotifySeen_ },
+    'notify.settings': { fn: actionNotifySettings_ }
   };
 }
 
@@ -83,8 +88,12 @@ function doPost(e) {
     var data = actions[req.action].fn(args, ctx);
     return jsonOut_({ ok: true, v: API_VERSION, data: data, serverTime: nowIso_(), ms: Date.now() - started });
   } catch (err) {
-    if (err instanceof ApiError_) return jsonOut_(errorBody_(err.code, err.message, err.data));
+    if (err instanceof ApiError_) {
+      if (err.code === 'busy') logError_('server', req.action, 'Busy: the script lock was taken for 20 s.', '');
+      return jsonOut_(errorBody_(err.code, err.message, err.data));
+    }
     console.error('Action ' + req.action + ' failed: ' + (err && err.stack ? err.stack : err));
+    logError_('server', req.action, (err && err.message) || String(err), errorWhere_(err));
     return jsonOut_(errorBody_('server_error', 'Something went wrong on the server.'));
   }
 }

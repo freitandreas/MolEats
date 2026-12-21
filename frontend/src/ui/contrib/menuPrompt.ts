@@ -53,7 +53,8 @@ const RESTAURANT_EXAMPLE = `{
     "currency": "EUR",
     "menuDate": "2026-11",
     "description": { "de": "…", "en": "…" },
-    "hours": { "de": "Di–So 11:30–22:00, Mo Ruhetag", "en": "Tue–Sun 11:30–22:00, closed Mon" },
+    "openingHours": "Tu-Su 11:30-14:30,17:30-22:00; Mo off",
+    "hours": { "de": "Küche bis 21:30", "en": "Kitchen until 21:30" },
     "wikipedia": null,
     "dietEstimate": { "vegan": 3, "vegetarian": 4, "gluten_free": 2, "lactose_free": 3, "halal": 1 }
   },
@@ -73,7 +74,8 @@ const RESTAURANT_RULES = `Rules for "restaurant":
 - "cuisines": up to 3 of these keys: ${Object.keys(CUISINES).join(' ')}. Anything more specific (a region, a style) goes into "cuisineDetail", e.g. "Sichuan", "Neapolitan pizza", "Vegan bistro".
 - "tags", only where they clearly apply: ${Object.keys(TAGS).join(' ')}.
 - "description": two or three neutral sentences in German and English: what kind of place it is and what it is known for. No advertising language.
-- "hours": the regular opening hours, short, in German and English.
+- "openingHours": the regular opening hours in OpenStreetMap syntax: day abbreviations Mo Tu We Th Fr Sa Su, 24-hour times, several times a day separated by commas, rules separated by "; ", closed days as "off", times past midnight like "18:00-02:00", "24/7" if always open. Example: "Mo-Fr 11:30-14:30,17:30-22:00; Sa 17:30-23:00; Su off". Leave it out if you did not find them.
+- "hours": only what "openingHours" cannot say (kitchen closing time, holidays, seasonal closing), short, in German and English; otherwise leave it out.
 - "wikipedia": the exact title of the English Wikipedia article about this restaurant, only if there is one (rare), otherwise null.
 - "dietEstimate": 1 (hardly anything) to 5 (excellent, many dishes) for how well vegan, vegetarian, gluten-free, lactose-free and halal guests can eat here, judged from the menu; leave a diet out if you cannot tell.
 - "priceLevel" 1–4 for the city (1 cheap, 2 moderate, 3 upscale, 4 expensive). "currency" as ISO 4217 code.

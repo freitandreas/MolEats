@@ -7,6 +7,7 @@ import type { MessageKey } from '../../i18n/en';
 import { showNotice } from '../notice';
 import { Avatar } from './Avatar';
 import { PageTop } from './ProfilePage';
+import { StatusAdmin } from './StatusAdmin';
 
 export interface AdminUser {
   id: string;
@@ -171,6 +172,7 @@ export function AdminPage() {
             </section>
           );
         })}
+      <StatusAdmin />
       <FeedbackAdmin />
     </div>
   );

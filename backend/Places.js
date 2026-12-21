@@ -35,6 +35,8 @@ var PLACE_FIELDS = {
   },
   /** English Wikipedia article about the restaurant. */
   wiki: function (v) { return cleanWikiTitle_(v) || undefined; },
+  /** Regular opening hours in the app's stored form ("Tu-Su 11:30-22:00; Mo off"), see cleanOpeningHours_. */
+  openingHours: function (v) { return cleanOpeningHours_(v); },
   /** Rough diet friendliness 1–5 while there is no menu: {vegan: 4, …}. */
   dietEstimate: function (v) {
     if (v == null || v === '') return undefined;
@@ -53,6 +55,36 @@ var PLACE_TEXTS = {
   note: { label: 'Note', max: 500 },
   hours: { label: 'Opening hours', max: 300 }
 };
+
+var HOURS_DAYS_ = '(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?';
+var HOURS_RULE_RE_ = new RegExp('^' + HOURS_DAYS_ + '(?:,' + HOURS_DAYS_ + ')* (off|\\d\\d:\\d\\d-\\d\\d:\\d\\d(?:,\\d\\d:\\d\\d-\\d\\d:\\d\\d){0,5})$');
+
+/**
+ * Opening hours exactly as the app writes them (frontend domain/openingHours.ts formatHours):
+ * "24/7", or up to 7 rules "Days times|off" joined by "; ", each day with up to 6 times.
+ */
+function cleanOpeningHours_(v) {
+  if (v == null || v === '') return undefined;
+  var s = String(v);
+  var bad = function () { return apiError_('invalid_input', 'Opening hours: not in the expected form.'); };
+  if (s.length > 250) throw bad();
+  if (s === '24/7') return s;
+  var rules = s.split('; ');
+  if (rules.length > 7) throw bad();
+  rules.forEach(function (rule) {
+    var m = HOURS_RULE_RE_.exec(rule);
+    if (!m) throw bad();
+    if (m[1] === 'off') return;
+    m[1].split(',').forEach(function (span) {
+      var t = span.split('-').map(function (hm) {
+        if (Number(hm.slice(3)) > 59) throw bad();
+        return Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
+      });
+      if (t[0] >= 1440 || t[1] > 1440 || t[0] === t[1]) throw bad();
+    });
+  });
+  return s;
+}
 
 function optText_(v, field, max) {
   var s = cleanText_(v == null ? '' : v, field, { max: max });

@@ -6,15 +6,16 @@
 import type { Lang } from '../types';
 import type { Diet, LText, Place } from '../types';
 import type { PlaceFacts } from './menuImport';
-import type { PlaceDraft } from './osm';
+import { hoursText, normalizeHours, parseHours } from './openingHours';
+import type { HoursWords, PlaceDraft } from './osm';
 
 type Both = { de?: string; en?: string };
 const inLang = (v: Both | undefined, lang: Lang) => (v ? (v[lang] ?? v[lang === 'de' ? 'en' : 'de'] ?? '') : '');
 
 const TEXT_FIELDS = ['name', 'address', 'postcode', 'city', 'country', 'website', 'phone', 'cuisineDetail'] as const;
 
-/** Fills the empty fields of the add form. → the new draft and the fields it filled. */
-export function applyFacts(d: PlaceDraft, f: PlaceFacts, lang: Lang): { draft: PlaceDraft; filled: string[] } {
+/** Fills the empty fields of the add form. → the new draft and the fields it filled. `words`: how the form writes hours. */
+export function applyFacts(d: PlaceDraft, f: PlaceFacts, lang: Lang, words?: HoursWords): { draft: PlaceDraft; filled: string[] } {
   const next: PlaceDraft = { ...d, cuisines: [...d.cuisines], tags: [...d.tags] };
   const filled: string[] = [];
   for (const k of TEXT_FIELDS) {
@@ -47,6 +48,11 @@ export function applyFacts(d: PlaceDraft, f: PlaceFacts, lang: Lang): { draft: P
     next.hours = hours.slice(0, 300);
     filled.push('hours');
   }
+  const week = next.openingHours.trim() ? null : parseHours(f.openingHours);
+  if (week) {
+    next.openingHours = words ? hoursText(week, words) : f.openingHours!;
+    filled.push('openingHours');
+  }
   return { draft: next, filled };
 }
 
@@ -70,6 +76,7 @@ export type FactField =
   | 'priceLevel'
   | 'note'
   | 'hours'
+  | 'openingHours'
   | 'wiki'
   | 'dietEstimate';
 
@@ -106,6 +113,7 @@ export function factChanges(p: Place, f: PlaceFacts): FactChange[] {
   if (f.priceLevel && p.priceSource !== 'menu' && f.priceLevel !== p.priceLevel) add('priceLevel', p.priceLevel ?? null, f.priceLevel);
   if (f.description && !sameText(p.note, f.description)) add('note', p.note ?? null, f.description);
   if (f.hours && !sameText(p.hours, f.hours)) add('hours', p.hours ?? null, f.hours);
+  if (f.openingHours && f.openingHours !== normalizeHours(p.openingHours ?? '')) add('openingHours', p.openingHours ?? '', f.openingHours);
   if (f.wiki && f.wiki !== p.wiki) add('wiki', p.wiki ?? '', f.wiki);
   if (f.dietEstimate) {
     const cur = p.dietEstimate ?? {};

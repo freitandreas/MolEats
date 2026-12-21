@@ -15,12 +15,17 @@ function quoteTab_(table) {
   return "'" + table + "'";
 }
 
-/** Reads whole tabs with one Sheets API call → {Table: {header, rows}}. */
+/**
+ * Reads whole tabs with one Sheets API call → {Table: {header, rows}}. A tab that doesn't exist yet (a
+ * table added by an update) is created first: the Sheets API fails the whole read for a missing range.
+ */
 function readTabs_(tables) {
-  var res = Sheets.Spreadsheets.Values.batchGet(sheetId_(), {
-    ranges: tables.map(quoteTab_),
-    valueRenderOption: 'UNFORMATTED_VALUE',
-    dateTimeRenderOption: 'FORMATTED_STRING'
+  var res = withTabs_(tables, function () {
+    return Sheets.Spreadsheets.Values.batchGet(sheetId_(), {
+      ranges: tables.map(quoteTab_),
+      valueRenderOption: 'UNFORMATTED_VALUE',
+      dateTimeRenderOption: 'FORMATTED_STRING'
+    });
   });
   var out = {};
   (res.valueRanges || []).forEach(function (vr, i) {
@@ -83,7 +88,9 @@ function publicRow_(table, obj) {
 
 /** Header row only (one small read). Missing schema columns are added on the fly (e.g. after an update). */
 function headerFor_(table, keys) {
-  var res = Sheets.Spreadsheets.Values.get(sheetId_(), quoteTab_(table) + '!1:1');
+  var res = withTabs_([table], function () {
+    return Sheets.Spreadsheets.Values.get(sheetId_(), quoteTab_(table) + '!1:1');
+  });
   var header = ((res.values || [])[0] || []).map(String);
   if (missingCols_(table, header, keys).length) {
     ensureTabs_();
@@ -186,18 +193,27 @@ function compactTab_(table, keep) {
 }
 
 /**
- * Runs fn(); if it failed because the tab doesn't exist yet (a tab added by an update while setup() was
- * not run again), creates the missing tabs and runs fn() once more.
+ * Runs fn(); if it failed because one of the tabs doesn't exist yet (a tab added by an update while
+ * setup() was not run again), creates the missing tabs and runs fn() once more.
  */
-function withTab_(table, fn) {
+function withTabs_(tables, fn) {
   try {
     return fn();
   } catch (e) {
     if (e instanceof ApiError_) throw e;
-    if (SpreadsheetApp.openById(sheetId_()).getSheetByName(table)) throw e;
-    ensureTabs_();
+    var ss = SpreadsheetApp.openById(sheetId_());
+    if (tables.every(function (t) { return ss.getSheetByName(t); })) throw e;
+    try {
+      ensureTabs_();
+    } catch (e2) {
+      console.warn('Creating tabs: ' + e2); // another request may be creating the same tab right now
+    }
     return fn();
   }
+}
+
+function withTab_(table, fn) {
+  return withTabs_([table], fn);
 }
 
 /* ---------- revisions ---------- */

@@ -15,6 +15,7 @@ export function createGas(dir = BACKEND) {
   const web = {}; // url → {code, headers, body, throws}
   const fetched = [];
   const stats = { sheetReads: 0, quota: 100 };
+  const triggers = ['onSheetEdit', 'onSheetChange', 'cleanupAuthTokens', 'mailNotifications'];
 
   const tabName = (range) => range.replace(/^'([^']+)'.*$/, '$1').replace(/!.*$/, '');
   const writeAt = (range, values) => {
@@ -26,6 +27,38 @@ export function createGas(dir = BACKEND) {
       while (t.length <= row0 + k) t.push([]);
       vals.forEach((v, i) => (t[row0 + k][col + i] = v));
     });
+  };
+  const mustExist = (range) => {
+    if (!tabs[tabName(range)]) throw new Error(`Unable to parse range: ${range}`);
+  };
+  // SpreadsheetApp, as far as ensureTabs_ and withTabs_ use it.
+  const sheetOf = (name) => ({
+    getName: () => name,
+    getLastRow: () => trimmed(tabs[name]).length,
+    getLastColumn: () => (trimmed(tabs[name].slice(0, 1))[0] || []).length,
+    getMaxColumns: () => Math.max(26, (tabs[name][0] || []).length),
+    insertColumnsAfter: () => {},
+    setFrozenRows: () => {},
+    getRange: (row, col, rows, cols) => ({
+      getValues: () => Array.from({ length: rows }, (_, k) => Array.from({ length: cols }, (_, i) => tabs[name][row - 1 + k]?.[col - 1 + i] ?? '')),
+      setValues: (values) =>
+        values.forEach((vals, k) => {
+          while (tabs[name].length < row + k) tabs[name].push([]);
+          vals.forEach((v, i) => (tabs[name][row - 1 + k][col - 1 + i] = v));
+        }),
+      setFontWeight: () => {},
+    }),
+  });
+  const spreadsheet = {
+    getSheetByName: (name) => (tabs[name] ? sheetOf(name) : null),
+    insertSheet: (name) => {
+      if (tabs[name]) throw new Error(`A sheet with the name "${name}" already exists.`);
+      tabs[name] = [];
+      stats.tabsCreated = (stats.tabsCreated || 0) + 1;
+      return sheetOf(name);
+    },
+    getSheets: () => Object.keys(tabs).map(sheetOf),
+    deleteSheet: (sh) => delete tabs[sh.getName()],
   };
   // Sheets API drops trailing empty rows and trailing empty cells.
   const trimmed = (rows) => {
@@ -59,15 +92,18 @@ export function createGas(dir = BACKEND) {
         Values: {
           batchGet(_id, opts) {
             stats.sheetReads++;
-            return { valueRanges: opts.ranges.map((r) => ({ values: trimmed(tabs[tabName(r)] || []) })) };
+            opts.ranges.forEach(mustExist); // like the API: one missing tab fails the whole read
+            return { valueRanges: opts.ranges.map((r) => ({ values: trimmed(tabs[tabName(r)]) })) };
           },
           get(_id, range) {
             stats.headerReads = (stats.headerReads || 0) + 1;
             if (!/!1:1$/.test(range)) throw new Error('mock: only header reads supported, got ' + range);
-            return { values: trimmed(tabs[tabName(range)] || []).slice(0, 1) };
+            mustExist(range);
+            return { values: trimmed(tabs[tabName(range)]).slice(0, 1) };
           },
           append(body, _id, range, opts) {
             if (opts.valueInputOption !== 'RAW') throw new Error('append must be RAW');
+            mustExist(range);
             const t = tabs[tabName(range)];
             const last = trimmed(t).length;
             t.splice(last, 0, ...body.values.map((r) => [...r]));
@@ -111,6 +147,13 @@ export function createGas(dir = BACKEND) {
       base64Decode: (s) => [...Buffer.from(s, 'base64')].map((b) => (b > 127 ? b - 256 : b)),
       newBlob: (bytes, type, name) => ({ bytes, type, name }),
       DigestAlgorithm: { MD5: 'md5' },
+      // only the patterns the scripts use: H (hour 0–23), u (weekday 1 = Monday … 7 = Sunday)
+      formatDate: (date, tz, pattern) => {
+        const part = (o) => new Intl.DateTimeFormat('en-US', { timeZone: tz, ...o }).format(date);
+        if (pattern === 'H') return String(Number(part({ hour: 'numeric', hourCycle: 'h23' })));
+        if (pattern === 'u') return String(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(part({ weekday: 'short' })) + 1);
+        throw new Error('formatDate pattern not mocked: ' + pattern);
+      },
       computeDigest: (alg, bytes) => [...createHash(alg).update(Buffer.from(bytes.map((b) => b & 0xff))).digest()].map((b) => (b > 127 ? b - 256 : b)),
     },
     MailApp: {
@@ -149,6 +192,10 @@ export function createGas(dir = BACKEND) {
         return out;
       },
     },
+    SpreadsheetApp: { openById: () => spreadsheet },
+    ScriptApp: {
+      getProjectTriggers: () => triggers.map((h) => ({ getHandlerFunction: () => h, getEventType: () => (h === 'cleanupAuthTokens' || h === 'mailNotifications' ? 'CLOCK' : 'ON_EDIT') })),
+    },
     ContentService: {
       MimeType: { JSON: 'json', TEXT: 'text' },
       createTextOutput: (s) => ({ setMimeType() { return this; }, content: s }),
@@ -165,7 +212,7 @@ export function createGas(dir = BACKEND) {
 
   const post = (obj) => JSON.parse(ctx.doPost({ postData: { contents: typeof obj === 'string' ? obj : JSON.stringify(obj) } }).content);
   const run = (code) => vm.runInContext(code, ctx);
-  return { ctx, tabs, props, cache, mails, drive, stats, post, run, web, fetched };
+  return { ctx, tabs, props, cache, mails, drive, stats, post, run, web, fetched, triggers };
 }
 
 export const assert = (cond, msg) => {

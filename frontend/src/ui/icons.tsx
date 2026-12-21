@@ -46,6 +46,15 @@ const paths = {
   shield: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4',
   feedback: 'M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01',
   magic: 'M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8zM18.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',
+  alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  play: 'M7 4v16l13-8z',
+  pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
+  timer: 'M12 8v5l3 2M9 2h6M12 4a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
+  share: 'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',
+  help: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  next: 'M9 6l6 6-6 6',
 } as const;
 
 export type IconName = keyof typeof paths;

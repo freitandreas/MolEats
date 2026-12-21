@@ -59,7 +59,7 @@ var SCHEMA = {
     sync: true,
     cols: ['id', 'rev', 'name', 'cuisines', 'cuisineDetail', 'address', 'postcode', 'city', 'country', 'lat', 'lng',
       'osmId', 'website', 'phone', 'tags', 'note', 'priceLevel', 'priceSource', 'priceUpdatedAt',
-      'dietEstimate', 'currentMenuId', 'hours', 'wiki'].concat(COMMON_COLS),
+      'dietEstimate', 'currentMenuId', 'hours', 'openingHours', 'wiki'].concat(COMMON_COLS),
     json: ['cuisines', 'tags', 'note', 'dietEstimate', 'hours']
   },
   Users: {
@@ -94,7 +94,7 @@ var SCHEMA = {
   Dishes: {
     sync: true,
     cols: ['id', 'rev', 'placeId', 'menuId', 'key', 'section', 'course', 'nameOrig', 'name', 'description', 'price',
-      'ingredients', 'diet', 'conceptKey', 'image'].concat(COMMON_COLS),
+      'ingredients', 'diet', 'conceptKey', 'image', 'prevPrice', 'prevAt'].concat(COMMON_COLS),
     json: ['section', 'name', 'description', 'ingredients', 'diet']
   },
   Recipes: {
@@ -158,11 +158,6 @@ var SCHEMA = {
     publicCols: ['id', 'rev', 'storeId', 'productId', 'date', 'price', 'qty', 'unitPrice', 'per', 'regular', 'currency', 'source', 'deleted'],
     cols: ['id', 'rev', 'storeId', 'productId', 'date', 'price', 'qty', 'unitPrice', 'per', 'regular', 'currency', 'source'].concat(COMMON_COLS),
     json: []
-  },
-  Notifications: {
-    sync: false,
-    cols: ['id', 'rev', 'userId', 'type', 'targetType', 'targetId', 'actorId', 'priority', 'data', 'readAt', 'emailedAt', 'createdAt'],
-    json: ['data']
   },
   History: {
     sync: true,

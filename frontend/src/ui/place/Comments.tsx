@@ -2,7 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { me, requireSignIn } from '../../data/session';
 import { commentsByTarget, photosByTarget, userById } from '../../data/store';
-import { newClientId, optimistic, write } from '../../data/write';
+import { send as sendChange, waitingRowIds } from '../../data/outbox';
+import { newClientId } from '../../data/write';
 import { errorText } from '../../errors';
 import { formatDate, formatRelative, t } from '../../i18n';
 import type { Comment } from '../../types';
@@ -17,6 +18,8 @@ const MAX_LEN = 2000;
 const MAX_PHOTOS = 4;
 const RECENT_MS = 7 * 24 * 3600 * 1000;
 
+/** First words of a comment, for the list of waiting changes. */
+const shortText = (s: string) => (s.length > 40 ? `${s.slice(0, 39).trimEnd()}…` : s);
 const draftKey = (targetKey: string, parentId?: string) => `moleats.draft.${targetKey}${parentId ? `.${parentId}` : ''}`;
 function readDraft(key: string): string {
   try {
@@ -113,11 +116,14 @@ function CommentItem({ c, onReply, special }: { c: Comment; onReply: () => void;
   async function remove() {
     if (!confirm(t('comments.deleteConfirm'))) return;
     setBusy(true);
-    const undo = optimistic('Comments', [{ id: c.id, deleted: true }]);
     try {
-      await write('comment.delete', { id: c.id });
+      const r = await sendChange('comment.delete', { id: c.id }, {
+        kind: 'comment',
+        label: t('outbox.label.commentDeleted', { text: shortText(c.text ?? '') }),
+        show: [{ table: 'Comments', rows: [{ id: c.id, deleted: true }] }],
+      });
+      if (r.queued) showNotice(t('outbox.queued'));
     } catch (e) {
-      undo();
       showNotice(errorText(e), 'error');
     } finally {
       setBusy(false);
@@ -131,7 +137,7 @@ function CommentItem({ c, onReply, special }: { c: Comment; onReply: () => void;
         <header class="comment-head">
           <strong>{u?.name ?? t('common.formerMember')}</strong>
           <span class="muted small">
-            {c.pending ? t('comments.sending') : when}
+            {c.pending ? (waitingRowIds.value.has(c.id) ? t('outbox.waitingShort') : t('comments.sending')) : when}
             {edited && !c.pending ? ` · ${t('comments.edited')}` : ''}
           </span>
         </header>
@@ -171,12 +177,16 @@ function EditBox({ c, onDone }: { c: Comment; onDone: () => void }) {
     const value = text.trim();
     if (!value || value === c.text) return onDone();
     setBusy(true);
-    const undo = optimistic('Comments', [{ ...c, text: value } as Comment]);
     try {
-      await write('comment.update', { id: c.id, text: value });
+      const r = await sendChange('comment.update', { id: c.id, text: value }, {
+        kind: 'comment',
+        label: t('outbox.label.commentEdited', { text: shortText(value) }),
+        show: [{ table: 'Comments', rows: [{ ...c, text: value, updatedAt: new Date().toISOString() } as Comment] }],
+        text: value,
+      });
+      if (r.queued) showNotice(t('outbox.queued'));
       onDone();
     } catch (err) {
-      undo();
       showNotice(errorText(err), 'error');
       setBusy(false);
     }
@@ -263,25 +273,22 @@ function Composer(props: { targetType: Target; targetId: string; parentId?: stri
     };
     const attach = files.map((f) => f.file);
     files.forEach((f) => URL.revokeObjectURL(f.url));
-    const undo = optimistic('Comments', [row]);
     setText('');
     setFiles([]);
     writeDraft(storageKey, '');
     props.onDone?.();
     try {
-      const res = await write('comment.create', {
-        targetType: props.targetType,
-        targetId: props.targetId,
-        parentId: props.parentId,
-        text: value,
-        clientId,
-      });
+      const r = await sendChange(
+        'comment.create',
+        { targetType: props.targetType, targetId: props.targetId, parentId: props.parentId, text: value, clientId },
+        { kind: 'comment', label: t('outbox.label.comment', { text: shortText(value) }), show: [{ table: 'Comments', rows: [row] }], text: value },
+      );
+      if (r.queued && !attach.length) showNotice(t('outbox.queued'));
       if (attach.length) {
         const mod = await contrib.get();
-        await mod.uploadPhotos(attach, { targetType: 'comment', targetId: res.id ?? id });
+        await mod.uploadPhotos(attach, { targetType: 'comment', targetId: (!r.queued && r.result.id) || id });
       }
     } catch (err) {
-      undo();
       writeDraft(storageKey, value); // keep the text so nothing is lost
       showNotice(`${t('comments.notSent')} ${errorText(err)}`, 'error');
     }

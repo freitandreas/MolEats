@@ -18,7 +18,7 @@ import { CommentsSection, type SpecialComment } from '../place/Comments';
 import { PhotoGrid } from '../place/Photos';
 import { RATING_DETAILS, RatingsSection } from '../place/Ratings';
 import { uploading } from '../place/state';
-import { back, go, hrefRecipe } from '../router';
+import { back, go, hrefCooking, hrefRecipe } from '../router';
 import { PlanSheet, ShopSheet, recipeDrafts } from './KitchenSheets';
 import { NutritionSection } from './Nutrition';
 import { RecipeCard } from './RecipeList';
@@ -151,7 +151,14 @@ function RecipeView({ info, version }: { info: RecipeInfo; version?: number }) {
           <Ingredients data={data} servings={servings} setServings={setServings} />
           {!old && <KitchenActions recipeId={r.id} servings={servings} />}
           <section class="detail-section">
-            <h2>{t('recipe.steps')}</h2>
+            <div class="section-head">
+              <h2>{t('recipe.steps')}</h2>
+              {data.steps.length > 0 && (
+                <a class="btn btn-primary btn-sm" href={hrefCooking(r.id, servings !== data.servings ? servings : undefined)}>
+                  <Icon name="play" size={16} /> {t('cooking.open')}
+                </a>
+              )}
+            </div>
             <ol class="steps">
               {data.steps.map((s, i) => (
                 <li key={i}>{lt(s)}</li>

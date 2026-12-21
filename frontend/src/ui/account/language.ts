@@ -1,11 +1,11 @@
 import { callApi } from '../../data/api';
 import { me, updateMe } from '../../data/session';
-import { lang } from '../../i18n';
+import { switchLanguage } from '../../i18n';
 import type { Lang, Me } from '../../types';
 
 /** Changes the app language; for signed-in users also the language of the emails they get. */
-export function setLanguage(l: Lang) {
-  lang.value = l;
+export async function setLanguage(l: Lang) {
+  await switchLanguage(l);
   const m = me.value;
   if (m && m.lang !== l) {
     callApi<{ me: Me }>('profile.update', { lang: l })

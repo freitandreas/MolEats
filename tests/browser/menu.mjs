@@ -127,6 +127,8 @@ function api(action, args, token) {
       const menuId = 'm' + args.clientId;
       const t = now();
       const keys = {};
+      // as the server: the old price of a dish whose price changed (Menus.js markPriceChanges_)
+      const old = Object.fromEntries((tables.Dishes || []).filter((o) => !o.deleted && o.placeId === place.id).map((o) => [o.key, o]));
       const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
       const rows = args.dishes.map((d, i) => {
         let key = slug(d.nameOrig) || 'dish';
@@ -135,6 +137,11 @@ function api(action, args, token) {
         const diet = Object.fromEntries(Object.entries(d.diet || {}).filter(([, v]) => v !== 'unknown'));
         const row = { ...d, diet, key, id: 'd' + args.clientId.slice(0, 12) + '-' + i.toString(36), placeId: place.id, menuId, rev: rev + 1, createdAt: t, createdBy: 'u1' };
         if (row.price === null) delete row.price;
+        const o = old[key];
+        if (o && typeof o.price === 'number' && typeof row.price === 'number') {
+          if (o.price !== row.price) Object.assign(row, { prevPrice: o.price, prevAt: (find('Menus', o.menuId)?.menuDate || '').slice(0, 7) });
+          else if (o.prevPrice) Object.assign(row, { prevPrice: o.prevPrice, prevAt: o.prevAt });
+        }
         return put('Dishes', row);
       });
       const hidden = (tables.Dishes || []).filter((o) => !o.deleted && o.placeId === place.id && o.menuId !== menuId).map((o) => put('Dishes', { id: o.id, rev: rev + 1, deleted: true }));
@@ -203,7 +210,7 @@ function wikipedia(url) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); }); // banner: see kitchen.mjs, tour: tour.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());
@@ -267,6 +274,14 @@ const cut = 'Here is the menu you asked for:\n\n```json\n' + full1.slice(0, full
 const rest = 'Sure, here is the rest:\n```json\n' + JSON.stringify({ format: 'moleats.menu.v1', status: 'ok', restaurant: { currency: 'EUR' }, dishes: [dish3, dish4, dish5, junk] }) + '\n```';
 
 const phone = await newPage({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// a phone's share menu: records what was handed over
+await phone.evaluateOnNewDocument(() => {
+  window.__shared = [];
+  navigator.share = async (data) => {
+    window.__shared.push({ text: data.text, files: (data.files || []).map((f) => `${f.name}|${f.type}`) });
+  };
+  navigator.canShare = (data) => !data.files || data.files.every((f) => f.type.startsWith('image/'));
+});
 await browser.defaultBrowserContext().overridePermissions(new URL(BASE).origin, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
 await phone.goto(BASE + '#/place/thai-isaan-kitchen', { waitUntil: 'networkidle2' });
 await phone.waitForSelector('#menu');
@@ -297,6 +312,17 @@ const clip = await phone.evaluate(() => navigator.clipboard.readText());
 check(clip.includes('Restaurant: Thai Isaan Kitchen') && clip.includes('Gumpendorfer') && clip.includes('photos I attach') && clip.includes('"format": "moleats.menu.v1"'), 'prompt copied with restaurant and photo task');
 check(!/ann@x\.com|Ann Berg/.test(clip), 'prompt contains nothing about the member');
 check((await text(phone, '.import-steps .btn-primary')) === 'Copied', 'copy button confirms');
+
+// 2b. share to the assistant, with photos of the menu
+check((await texts(phone, '.import-steps li:first-child .btn')).join('|') === 'Copied|Share to assistant|Add photos', `share buttons next to copy (${(await texts(phone, '.import-steps li:first-child .btn')).join('|')})`);
+const [chooser] = await Promise.all([phone.waitForFileChooser(), clickText(phone, '.import-steps .btn', 'Add photos')]);
+await chooser.accept([`${ROOT}/public/icon-192.png`, `${ROOT}/public/icon-512.png`]);
+await sleep(150);
+await clickText(phone, '.import-steps .share-btn', 'Share with 2 photos');
+await sleep(200);
+const shared = await phone.evaluate(() => window.__shared);
+check(shared.length === 1 && shared[0].text === clip && shared[0].files.join() === 'icon-192.png|image/png,icon-512.png|image/png', `prompt and photos handed to the share menu (${JSON.stringify(shared.map((s) => s.files))})`);
+check((await text(phone, '.import-steps .share-btn')) === 'Share to assistant', 'photos cleared after sharing');
 
 // 3. an answer without data
 await fill(phone, '.answer-box textarea', 'Sorry, I cannot read the photos.');
@@ -428,6 +454,35 @@ await clickText(phone, '.problem-box .btn', 'Use photos instead');
 await sleep(100);
 check(((await text(phone, '.import-steps li:nth-child(2) strong')) || '').includes('attach the photos'), 'switched to photos');
 
+// 11a. the new menu's prices compared with the current one
+const menu2 = { ...head, restaurant: { ...head.restaurant, menuDate: '2026-12' }, dishes: [{ ...dish1, price: 8.5 }, { ...dish2, price: 14.9 }, { ...dish4, price: 145 }, { ...dish5, price: 6.5 }] };
+await fill(phone, '.answer-box textarea', '```json\n' + JSON.stringify(menu2) + '\n```');
+await clickText(phone, '.answer-box .btn-primary', 'Read answer');
+await phone.waitForSelector('.dish-edit');
+check(/Compared with the current menu: 2 dishes dearer \(on average \+\d+(\.\d)?%\), 1 cheaper \([-−]7\.1%\)\./.test(await text(phone, '.review-changes')), `changes against the current menu (${await text(phone, '.review-changes')})`);
+const editRow = (name) => phone.$$eval('.dish-edit', (els, n) => { const el = els.find((e) => e.querySelector('.dish-edit-name').value === n); return el ? [el.querySelector('.change-badge')?.textContent ?? '', el.querySelector('.dish-edit-issues')?.textContent ?? ''] : null; }, name);
+check((await editRow('Mapo Tofu'))[0] === '↑ +7.2%', `dearer dish marked (${(await editRow('Mapo Tofu'))[0]})`);
+check((await editRow('Larb Gai'))[1].startsWith('Big change from €14.50'), `a misread price is flagged (${(await editRow('Larb Gai'))[1]})`);
+check((await editRow('Som Tam'))[0] === '', 'unchanged price: no mark');
+await phone.screenshot({ path: `${OUT}/m7-price-review.png`, fullPage: true });
+await phone.$$eval('.dish-edit', (els) => {
+  const input = els.find((e) => e.querySelector('.dish-edit-name').value === 'Larb Gai').querySelector('.dish-edit-price');
+  input.value = '14.90';
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+});
+await sleep(100);
+check((await editRow('Larb Gai'))[1] === '' && (await editRow('Larb Gai'))[0] === '↑ +2.8%', `corrected price: no warning (${JSON.stringify(await editRow('Larb Gai'))})`);
+await clickText(phone, '.sticky-actions .btn-primary', 'Save');
+await phone.waitForFunction(() => location.hash === '#/place/thai-isaan-kitchen', { timeout: 5000 }).catch(() => {});
+await phone.waitForSelector('#menu .menu-changes');
+check(/^Compared with earlier menus: 2 dishes dearer \(on average \+5%\), 1 cheaper \([-−]7\.1%\)\.$/.test(await text(phone, '#menu .menu-changes')), `menu sums up the changes (${await text(phone, '#menu .menu-changes')})`);
+const rowBadge = (name) => phone.$$eval('#menu .menu-group .dish-row', (els, n) => els.find((e) => e.querySelector('.dish-name').textContent === n)?.querySelector('.change-badge')?.textContent ?? '', name);
+check((await rowBadge('Mapo tofu')) === '↑ +7.2%' && /^↓ [-−]7\.1%$/.test(await rowBadge('Mango sticky rice')) && (await rowBadge('Papaya salad')) === '', `dish rows show their change (${[await rowBadge('Mapo tofu'), await rowBadge('Mango sticky rice'), await rowBadge('Papaya salad')].join(' | ')})`);
+await phone.goto(BASE + '#/place/thai-isaan-kitchen/dish/mapo-tofu', { waitUntil: 'networkidle2' });
+await phone.waitForSelector('dialog[open] .dish-price-lg');
+check((await text(phone, 'dialog[open] .dish-price-lg')) === '€14.90 ↑ +7.2% was €13.90 (Oct 2026)', `dish page: old price and when (${await text(phone, 'dialog[open] .dish-price-lg')})`);
+await phone.screenshot({ path: `${OUT}/m8-price-dish.png` });
+
 // 11b. searching a dish lists the restaurant and says which dish matched
 await phone.goto(BASE + '#/place/thai-isaan-kitchen', { waitUntil: 'networkidle2' });
 await phone.waitForSelector('.searchbox input');
@@ -454,6 +509,8 @@ await desk.screenshot({ path: `${OUT}/m5-desktop-de.png` });
 
 console.log('\nAPI calls:', state.calls.map((c) => `${c.action}${c.token ? '*' : ''}`).join(' '));
 console.log('Wikipedia:', state.wiki.join(' · '));
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 console.log('--- console');
 console.log(logs.filter((l) => !l.includes('[vite-plugin-pwa]')).join('\n') || '(none)');
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

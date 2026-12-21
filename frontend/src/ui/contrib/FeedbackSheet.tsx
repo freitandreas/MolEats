@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { callApi } from '../../data/api';
+import { send as sendChange } from '../../data/outbox';
 import { newClientId } from '../../data/write';
 import { errorText } from '../../errors';
 import { lang, t } from '../../i18n';
@@ -35,8 +35,12 @@ function FeedbackForm({ start }: { start?: FeedbackArea }) {
     setBusy(true);
     setError('');
     try {
-      await callApi('feedback.send', { clientId, area, kind, text: text.trim(), lang: lang.value, ...(rating ? { rating } : {}) });
-      showNotice(t('feedback.thanks'));
+      const r = await sendChange('feedback.send', { clientId, area, kind, text: text.trim(), lang: lang.value, ...(rating ? { rating } : {}) }, {
+        kind: 'feedback',
+        label: t('outbox.label.feedback'),
+        text: text.trim(),
+      });
+      showNotice(r.queued ? t('outbox.queued') : t('feedback.thanks'));
       close();
     } catch (err) {
       setError(errorText(err));

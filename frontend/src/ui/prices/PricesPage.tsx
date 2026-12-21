@@ -1,14 +1,17 @@
+import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { kitchen } from '../../data/kitchen';
 import { prices, priceSync, productById, products, storeById, stores, syncPrices } from '../../data/prices';
 import { me, requireSignIn } from '../../data/session';
 import { addDays, isoDay, live } from '../../domain/kitchen';
-import { chainIndex, chainNames, latestByChain, priceChanges, regularOf, regularUnit, searchProducts, type PriceChange, type Product, type Region } from '../../domain/prices';
+import { chainIndex, chainKey, chainNames, latestByChain, monthsUpTo, priceChanges, priceTrends, regularOf, regularUnit, searchProducts, trendChange, type PriceChange, type Product, type Region } from '../../domain/prices';
 import { formatDay, t, tn } from '../../i18n';
 import { FeedbackLink } from '../feedback';
 import { Icon } from '../icons';
 import { RecipeTabs } from '../recipe/RecipeTabs';
-import { ChangeBadge, money, productSub, productTitle, storeText, unitText } from './format';
+import { ChangeBadge, chainSlot, money, pctText, productSub, productTitle, storeText, unitText } from './format';
+import { hrefChain } from './PlacesPages';
+import { monthText, TrendChart, TrendTable, type TrendSeries } from './TrendChart';
 
 const today = () => isoDay(new Date());
 export const hrefProduct = (id: string) => `#/prices/product/${encodeURIComponent(id)}`;
@@ -101,6 +104,7 @@ function PricesBody() {
 
       <Changes />
       <Markets />
+      <Trends />
 
       <section class="detail-section">
         <h2>{t('prices.myReceipts', { n: receipts.length })}</h2>
@@ -217,15 +221,39 @@ function ChangeRow({ c }: { c: PriceChange }) {
   );
 }
 
-function Markets() {
-  const all = prices.value;
-  const currency = mainCurrency(all);
-  const places = useMemo(() => {
+/** The region the markets and trends are about ('' = everywhere), kept while moving around. */
+const priceRegion = signal('');
+
+function usePlaces() {
+  return useMemo(() => {
     const seen = new Map<string, Region & { label: string }>();
     for (const s of stores.value) if (!s.deleted) seen.set(`${s.country}|${s.city.toLowerCase()}`, { country: s.country, city: s.city, label: `${s.city} (${s.country})` });
     return [...seen.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label));
   }, [stores.value]);
-  const [where, setWhere] = useState('');
+}
+
+function RegionSelect({ places }: { places: [string, Region & { label: string }][] }) {
+  if (places.length < 2) return null;
+  return (
+    <label class="select">
+      <span class="visually-hidden">{t('prices.where')}</span>
+      <select value={priceRegion.value} onChange={(e) => (priceRegion.value = e.currentTarget.value)}>
+        <option value="">{t('prices.everywhere')}</option>
+        {places.map(([k, r]) => (
+          <option key={k} value={k}>
+            {r.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Markets() {
+  const all = prices.value;
+  const currency = mainCurrency(all);
+  const places = usePlaces();
+  const where = priceRegion.value;
   const region = places.find(([k]) => k === where)?.[1];
   const index = useMemo(
     () => chainIndex(all, productById.value, storeById.value, { since: addDays(today(), -120), currency, ...(region ? { region } : {}) }),
@@ -237,19 +265,7 @@ function Markets() {
     <section class="detail-section">
       <div class="section-head">
         <h2>{t('prices.markets')}</h2>
-        {places.length > 1 && (
-          <label class="select">
-            <span class="visually-hidden">{t('prices.where')}</span>
-            <select value={where} onChange={(e) => setWhere(e.currentTarget.value)}>
-              <option value="">{t('prices.everywhere')}</option>
-              {places.map(([k, r]) => (
-                <option key={k} value={k}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <RegionSelect places={places} />
       </div>
       {index.length >= 2 ? (
         <>
@@ -258,7 +274,9 @@ function Markets() {
               const d = i.index - 100;
               return (
                 <li key={i.chain} class="index-row">
-                  <span class="index-name">{names.get(i.chain) ?? i.chain}</span>
+                  <a class="index-name" href={hrefChain(i.chain)}>
+                    {names.get(i.chain) ?? i.chain}
+                  </a>
                   <span class="index-track" aria-hidden="true">
                     <span class={`index-bar ${d > 0 ? 'is-up' : 'is-down'}`} style={{ width: `${(Math.abs(d) / max) * 50}%`, [d > 0 ? 'left' : 'right']: '50%' }} />
                   </span>
@@ -274,6 +292,67 @@ function Markets() {
         </>
       ) : (
         <p class="muted">{t('prices.indexEmpty')}</p>
+      )}
+    </section>
+  );
+}
+
+/** How prices of the same products moved month by month: all shops and the chains with the most data. */
+function Trends() {
+  const all = prices.value;
+  const currency = mainCurrency(all);
+  const places = usePlaces();
+  const region = places.find(([k]) => k === priceRegion.value)?.[1];
+  const [span, setSpan] = useState(12);
+  const months = monthsUpTo(today(), span);
+  const names = chainNames(stores.value);
+  const { overall, chains } = useMemo(() => {
+    const base = { currency, months, ...(region ? { region } : {}) };
+    const overall = priceTrends(all, storeById.value, { ...base, groupOf: () => 'all' }).get('all');
+    const by = priceTrends(all, storeById.value, { ...base, groupOf: (s) => chainKey(s.chain) });
+    const chains = [...by]
+      .map(([chain, points]) => ({ chain, points, n: points.reduce((a, p) => a + p.n, 0) }))
+      .filter((c) => c.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 5);
+    return { overall, chains };
+  }, [all, storeById.value, currency, span, priceRegion.value]);
+  const change = trendChange(overall);
+  const allChains = [...names.keys()];
+  const series: TrendSeries[] = [
+    ...(overall ? [{ key: 'all', name: t('trends.allShops'), slot: 0, points: overall }] : []),
+    ...chains.map((c) => ({ key: c.chain, name: names.get(c.chain) ?? c.chain, slot: chainSlot(c.chain, allChains), points: c.points })).sort((a, b) => a.name.localeCompare(b.name)),
+  ];
+  return (
+    <section class="detail-section price-trends">
+      <div class="section-head">
+        <h2>{t('trends.title')}</h2>
+        <div class="trend-controls">
+          <RegionSelect places={places} />
+          <label class="select">
+            <span class="visually-hidden">{t('trends.period')}</span>
+            <select value={span} onChange={(e) => setSpan(Number(e.currentTarget.value))}>
+              {[6, 12, 24].map((m) => (
+                <option key={m} value={m}>
+                  {t('trends.months', { n: m })}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+      {change === null || !overall ? (
+        <p class="muted">{t('trends.notYet')}</p>
+      ) : (
+        <>
+          <p class="trend-hero">
+            <strong class={change > 0.005 ? 'is-up' : change < -0.005 ? 'is-down' : ''}>{pctText(change)}</strong>{' '}
+            <span>{t('trends.since', { what: t('trends.allShops'), month: monthText(overall[0].month) })}</span>
+          </p>
+          <TrendChart series={series} months={months.slice(months.indexOf(overall[0].month))} label={t('trends.chartLabel', { what: t('trends.allShops') })} />
+          <TrendTable series={series} />
+          <p class="muted small">{t('trends.hint')}</p>
+        </>
       )}
     </section>
   );

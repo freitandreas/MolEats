@@ -42,8 +42,14 @@ const receipt = (extra = {}) => ({
 
 // ---------- members only, own scope
 assert(call('prices.sync', { since: 0 }).error.code === 'unauthorized', 'prices need a signed-in member');
+// a sheet from before this update has none of the price tabs, and setup() is not run again
+const PRICE_TABS = ['Stores', 'Products', 'Prices'];
+for (const t of PRICE_TABS) delete tabs[t];
 let r = call('prices.sync', { since: 0 }, ann);
-assert(r.ok && r.data.reset && ['Stores', 'Products', 'Prices'].every((t) => Array.isArray(r.data.tables[t]) && !r.data.tables[t].length), 'empty price tables at first');
+assert(r.ok, `the first price sync works without the tabs (${JSON.stringify(r.error)})`);
+assert(r.data.reset && PRICE_TABS.every((t) => Array.isArray(r.data.tables[t]) && !r.data.tables[t].length), 'empty price tables at first');
+assert(PRICE_TABS.every((t) => tabs[t] && tabs[t][0].includes('id') && tabs[t][0].includes('createdBy')), 'the missing tabs were created with their columns');
+assert(tabs.Prices[0].includes('unitPrice') && tabs.Stores[0].includes('chain'), 'with every column of the schema');
 const main = call('sync', { since: 0 }).data;
 assert(!main.tables.Prices && !main.tables.Products && !main.tables.Stores, 'the public sync carries no price tables');
 
@@ -158,5 +164,13 @@ const ep = call('prices.sync', { since: 0 }, ann).data.epoch;
 run('onSheetChange({ changeType: "REMOVE_ROW" });');
 r = call('prices.sync', { since: 3, epoch: ep }, ann);
 assert(r.data.reset && r.data.epoch !== ep, 'a removed row resets the price data on the devices too');
+
+// ---------- tabs gone (a sheet from before this update) while the snapshot is still cached: a write creates them
+const cara = member('cara@example.com', 'Cara');
+for (const t of PRICE_TABS) delete tabs[t];
+r = call('price.submit', { ...receipt(), items: [{ product: { name: { de: 'Salz' } }, price: 0.49 }] }, cara);
+assert(r.ok && r.data.ids.length === 1, `a write without the tabs works (${JSON.stringify(r.error)})`);
+assert(PRICE_TABS.every((t) => tabs[t][0].includes('id')), 'the tabs were created');
+assert(tabs.Prices.length === 2 && tabs.Products.length === 2 && tabs.Stores.length === 1, 'the price and the new product written; the store was known');
 
 console.log('\nall ok');

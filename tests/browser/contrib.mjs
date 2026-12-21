@@ -157,7 +157,7 @@ function photon(url) {
 const logs = [];
 async function newPage(viewport) {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => localStorage.setItem('moleats.privacyNotice', '1')); // banner: see kitchen.mjs
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('moleats.privacyNotice', '1'); localStorage.setItem('moleats.tour', 'declined'); }); // banner: see kitchen.mjs, tour: tour.mjs
   await page.setViewport(viewport);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => void d.accept());
@@ -434,6 +434,8 @@ await desk.screenshot({ path: `${OUT}/c10-desktop.png` });
 
 console.log('\nAPI calls:', state.calls.map((c) => `${c.action}${c.token ? '*' : ''}`).join(' '));
 console.log('OSM:', state.osm.join(' · '));
+const policy = logs.filter((l) => /Content Security Policy|Trusted ?(Type|HTML|Script)/i.test(l));
+check(policy.length === 0, `no CSP or Trusted Types violations${policy.length ? `: ${policy.join(' / ')}` : ''}`);
 console.log('--- console');
 console.log(logs.filter((l) => !l.includes('[vite-plugin-pwa]')).join('\n') || '(none)');
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
